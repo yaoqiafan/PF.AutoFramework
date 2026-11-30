@@ -118,8 +118,8 @@ namespace PF.Services.Sync
                         || !ReferenceEquals(GetEntry(ctx, name, scope).Sem, entry.Sem))
                         continue;
 
-                    _systemLogger.Debug($"[SyncService] [{scope}/{name}] 等待中" +
-                                   $" (当前计数={entry.Sem.CurrentCount})");
+                    // 注：步序机每拍经 TryWaitAsync 轮询都会走到这里，“等待中”逐次记录会刷屏日志，已取消；
+                    // 等待状态看工站自己的步序描述即可，获取成功的“已获取”日志保留
 
                     // 合并业务令牌与 scope 复位广播令牌：任意一个触发均可立即打断等待
                     using var linked = CancellationTokenSource.CreateLinkedTokenSource(

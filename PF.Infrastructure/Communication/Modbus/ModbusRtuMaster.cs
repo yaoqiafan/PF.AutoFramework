@@ -36,6 +36,8 @@ public sealed class ModbusRtuMaster : ModbusMasterBase, IModbusRtuMaster, ICommu
     private readonly List<byte> _buffer = new();
     private int _expectedTotalLength;
     private TaskCompletionSource<byte[]>? _pendingResponse;
+    /// <summary>各从站连续失败笔数（限流记账：恢复成功时清零并出汇总日志）</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<byte, int> _slaveFailureCounts = new();
 
     /// <summary>
     /// 原始透传（SendRawAsync）无法预知响应长度，改用报文间静默判帧：每收到一段数据就重置本定时器，
@@ -291,8 +293,21 @@ public sealed class ModbusRtuMaster : ModbusMasterBase, IModbusRtuMaster, ICommu
 
     private void RaiseFrameExchanged(byte unitId, byte[] request, byte[]? response, bool success, string? errorMessage)
     {
-        // 只记失败事务，避免正常轮询在日志里刷屏；成功报文的实时查看走调试面板订阅本事件
-        if (!success) _logger?.Warn($"[ModbusRtu:{_instanceId}] 从站{unitId} 事务失败：{errorMessage}");
+        // 失败限流：同一从站连续失败只记第 1 笔 + 每 20 笔一条（带累计数），恢复成功记一条汇总——
+        // 设备离线时每秒一条超时 WARN 会把通讯日志刷成洪水（2026-11-30 实测全天 1.7 万笔，98% 是这种）。
+        // 事件（FrameExchanged，调试面板用）每笔照常发布，不受限流影响
+        if (success)
+        {
+            if (_slaveFailureCounts.TryRemove(unitId, out var failed))
+                _logger?.Info($"[ModbusRtu:{_instanceId}] 从站{unitId} 通讯恢复（此前连续失败 {failed} 笔）。");
+        }
+        else
+        {
+            int count = _slaveFailureCounts.AddOrUpdate(unitId, 1, (_, c) => c + 1);
+            if (count == 1 || count % 20 == 0)
+                _logger?.Warn($"[ModbusRtu:{_instanceId}] 从站{unitId} 事务失败（连续第 {count} 笔）：{errorMessage}");
+        }
+
         FrameExchanged?.Invoke(this, new ModbusFrameExchangedEventArgs(unitId, request, response, success, errorMessage));
     }
 
