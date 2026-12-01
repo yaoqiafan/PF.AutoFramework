@@ -269,13 +269,55 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
 
         /// <summary>工位1安全门指示灯颜色（绿=检测中 黄=已停止 灰=屏蔽）</summary>
         public Brush Door1StatusBrush => StateToBrush(_door1State);
-        /// <summary>工位1安全门状态文字</summary>
-        public string Door1StatusText => StateToText(_door1State);
+        /// <summary>工位1安全门状态文字（屏蔽时注明方式：参数 / 屏蔽源名称）</summary>
+        public string Door1StatusText => StateToText(_door1State, _door1MuteSource);
 
         /// <summary>工位2安全门指示灯颜色（绿=检测中 黄=已停止 灰=屏蔽）</summary>
         public Brush Door2StatusBrush => StateToBrush(_door2State);
-        /// <summary>工位2安全门状态文字</summary>
-        public string Door2StatusText => StateToText(_door2State);
+        /// <summary>工位2安全门状态文字（屏蔽时注明方式：参数 / 屏蔽源名称）</summary>
+        public string Door2StatusText => StateToText(_door2State, _door2MuteSource);
+
+        private string _door1MuteSource = string.Empty;
+        private string _door2MuteSource = string.Empty;
+
+        // ── 安全门所绑屏蔽输入源（安全钥匙等）状态，未绑定时为空串（界面隐藏）──
+
+        private string _door1BypassText = string.Empty;
+        /// <summary>工位1安全门所绑屏蔽源状态，如"安全钥匙1[DI12 常开生效]: 屏蔽中"；未绑定为空</summary>
+        public string Door1BypassText { get => _door1BypassText; private set { if (SetProperty(ref _door1BypassText, value)) RaisePropertyChanged(nameof(HasDoor1Bypass)); } }
+        /// <summary>工位1安全门是否绑定了屏蔽源（控制界面显示）</summary>
+        public bool HasDoor1Bypass => !string.IsNullOrEmpty(_door1BypassText);
+
+        private string _door1BypassToolTip = string.Empty;
+        /// <summary>工位1屏蔽源影响范围说明</summary>
+        public string Door1BypassToolTip { get => _door1BypassToolTip; private set => SetProperty(ref _door1BypassToolTip, value); }
+
+        private string _door2BypassText = string.Empty;
+        /// <summary>工位2安全门所绑屏蔽源状态；未绑定为空</summary>
+        public string Door2BypassText { get => _door2BypassText; private set { if (SetProperty(ref _door2BypassText, value)) RaisePropertyChanged(nameof(HasDoor2Bypass)); } }
+        /// <summary>工位2安全门是否绑定了屏蔽源（控制界面显示）</summary>
+        public bool HasDoor2Bypass => !string.IsNullOrEmpty(_door2BypassText);
+
+        private string _door2BypassToolTip = string.Empty;
+        /// <summary>工位2屏蔽源影响范围说明</summary>
+        public string Door2BypassToolTip { get => _door2BypassToolTip; private set => SetProperty(ref _door2BypassToolTip, value); }
+
+        private static (string Text, string ToolTip) DescribeBypass(SafetyDoorState door, IReadOnlyList<SafetyBypassState> bypasses)
+        {
+            if (string.IsNullOrEmpty(door.BypassInputName)) return (string.Empty, string.Empty);
+            var b = bypasses.FirstOrDefault(x => x.Name == door.BypassInputName);
+            if (b == null) return (string.Empty, string.Empty);
+
+            string result = b.IsBypassing switch
+            {
+                true  => "屏蔽中",
+                false => "未屏蔽",
+                null  => "状态未知（按未屏蔽处理）"
+            };
+            string text = $"{b.Name}[DI{b.Port} {b.ActiveModeText}]: {result}";
+            string tip = $"影响安全门：{string.Join("、", b.DoorNames)}\n屏蔽中时这些门不上锁、不检测开门";
+            return (text, tip);
+        }
 
         private static Brush StateToBrush(SafetyDoorMonitorState s) => s switch
         {
@@ -284,11 +326,11 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
             _                              => _doorMutedBrush
         };
 
-        private static string StateToText(SafetyDoorMonitorState s) => s switch
+        private static string StateToText(SafetyDoorMonitorState s, string muteSource) => s switch
         {
             SafetyDoorMonitorState.Active  => "安全门: 检测中",
             SafetyDoorMonitorState.Stopped => "安全门: 已停止",
-            _                              => "安全门: 屏蔽"
+            _ => string.IsNullOrEmpty(muteSource) ? "安全门: 屏蔽" : $"安全门: 屏蔽（{muteSource}）"
         };
 
         private static SafetyDoorMonitorState ComputeDoorState(SafetyDoorState door, bool threadRunning)
@@ -298,18 +340,20 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
             return SafetyDoorMonitorState.Active;
         }
 
-        private void SetDoor1State(SafetyDoorMonitorState s)
+        private void SetDoor1State(SafetyDoorMonitorState s, string muteSource)
         {
-            if (_door1State == s) return;
+            if (_door1State == s && _door1MuteSource == muteSource) return;
             _door1State = s;
+            _door1MuteSource = muteSource;
             RaisePropertyChanged(nameof(Door1StatusBrush));
             RaisePropertyChanged(nameof(Door1StatusText));
         }
 
-        private void SetDoor2State(SafetyDoorMonitorState s)
+        private void SetDoor2State(SafetyDoorMonitorState s, string muteSource)
         {
-            if (_door2State == s) return;
+            if (_door2State == s && _door2MuteSource == muteSource) return;
             _door2State = s;
+            _door2MuteSource = muteSource;
             RaisePropertyChanged(nameof(Door2StatusBrush));
             RaisePropertyChanged(nameof(Door2StatusText));
         }
@@ -692,12 +736,19 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
                 bool threadRunning = _hardwareInputMonitor.IsSafetyMonitoringRunning
                                      && _hardwareInputMonitor.IsLockPermitted;
                 var doors = _hardwareInputMonitor.GetSafetyDoorSnapshot();
+                var bypasses = _hardwareInputMonitor.GetSafetyBypassStates();
                 foreach (var door in doors)
                 {
                     if (door.Name == nameof(E_InPutName.工位1门锁))
-                        SetDoor1State(ComputeDoorState(door, threadRunning));
+                    {
+                        SetDoor1State(ComputeDoorState(door, threadRunning), door.MuteSourceText);
+                        (Door1BypassText, Door1BypassToolTip) = DescribeBypass(door, bypasses);
+                    }
                     else if (door.Name == nameof(E_InPutName.工位2门锁))
-                        SetDoor2State(ComputeDoorState(door, threadRunning));
+                    {
+                        SetDoor2State(ComputeDoorState(door, threadRunning), door.MuteSourceText);
+                        (Door2BypassText, Door2BypassToolTip) = DescribeBypass(door, bypasses);
+                    }
                 }
             }
         }

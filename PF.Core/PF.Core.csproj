@@ -3,8 +3,19 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.2</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-11-30) — 安全门屏蔽输入（安全钥匙）
+
+[新增]
+- SafetyBypassInputConfig：安全门屏蔽输入源（安全钥匙等）——名称、端口、生效方式（ActiveWhenOn：true = 常开生效，
+  信号 ON 时屏蔽；false = 常闭生效，信号 OFF 时屏蔽，断线即屏蔽）、防抖。IPanelIoConfig.SafetyBypassInputs 声明，
+  安全门用 IHardwareInputConfig.BypassInputName 按名称引用，多扇门可共用一个。两处均带默认实现，老项目无需改动。
+- 与屏蔽参数（MuteParamKey）为"或"关系，行为实现见 PF.Services 2.1.0。
+- SafetyDoorState：IsMuted 改为实际生效的屏蔽（参数或屏蔽输入任一）；新增 MuteSource（Flags：Param / Bypass）、
+  BypassInputName、MuteSourceText（"参数" / 屏蔽源名称 / "参数+屏蔽源名称"）。构造新增参数均为可选。
+- SafetyBypassState + IHardwareInputMonitor.GetSafetyBypassStates()（默认空）：屏蔽源当前信号、是否屏蔽（null = 未知）、绑定的门。
+
 v2.1.2 (2026-11-25) — 轴参数新增减速比
 
 [新增]

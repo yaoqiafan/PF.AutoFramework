@@ -74,6 +74,12 @@ namespace PF.Core.Interfaces.Device.Hardware
         /// 填 0 时按默认 500ms。
         /// </summary>
         int LockSettleMs => 0;
+
+        /// <summary>
+        /// 绑定的屏蔽输入源名称，对应 <see cref="IPanelIoConfig.SafetyBypassInputs"/> 中的 <see cref="SafetyBypassInputConfig.Name"/>。
+        /// null 或空 = 不绑定（默认）。多扇门可绑定同一个屏蔽源；与 <see cref="MuteParamKey"/> 为"或"关系。仅 Safety 组有效。
+        /// </summary>
+        string? BypassInputName => null;
     }
 
     /// <summary>
@@ -180,6 +186,14 @@ namespace PF.Core.Interfaces.Device.Hardware
         /// 退出时按当前期望把门锁输出写回；主控取得上锁许可或预上锁时会自动退出。
         /// </summary>
         bool TrySetLockManualOverride(bool enable) => false;
+
+        // ── 安全门屏蔽输入源（安全钥匙等）──────────────────────────────────
+        // 带默认实现：未配置屏蔽源的项目（含自行实现本接口的空监控）无需改动
+
+        /// <summary>
+        /// 返回全部屏蔽输入源的当前状态（含绑定的门）。为空表示项目没有配置屏蔽源，界面不需要显示。
+        /// </summary>
+        IReadOnlyList<SafetyBypassState> GetSafetyBypassStates() => Array.Empty<SafetyBypassState>();
     }
 
 
@@ -194,5 +208,11 @@ public interface IPanelIoConfig
 
         /// <summary>本面板需要监控的所有输入点配置列表。</summary>
         IEnumerable<IHardwareInputConfig> MonitoredInputs { get; }
+
+        /// <summary>
+        /// 安全门屏蔽输入源（安全钥匙等），位于 <see cref="IoDeviceId"/> 同一张 IO 卡。
+        /// 安全门通过 <see cref="IHardwareInputConfig.BypassInputName"/> 引用。默认无。
+        /// </summary>
+        IEnumerable<SafetyBypassInputConfig> SafetyBypassInputs => Array.Empty<SafetyBypassInputConfig>();
     }
 }

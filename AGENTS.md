@@ -270,6 +270,7 @@ D:\PFConfig\PFAutoFrameWork\
 - 报警原子性：`Volatile.Write` + `Interlocked.Exchange` 防撕裂
 - 主控硬件输入门：`SemaphoreSlim _hardwareOpGate` 非阻塞 `WaitAsync(0)` 防止并发硬件操作
 - 安全门门锁：由 `BaseMasterController` 按主控状态统一驱动，**工站不参与**。`IsDoorLockState`（默认 Initializing / Running，Resetting 不锁）；`Fire(Initialize/Start/Resume)` 在状态锁内先 `GetOpenArmedDoors` 检查、再 `SetLockPermit(true)`、再 Fire；离开上锁状态后后台等所有 `IAxis` 停稳再撤销许可，超时（`DoorUnlockHaltTimeout` 5s）保持上锁并报 `HW_SAFE_005`；`_doorLockGeneration` 代次号防旧解锁任务解开新锁。锁输出 = (许可 || 预上锁) && `IsEnabled` && `!IsMuted`，工站用 `SetSafetyDoorEnabled(false)` 开"允许开门"窗口、**用 `await ArmSafetyDoorAsync(...)` 关窗口**（返回 false 停在原步序重等）。Safety 线程由 `PFApplicationBase` 常驻启动，无许可时 Safety 组不触发。锁定监控型开关（`SignalValidOnlyWhenLocked`，信号 = 门已关且已锁）"先锁后验"：`Initialize/Start/ResumeAllAsync` 在状态锁外先 `PreLockAndVerifyAsync` 等 `LockSettleMs`（默认 500ms）再查门；解锁期间不扫描、快照 `IsActive` 为 null，开门报警在下一次确认通过时补发恢复事件清除
+- 安全门屏蔽：实际屏蔽 = 屏蔽参数（`MuteParamKey`）|| 屏蔽输入（安全钥匙等，`IPanelIoConfig.SafetyBypassInputs`，门用 `BypassInputName` 按名称引用，多门可共用）。屏蔽输入由 Safety 线程每周期读：进入屏蔽须稳定 `DebounceMs`、退出立即生效并重新布防；读失败/仿真按未屏蔽；**运行中拧钥匙立即生效**（门立即解锁、不检测），每次变化记 Warn。两种屏蔽分开存，监控把实际值回写 `Config.IsMuted`；`SafetyDoorState.IsMuted` 是实际值，来源看 `MuteSource`
 - DbContext：Scoped 注册（每请求一个），工厂层 `ConcurrentDictionary` 缓存配置
 
 ---
@@ -308,6 +309,8 @@ D:\PFConfig\PFAutoFrameWork\
 | 初始化中开门不停机 | 子类重写 `OnHardwareInputReceived` 对 SafeDoor 自行 `PauseAll()`（Initializing 下无效） | 交给基类，或改调 `HandleSafetyBreach(code)` |
 | 工站开门窗口结束后门没关好，轴却先动了 | 用同步 `SetSafetyDoorEnabled(true)` 关窗口，锁定监控型门要等稳定时间才能确认 | 改为 `if (!await ArmSafetyDoorAsync(name, token)) break;` |
 | 锁定监控型门永远拒绝启动 | 没配门锁输出，信号永远不可信 | `SignalValidOnlyWhenLocked` 必须配 `LockOutputPorts`（ConfigGen 校验会拦） |
+| 屏蔽输入线一断，绑定的安全门全部不检测 | 屏蔽输入配成常闭生效（`activeWhenOn: false`，信号 OFF 即屏蔽） | 改常开生效；确需常闭的现场知悉风险（启动日志有 Warn，ConfigGen 生成代码带警告注释） |
+| 配了安全钥匙但拧了不屏蔽 | 名称对不上 / 端口与安全门信号点重复 / 绑在非 Safety 组，监控按"不绑定"处理 | 看启动日志的 Error；ConfigGen 会在生成前拦下这几类错误 |
 | 仿真模式下门禁检查/门锁不生效 | 仿真 IO `ReadInput` 恒为 false，Monitor 在仿真下跳过 Safety 扫描与门禁检查 | 属预期，门锁行为需在真机验证 |
 | IO 调试页手动改门锁输出被写回（日志"门锁输出与期望不一致，重新写出"） | 锁输出由 Monitor 每 500ms 对账 | 调试页点「门锁手动接管」（`TrySetLockManualOverride`，仅无上锁许可时允许；离开页面、预上锁、取得许可时自动收回）。页面按 `GetDoorLockOutputs()` 自动识别，无门锁的项目/板卡不显示 |
 | 模拟量挂到 IO 模块下后读数全是通讯失败 | 挂 IO 模块**不继承节点号**，`NodeId` 仍按模拟量设备自己的配置 | 在模拟量设备参数里单独填 `NodeId`（留空 = 板卡本体 AD/DA） |

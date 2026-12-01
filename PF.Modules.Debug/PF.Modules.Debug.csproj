@@ -11,8 +11,15 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.1</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-11-30) — IO 调试页显示安全门屏蔽输入（需 PF.Core 2.2.0）
+
+[新增]
+- IO 调试页：安全门屏蔽输入口（安全钥匙等）带「屏蔽 常开生效·屏蔽中」标签，屏蔽中高亮；悬停显示生效方式、
+  影响的安全门与当前结果。输入区标题旁显示安全门屏蔽汇总（参数 / 屏蔽输入各几扇）。按 GetSafetyBypassStates() 自动识别，
+  没配屏蔽输入的项目 / 板卡不显示。
+
 v2.0.1 (2026-11-25) — 轴参数弹窗新增减速比（需 PF.Core 2.1.2）
 
 [新增]

@@ -130,6 +130,14 @@
                                         VerticalAlignment="Center"
                                         Foreground="{Binding Door1StatusBrush}"
                                         Text="{Binding Door1StatusText}" />
+                                    <!--  所绑屏蔽输入源（安全钥匙等）状态，未绑定时隐藏  -->
+                                    <TextBlock
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="{Binding Door1StatusBrush}"
+                                        Text="{Binding Door1BypassText}"
+                                        ToolTip="{Binding Door1BypassToolTip}"
+                                        Visibility="{Binding HasDoor1Bypass, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
                             </Grid>
                         </pf:Card.Header>
@@ -581,6 +589,14 @@
                                         VerticalAlignment="Center"
                                         Foreground="{Binding Door2StatusBrush}"
                                         Text="{Binding Door2StatusText}" />
+                                    <!--  所绑屏蔽输入源（安全钥匙等）状态，未绑定时隐藏  -->
+                                    <TextBlock
+                                        Margin="12,0,0,0"
+                                        VerticalAlignment="Center"
+                                        Foreground="{Binding Door2StatusBrush}"
+                                        Text="{Binding Door2BypassText}"
+                                        ToolTip="{Binding Door2BypassToolTip}"
+                                        Visibility="{Binding HasDoor2Bypass, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
                             </Grid>
                         </pf:Card.Header>

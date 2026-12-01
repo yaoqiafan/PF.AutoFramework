@@ -53,6 +53,29 @@
                         FontSize="{DynamicResource FontSize.Body.Standard}"
                         FontWeight="Bold"
                         Text="{Binding PortName}" />
+                    <!--  安全门屏蔽输入口标记（安全钥匙等）：生效方式·当前结果，悬停看影响的安全门  -->
+                    <Border
+                        Margin="8,0,0,0"
+                        Padding="6,1"
+                        VerticalAlignment="Center"
+                        CornerRadius="3"
+                        ToolTip="{Binding BypassToolTip}"
+                        Visibility="{Binding IsBypassInput, Converter={StaticResource BoolToVis}}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="#64748B" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsBypassing}" Value="True">
+                                        <Setter Property="Background" Value="#F59E0B" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize.Body.Small}"
+                            Foreground="White"
+                            Text="{Binding BypassTagText, StringFormat='屏蔽 {0}'}" />
+                    </Border>
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -280,11 +303,20 @@
                             Grid.Row="0"
                             Margin="0,0,0,10"
                             LastChildFill="False">
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                FontSize="{DynamicResource FontSize.H2.Title}"
-                                FontWeight="Bold"
-                                Text="数字输入监控 (Digital Input)" />
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <TextBlock
+                                    FontSize="{DynamicResource FontSize.H2.Title}"
+                                    FontWeight="Bold"
+                                    Text="数字输入监控 (Digital Input)" />
+                                <!--  安全门屏蔽汇总：仅当本卡有屏蔽输入源时显示  -->
+                                <TextBlock
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Bottom"
+                                    FontSize="{DynamicResource FontSize.Body.Small}"
+                                    Foreground="#D97706"
+                                    Text="{Binding DoorMuteSummary}"
+                                    Visibility="{Binding HasBypassInputs, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
                             <pf:SearchBar
                                 Width="160"
                                 Height="28"

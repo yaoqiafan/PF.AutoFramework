@@ -17,11 +17,16 @@ namespace PF.Services.Hardware
     /// IHardwareInputMonitor 监控器
     /// </summary>
     /// <remarks>
-    /// 安全门门锁：锁输出统一按 <c>上锁许可 &amp;&amp; IsEnabled &amp;&amp; !IsMuted</c> 计算，
+    /// 安全门门锁：锁输出统一按 <c>上锁许可 &amp;&amp; IsEnabled &amp;&amp; !实际屏蔽</c> 计算，
     /// 上锁许可由主控按机台状态驱动（<see cref="SetLockPermit"/>），工站只通过 <see cref="SetSafetyDoorEnabled"/>
     /// 开"允许开门"的窗口。Safety 组的开门触发同样受上锁许可约束，未持有许可时开门不报警。
     /// 未持有许可时调试页可申请门锁手动接管（<see cref="TrySetLockManualOverride"/>），期间监控不写出、不对账锁输出；
     /// 取得许可或预上锁时强制收回。
+    /// <para>
+    /// 屏蔽：实际屏蔽 = 屏蔽参数（MuteParamKey）|| 所绑屏蔽输入源（安全钥匙等，IPanelIoConfig.SafetyBypassInputs）生效。
+    /// 屏蔽输入源在 Safety 线程中每周期读一次：进入屏蔽须稳定 DebounceMs，退出屏蔽立即生效；
+    /// 读取失败 / 板卡不可用 / 仿真 IO 按未屏蔽处理。状态变化立即生效（运行中同样），并重新布防 / 重写锁输出。
+    /// </para>
     /// </remarks>
     public class HardwareInputMonitor : IHardwareInputMonitor
     {
@@ -37,6 +42,13 @@ namespace PF.Services.Hardware
 
         private readonly List<InputScanState> _standardInputs;
         private readonly List<InputScanState> _safetyInputs;
+        // 屏蔽输入源（安全钥匙等）：仅由 Safety 扫描线程更新生效状态
+        private readonly List<BypassScanState> _bypassInputs = new();
+
+        // 屏蔽输入源生效状态取值
+        private const int BypassUnknown = -1;
+        private const int BypassOff = 0;
+        private const int BypassOn = 1;
 
         // --- Standard 组独立线程控制 ---
         private CancellationTokenSource _standardCts;
@@ -93,6 +105,8 @@ namespace PF.Services.Hardware
                 .Select(c => new InputScanState(c))
                 .ToList();
 
+            BuildBypassInputs();
+
             _paramService.ParamChanged += OnParamChanged;
 
             // 热重载（ReloadAllAsync / 切换模拟模式）会 Dispose 并重建设备实例：
@@ -103,6 +117,60 @@ namespace PF.Services.Hardware
 
             // 构造时立即加载一次屏蔽状态，使 IsMuted 在 StartSafetyMonitoring 之前就已就绪
             _ = LoadSafetyMuteStatesAsync();
+        }
+
+        /// <summary>
+        /// 解析屏蔽输入源配置并把安全门绑定上去。配置错误只记 Error 并按"不绑定"处理：
+        /// 屏蔽是放松保护的方向，配错时宁可不屏蔽。
+        /// </summary>
+        private void BuildBypassInputs()
+        {
+            var safetyPorts = _safetyInputs.Select(s => s.Config.Port).ToHashSet();
+            foreach (var cfg in _config.SafetyBypassInputs ?? Enumerable.Empty<SafetyBypassInputConfig>())
+            {
+                if (string.IsNullOrWhiteSpace(cfg.Name))
+                {
+                    _logger.Error($"【硬件输入监控】屏蔽输入源（DI{cfg.Port}）未填写名称，已忽略。");
+                    continue;
+                }
+                if (_bypassInputs.Any(b => b.Config.Name == cfg.Name))
+                {
+                    _logger.Error($"【硬件输入监控】屏蔽输入源名称 [{cfg.Name}] 重复，后一条（DI{cfg.Port}）已忽略。");
+                    continue;
+                }
+                if (safetyPorts.Contains(cfg.Port))
+                {
+                    _logger.Error($"【硬件输入监控】屏蔽输入源 [{cfg.Name}] 的端口 DI{cfg.Port} 与安全门信号点重复，已忽略，绑定它的门按未屏蔽处理。");
+                    continue;
+                }
+                if (!cfg.ActiveWhenOn)
+                    _logger.Warn($"【硬件输入监控】屏蔽输入源 [{cfg.Name}]（DI{cfg.Port}）为常闭生效：断线即等于屏蔽，绑定的安全门会失去保护，建议改为常开生效。");
+                _bypassInputs.Add(new BypassScanState(cfg));
+            }
+
+            foreach (var input in _config.MonitoredInputs)
+            {
+                var name = input.BypassInputName;
+                if (string.IsNullOrWhiteSpace(name)) continue;
+
+                if (input.ScanGroup != InputScanGroup.Safety)
+                {
+                    _logger.Warn($"【硬件输入监控】输入 [{input.Name}] 不是 Safety 组，屏蔽输入源 [{name}] 绑定已忽略。");
+                    continue;
+                }
+                var bypass = _bypassInputs.FirstOrDefault(b => b.Config.Name == name);
+                if (bypass == null)
+                {
+                    _logger.Error($"【硬件输入监控】安全门 [{input.Name}] 绑定的屏蔽输入源 [{name}] 不存在或配置无效，该门按未屏蔽处理。");
+                    continue;
+                }
+                var state = _safetyInputs.First(s => ReferenceEquals(s.Config, input));
+                state.Bypass = bypass;
+                bypass.Doors.Add(state);
+            }
+
+            foreach (var b in _bypassInputs.Where(b => b.Doors.Count == 0))
+                _logger.Warn($"【硬件输入监控】屏蔽输入源 [{b.Config.Name}] 未被任何安全门绑定。");
         }
 
         private void OnDeviceRemoved(object? sender, string deviceId)
@@ -347,6 +415,8 @@ namespace PF.Services.Hardware
                     // 板卡缺失/断开同样计入失败：否则断线期间安全门检测静默失效且无自警
                     if (_safetyInputs.Count > 0)
                         CountReadFailure(ref _consecutiveSafetyReadFails, "Safety 监控 IO 板卡不可用", "安全门检测可能已失效");
+                    // 读不到屏蔽输入源 = 按未屏蔽处理
+                    SetAllBypassUnknown();
                     await Task.Delay(500, token).ConfigureAwait(false);
                     continue;
                 }
@@ -354,13 +424,15 @@ namespace PF.Services.Hardware
                 // 仿真 IO 的 ReadInput 恒为 false：常闭门会被当成"一直开着"，扫描只会制造误报，直接跳过
                 if (io.IsSimulated)
                 {
+                    SetAllBypassUnknown();
                     await Task.Delay(500, token).ConfigureAwait(false);
                     continue;
                 }
 
                 try
                 {
-                    bool allReadsOk = true;
+                    // 先更新屏蔽输入源，本周期的门判定按最新屏蔽状态进行
+                    bool allReadsOk = ScanBypassInputs(io);
                     foreach (var state in _safetyInputs)
                         allReadsOk &= await ProcessSingleInputAsync(io, state, token).ConfigureAwait(false);
 
@@ -412,7 +484,8 @@ namespace PF.Services.Hardware
                 {
                     bool muted = await _paramService.GetParamAsync<bool>(state.Config.MuteParamKey, false)
                         .ConfigureAwait(false);
-                    state.Config.IsMuted = muted;
+                    state.ParamMuted = muted;
+                    SyncConfigMuted(state);
                     // 屏蔽状态跨重启保持：此前只记一条 Info，现场不易察觉安全门检测处于关闭状态
                     if (muted)
                         _logger.Warn($"【硬件输入监控】安全门 [{state.Config.Name}] 处于屏蔽状态（调试模式），开门检测与门锁均不生效，调试完成后请解除屏蔽。");
@@ -431,12 +504,139 @@ namespace PF.Services.Hardware
             foreach (var state in _safetyInputs)
             {
                 if (state.Config.MuteParamKey != e.ParamName) continue;
-                bool wasMuted = state.Config.IsMuted;
-                state.Config.IsMuted = b;
-                // 取消屏蔽 = 重新纳入检测：门若此时开着必须立即触发，而不是等下一次开关门
-                if (wasMuted && !b) state.RearmRequested = true;
+                bool wasMuted = IsBypassed(state);
+                state.ParamMuted = b;
+                SyncConfigMuted(state);
+                // 取消屏蔽 = 重新纳入检测：门若此时开着必须立即触发，而不是等下一次开关门。
+                // 屏蔽输入源仍生效时实际屏蔽未变，不重新布防
+                if (wasMuted && !IsBypassed(state)) state.RearmRequested = true;
                 ApplyLock(state);
             }
+        }
+
+        // ==========================================
+        // 屏蔽输入源（安全钥匙等）
+        // ==========================================
+
+        /// <summary>实际屏蔽：屏蔽参数 || 所绑屏蔽输入源生效。</summary>
+        private static bool IsBypassed(InputScanState state) =>
+            state.ParamMuted || (state.Bypass != null && Volatile.Read(ref state.Bypass.Effective) == BypassOn);
+
+        private static SafetyDoorMuteSource MuteSourceOf(InputScanState state)
+        {
+            var src = SafetyDoorMuteSource.None;
+            if (state.ParamMuted) src |= SafetyDoorMuteSource.Param;
+            if (state.Bypass != null && Volatile.Read(ref state.Bypass.Effective) == BypassOn) src |= SafetyDoorMuteSource.Bypass;
+            return src;
+        }
+
+        /// <summary>把实际屏蔽值同步回配置对象，供直接读 IHardwareInputConfig.IsMuted 的旧代码使用。</summary>
+        private static void SyncConfigMuted(InputScanState state) => state.Config.IsMuted = IsBypassed(state);
+
+        /// <summary>
+        /// 读取全部屏蔽输入源并更新生效状态。只在 Safety 扫描线程调用。
+        /// </summary>
+        /// <returns>false = 有屏蔽输入源读取失败（计入 Safety 连续读取失败）。</returns>
+        private bool ScanBypassInputs(IIOController io)
+        {
+            bool allOk = true;
+            long now = Environment.TickCount64;
+            foreach (var b in _bypassInputs)
+            {
+                bool? raw = io.ReadInput(b.Config.Port);
+                b.LastSignal = raw;
+
+                int target;
+                if (raw == null)
+                {
+                    allOk = false;
+                    b.PendingSince = 0;
+                    target = BypassUnknown;
+                }
+                else if (raw.Value != b.Config.ActiveWhenOn)
+                {
+                    // 退出屏蔽（恢复检测）不防抖，立即生效
+                    b.PendingSince = 0;
+                    target = BypassOff;
+                }
+                else
+                {
+                    int current = Volatile.Read(ref b.Effective);
+                    if (current == BypassOn)
+                        target = BypassOn;
+                    else
+                    {
+                        // 进入屏蔽须稳定 DebounceMs，未稳定前保持原状态
+                        if (b.PendingSince == 0) b.PendingSince = now;
+                        target = now - b.PendingSince >= Math.Max(0, b.Config.DebounceMs) ? BypassOn : current;
+                    }
+                }
+                SetBypassEffective(b, target);
+            }
+            return allOk;
+        }
+
+        private void SetAllBypassUnknown()
+        {
+            foreach (var b in _bypassInputs)
+            {
+                b.LastSignal = null;
+                b.PendingSince = 0;
+                SetBypassEffective(b, BypassUnknown);
+            }
+        }
+
+        /// <summary>更新屏蔽输入源生效状态；屏蔽与否发生变化时同步所绑门的屏蔽、重新布防并重写锁输出。</summary>
+        private void SetBypassEffective(BypassScanState b, int value)
+        {
+            int old = Interlocked.Exchange(ref b.Effective, value);
+            if (old == value) return;
+
+            bool wasOn = old == BypassOn;
+            bool isOn = value == BypassOn;
+            if (wasOn == isOn)
+            {
+                // 未屏蔽 ↔ 未知：实际屏蔽不变，只记录读取状态变化
+                if (value == BypassUnknown && b.Doors.Count > 0)
+                    _logger.Warn($"【硬件输入监控】屏蔽输入源 [{b.Config.Name}]（DI{b.Config.Port}）信号无法读取，按未屏蔽处理。");
+                return;
+            }
+
+            foreach (var door in b.Doors)
+            {
+                SyncConfigMuted(door);
+                // 解除屏蔽 = 重新纳入检测：门若此时开着必须立即触发（屏蔽参数仍生效时实际屏蔽未变，不重新布防）
+                if (!isOn && !door.ParamMuted) door.RearmRequested = true;
+            }
+            ApplyAllLocks();
+
+            if (b.Doors.Count == 0) return;
+            var doors = string.Join("、", b.Doors.Select(d => d.Config.Name));
+            var mode = b.Config.ActiveWhenOn ? "常开生效" : "常闭生效";
+            var machine = _lockPermit ? "，机台处于上锁状态，立即生效" : string.Empty;
+            if (isOn)
+                _logger.Warn($"【硬件输入监控】屏蔽输入源 [{b.Config.Name}]（DI{b.Config.Port} {mode}）生效：安全门 [{doors}] 不上锁、不检测开门{machine}。");
+            else
+                _logger.Warn($"【硬件输入监控】屏蔽输入源 [{b.Config.Name}]（DI{b.Config.Port} {mode}）解除：安全门 [{doors}] 恢复检测{machine}。");
+        }
+
+        /// <inheritdoc/>
+        public IReadOnlyList<SafetyBypassState> GetSafetyBypassStates()
+        {
+            var result = new List<SafetyBypassState>(_bypassInputs.Count);
+            foreach (var b in _bypassInputs)
+            {
+                int effective = Volatile.Read(ref b.Effective);
+                result.Add(new SafetyBypassState(
+                    name: b.Config.Name,
+                    deviceId: _config.IoDeviceId,
+                    port: b.Config.Port,
+                    activeWhenOn: b.Config.ActiveWhenOn,
+                    signalValue: b.LastSignal,
+                    isBypassing: effective == BypassUnknown ? null : effective == BypassOn,
+                    doorNames: b.Doors.Select(d => d.Config.Name).ToList()));
+            }
+            return result;
         }
 
         /// <inheritdoc/>
@@ -480,13 +680,16 @@ namespace PF.Services.Hardware
                     ? signal.Value == state.Config.NormallyOpen
                     : null;
 
+                var muteSource = MuteSourceOf(state);
                 result.Add(new SafetyDoorState(
                     name: state.Config.Name,
                     isEnabled: state.IsEnabled,
-                    isMuted: state.Config.IsMuted,
+                    isMuted: muteSource != SafetyDoorMuteSource.None,
                     signalValue: signal,
                     isActive: isActive,
-                    isLocked: ReadLockState(io, state)));
+                    isLocked: ReadLockState(io, state),
+                    muteSource: muteSource,
+                    bypassInputName: state.Bypass?.Config.Name));
             }
             return result;
         }
@@ -532,7 +735,7 @@ namespace PF.Services.Hardware
 
             foreach (var state in _safetyInputs)
             {
-                if (!state.IsEnabled || state.Config.IsMuted) continue;
+                if (!state.IsEnabled || IsBypassed(state)) continue;
 
                 if (io == null || !io.IsConnected)
                 {
@@ -572,7 +775,7 @@ namespace PF.Services.Hardware
             {
                 // 只等"已启用、未屏蔽、锁定监控型"门里最慢的那一扇；已稳定的（如暂停后延迟解锁尚未完成）不再重复等
                 long wait = _safetyInputs
-                    .Where(s => s.IsEnabled && !s.Config.IsMuted)
+                    .Where(s => s.IsEnabled && !IsBypassed(s))
                     .Select(RemainingSettleMs)
                     .Where(ms => ms > 0)
                     .DefaultIfEmpty(0)
@@ -667,10 +870,10 @@ namespace PF.Services.Hardware
 
             // 已屏蔽的门不上锁也不检测（与 GetOpenArmedDoors / PreLockAndVerifyAsync 口径一致），只恢复启用直接放行。
             // 不能往下走：锁定监控型门没上锁，信号永远不可信，会被误判为"信号读取失败"，工站卡在原步序反复重试
-            if (state.Config.IsMuted)
+            if (IsBypassed(state))
             {
                 SetSafetyDoorEnabled(name, true);
-                _logger.Info($"【硬件输入监控】安全门 [{name}] 已屏蔽，跳过上锁确认。");
+                _logger.Info($"【硬件输入监控】安全门 [{name}] 已屏蔽（{MuteSourceText(state)}），跳过上锁确认。");
                 return true;
             }
 
@@ -730,7 +933,15 @@ namespace PF.Services.Hardware
 
         /// <summary>该门此刻应处于上锁态。</summary>
         private bool ShouldLock(InputScanState state) =>
-            (_lockPermit || _preLock) && state.IsEnabled && !state.Config.IsMuted;
+            (_lockPermit || _preLock) && state.IsEnabled && !IsBypassed(state);
+
+        private static string MuteSourceText(InputScanState state) => MuteSourceOf(state) switch
+        {
+            SafetyDoorMuteSource.Param => "参数",
+            SafetyDoorMuteSource.Bypass => state.Bypass!.Config.Name,
+            SafetyDoorMuteSource.Param | SafetyDoorMuteSource.Bypass => $"参数+{state.Bypass!.Config.Name}",
+            _ => "未屏蔽"
+        };
 
         /// <summary>锁定监控型门：信号只在上锁后有效。未配门锁输出时退化为普通门。</summary>
         private static bool IsLockMonitored(InputScanState state) =>
@@ -909,7 +1120,8 @@ namespace PF.Services.Hardware
             // 当前是否处于激活态
             bool isActive  = (current == no);
 
-            bool armed = state.IsEnabled && !state.Config.IsMuted && (!isSafety || _lockPermit);
+            bool muted = isSafety ? IsBypassed(state) : state.Config.IsMuted;
+            bool armed = state.IsEnabled && !muted && (!isSafety || _lockPermit);
 
             if (armed && !wasActive && isActive)
             {
@@ -936,7 +1148,7 @@ namespace PF.Services.Hardware
                 _eventBus.PublishInputEvent(state.Config.InputType);
             }
             else if (isSafety
-                     && !state.Config.IsMuted
+                     && !muted
                      && state.WasTriggeredWhileEnabled
                      && (state.LastValue == no) && !isActive)
             {
@@ -964,13 +1176,39 @@ namespace PF.Services.Hardware
             public long LockEngagedAt;
             // ArmSafetyDoorAsync 确认进行中：扫描线程跳过该门，由确认流程自己判定
             public volatile bool Verifying;
+            // 屏蔽参数（MuteParamKey）当前值；与屏蔽输入源分开存，实际屏蔽见 IsBypassed
+            public volatile bool ParamMuted;
+            // 绑定的屏蔽输入源，构造时确定，之后只读
+            public BypassScanState? Bypass;
 
             public InputScanState(IHardwareInputConfig config)
             {
                 Config = config;
                 // 初始化为静止态：NC 静止=true，NO 静止=false
                 LastValue = !config.NormallyOpen;
+                // 沿用配置对象上的初值：未配 MuteParamKey 的门即以此为最终值，配了的由 LoadSafetyMuteStatesAsync 覆盖
+                ParamMuted = config.IsMuted;
             }
+        }
+
+        private sealed class BypassScanState
+        {
+            public SafetyBypassInputConfig Config { get; }
+            public List<InputScanState> Doors { get; } = new();
+            // BypassUnknown / BypassOff / BypassOn；只由 Safety 扫描线程写，其他线程 Volatile 读
+            public int Effective = BypassUnknown;
+            // 开始满足屏蔽条件的时刻（Environment.TickCount64），0 = 未在等待防抖。仅扫描线程访问
+            public long PendingSince;
+            // 最近一次原始信号：-1 = 读取失败/未读，0 = OFF，1 = ON
+            private int _lastSignal = -1;
+
+            public bool? LastSignal
+            {
+                get { int v = Volatile.Read(ref _lastSignal); return v < 0 ? null : v == 1; }
+                set => Volatile.Write(ref _lastSignal, value == null ? -1 : value.Value ? 1 : 0);
+            }
+
+            public BypassScanState(SafetyBypassInputConfig config) => Config = config;
         }
     }
 }

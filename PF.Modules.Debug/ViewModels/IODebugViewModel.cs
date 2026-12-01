@@ -33,6 +33,11 @@ namespace PF.Modules.Debug.ViewModels
         private readonly IHardwareInputMonitor? _inputMonitor;
         // 当前板卡上由安全门监控驱动的门锁输出口 → 所属门名称；为空表示本卡没有门锁
         private Dictionary<int, string> _doorLockPorts = new();
+        // 当前板卡上的安全门屏蔽输入口（安全钥匙等）→ 屏蔽源名称；为空表示本卡没有屏蔽输入
+        private Dictionary<int, string> _bypassPorts = new();
+        private readonly List<IOPortModel> _bypassPortModels = new();
+        // 屏蔽状态刷新节流：轮询 50ms 一次，屏蔽状态每 10 次（500ms）刷新一次
+        private int _bypassRefreshTick;
 
         // 构造函数注入映射服务
         /// <summary>初始化 IO 调试 ViewModel</summary>
@@ -170,6 +175,54 @@ namespace PF.Modules.Debug.ViewModels
 
         #endregion
 
+        #region 【安全门屏蔽输入】
+
+        private bool _hasBypassInputs;
+        /// <summary>当前板卡上是否有安全门屏蔽输入源（为 false 时本页不显示屏蔽相关内容）</summary>
+        public bool HasBypassInputs { get => _hasBypassInputs; private set => SetProperty(ref _hasBypassInputs, value); }
+
+        private string _doorMuteSummary = string.Empty;
+        /// <summary>安全门屏蔽汇总，如"当前 3 扇安全门处于屏蔽状态（参数 1 扇，屏蔽输入 2 扇）"</summary>
+        public string DoorMuteSummary { get => _doorMuteSummary; private set => SetProperty(ref _doorMuteSummary, value); }
+
+        private void RefreshBypassStates()
+        {
+            if (!HasBypassInputs || _inputMonitor == null) return;
+
+            var states = _inputMonitor.GetSafetyBypassStates().ToDictionary(s => s.Name);
+            foreach (var port in _bypassPortModels)
+            {
+                if (port.BypassName == null || !states.TryGetValue(port.BypassName, out var s)) continue;
+
+                string result = s.IsBypassing switch
+                {
+                    true  => "屏蔽中",
+                    false => "未屏蔽",
+                    null  => "状态未知"
+                };
+                string condition = s.ActiveWhenOn ? "信号 ON 时屏蔽" : "信号 OFF 时屏蔽，断线即屏蔽";
+                string doors = s.DoorNames.Count > 0 ? string.Join("、", s.DoorNames) : "（无）";
+                port.IsBypassing = s.IsBypassing == true;
+                port.BypassTagText = $"{s.ActiveModeText}·{result}";
+                port.BypassToolTip =
+                    $"安全门屏蔽输入 [{s.Name}]（{s.ActiveModeText}：{condition}）\n" +
+                    $"影响安全门：{doors}\n" +
+                    $"当前：{result}" +
+                    (s.IsBypassing == true ? "，以上安全门不上锁、不检测开门"
+                     : s.IsBypassing == null ? "（信号读取失败 / 板卡不可用 / 仿真，按未屏蔽处理）" : string.Empty);
+            }
+
+            var doorStates = _inputMonitor.GetSafetyDoorSnapshot();
+            int muted = doorStates.Count(d => d.IsMuted);
+            int byParam = doorStates.Count(d => d.MuteSource.HasFlag(SafetyDoorMuteSource.Param));
+            int byBypass = doorStates.Count(d => d.MuteSource.HasFlag(SafetyDoorMuteSource.Bypass));
+            DoorMuteSummary = muted == 0
+                ? "安全门均未屏蔽"
+                : $"当前 {muted} 扇安全门处于屏蔽状态（参数 {byParam} 扇，屏蔽输入 {byBypass} 扇）";
+        }
+
+        #endregion
+
         #region 【IO 端口分组与初始化】
 
         private List<IOPortGroup> _inputGroups = new();
@@ -228,10 +281,21 @@ namespace PF.Modules.Debug.ViewModels
             HasDoorLocks = _doorLockPorts.Count > 0;
             RefreshLockOverrideState();
 
+            // 同样只认安全门监控所管的那张卡；没配屏蔽源的项目映射为空，本页不显示屏蔽相关内容
+            _bypassPorts = (_inputMonitor?.GetSafetyBypassStates() ?? Array.Empty<SafetyBypassState>())
+                .Where(b => b.DeviceId == deviceId)
+                .GroupBy(b => b.Port)
+                .ToDictionary(g => g.Key, g => g.First().Name);
+            _bypassPortModels.Clear();
+            HasBypassInputs = _bypassPorts.Count > 0;
+
             InputGroups = BuildGroups(_ioController.InputCount,
                 i => _ioMappingService.GetInputInfo(deviceId, i), "DI", isOutput: false, FilterInputPort);
             OutputGroups = BuildGroups(_ioController.OutputCount,
                 i => _ioMappingService.GetOutputInfo(deviceId, i), "DO", isOutput: true, FilterOutputPort);
+
+            _bypassRefreshTick = 0;
+            RefreshBypassStates();
         }
 
         // 过滤 [Browsable(false)] 引脚 → 按 [Display(Order=)] 排序 → 按 [Display(GroupName=)] 分组
@@ -261,6 +325,11 @@ namespace PF.Modules.Debug.ViewModels
                     {
                         port.ToggleCommand = new DelegateCommand<IOPortModel>(ToggleOutputPort);
                         if (_doorLockPorts.TryGetValue(c.Index, out var doorName)) port.DoorLockName = doorName;
+                    }
+                    else if (_bypassPorts.TryGetValue(c.Index, out var bypassName))
+                    {
+                        port.BypassName = bypassName;
+                        _bypassPortModels.Add(port);
                     }
                     group.Items.Add(port);
                 }
@@ -319,6 +388,13 @@ namespace PF.Modules.Debug.ViewModels
 
             // 4. 刷新门锁接管状态（主控初始化/启动时会强制收回接管）
             RefreshLockOverrideState();
+
+            // 5. 刷新安全门屏蔽输入状态（节流）
+            if (HasBypassInputs && ++_bypassRefreshTick >= 10)
+            {
+                _bypassRefreshTick = 0;
+                RefreshBypassStates();
+            }
         }
 
         private void RefreshLockOverrideState()
@@ -385,6 +461,23 @@ namespace PF.Modules.Debug.ViewModels
         public string? DoorLockName { get; set; }
         /// <summary>是否为安全门门锁输出口（由安全门监控驱动）</summary>
         public bool IsDoorLock => DoorLockName != null;
+
+        /// <summary>安全门屏蔽输入源名称（安全钥匙等）；null 表示不是屏蔽输入口</summary>
+        public string? BypassName { get; set; }
+        /// <summary>是否为安全门屏蔽输入口</summary>
+        public bool IsBypassInput => BypassName != null;
+
+        private string _bypassTagText = string.Empty;
+        /// <summary>屏蔽输入口标签，如"常开生效·屏蔽中"</summary>
+        public string BypassTagText { get => _bypassTagText; set => SetProperty(ref _bypassTagText, value); }
+
+        private string _bypassToolTip = string.Empty;
+        /// <summary>屏蔽输入口说明：生效方式、影响的安全门、当前结果</summary>
+        public string BypassToolTip { get => _bypassToolTip; set => SetProperty(ref _bypassToolTip, value); }
+
+        private bool _isBypassing;
+        /// <summary>该屏蔽输入源当前是否处于屏蔽（标签高亮）</summary>
+        public bool IsBypassing { get => _isBypassing; set => SetProperty(ref _isBypassing, value); }
 
         private bool _state;
         /// <summary>获取或设置端口状态</summary>

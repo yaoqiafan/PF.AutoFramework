@@ -34,6 +34,8 @@ namespace PF.WorkStation.AutoOcr.CostParam
         public bool SignalValidOnlyWhenLocked { get; }
         /// <summary>上锁后信号稳定时间(ms)，0=框架默认</summary>
         public int LockSettleMs { get; }
+        /// <summary>绑定的屏蔽输入源名称（null=不绑定），见 PanelIoConfig.SafetyBypassInputs</summary>
+        public string? BypassInputName { get; }
 
         /// <summary>
         /// 初始化硬件输入配置
@@ -49,8 +51,10 @@ namespace PF.WorkStation.AutoOcr.CostParam
             IReadOnlyList<int>? lockOutputPorts = null,
             bool lockOutputActiveHigh = true,
             bool signalValidOnlyWhenLocked = false,
-            int lockSettleMs = 0)
+            int lockSettleMs = 0,
+            string? bypassInputName = null)
         {
+            BypassInputName      = bypassInputName;
             InputType    = inputType;
             Port         = port;
             DebounceMs   = debounceMs;
@@ -132,6 +136,17 @@ namespace PF.WorkStation.AutoOcr.CostParam
                     normallyOpen: false ,
                     muteParamKey: nameof(E_Params.SafeDoor_7_8_Muted),
                     lockOutputPorts: new[] { (int)E_OutPutName.电磁门锁7, (int)E_OutPutName.电磁门锁8 }),
+            };
+
+        /// <summary>
+        /// 安全门屏蔽输入源（安全钥匙等）。Demo 暂无合适的输入点，示例保留为注释：
+        /// 启用时在 E_InPutName 增加钥匙输入点，取消下面的注释，并在要屏蔽的安全门上加 bypassInputName: "安全钥匙1"。
+        /// 多扇门可绑定同一个屏蔽源；与屏蔽参数为"或"关系；常开生效（信号 ON 时屏蔽）优先，常闭生效断线即屏蔽。
+        /// </summary>
+        public IEnumerable<SafetyBypassInputConfig> SafetyBypassInputs { get; } =
+            new List<SafetyBypassInputConfig>
+            {
+                //new SafetyBypassInputConfig("安全钥匙1", port: (int)E_InPutName.安全钥匙, activeWhenOn: true, debounceMs: 50),
             };
     }
 }

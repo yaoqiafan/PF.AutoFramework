@@ -16,8 +16,21 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-11-30) — 安全门屏蔽输入（安全钥匙，需 PF.Core 2.2.0）
+
+[新增]
+- HardwareInputMonitor 支持 IPanelIoConfig.SafetyBypassInputs：实际屏蔽 = 屏蔽参数 || 所绑屏蔽输入生效，
+  开门检测、门锁输出、启动前查门、先锁后验、ArmSafetyDoorAsync 全部按实际屏蔽判定。
+- 屏蔽输入在 Safety 线程中每周期读一次：进入屏蔽须稳定 DebounceMs，退出屏蔽立即生效并重新布防（门开着立即报警）；
+  读取失败 / 板卡不可用 / 仿真 IO 按未屏蔽处理。状态变化立即生效（运行中同样），每次变化记 Warn。
+- 配置校验（启动时记日志，配错按"不绑定"处理）：名称为空 / 重复、端口与安全门信号点重复、引用不存在、
+  非 Safety 组绑定均忽略并记 Error/Warn；常闭生效记 Warn 提示断线风险。
+
+[变更]
+- 屏蔽参数与屏蔽输入分开保存；IHardwareInputConfig.IsMuted 仍由监控回写为实际屏蔽值，直接读它的旧代码不受影响。
+
 v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
 [版本说明]
