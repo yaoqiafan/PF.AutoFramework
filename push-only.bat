@@ -8,7 +8,7 @@ __PS__
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
 $API_KEY     = "PowerFocus20240930"
-$PUSH_URL    = "https://nuget.powerfocus.com.cn/api/v2/package"
+$PUSH_URL    = "https://nuget.powerfocus.com.cn:8443/api/v2/package"
 $SCRIPT_DIR  = Split-Path $env:_SELF
 $NUPKG_DIR   = Join-Path $SCRIPT_DIR "nupkg"
 $SERVER_ROOT = $PUSH_URL -replace '/api/v2/package$', ''
@@ -22,7 +22,7 @@ if (-not (Test-Path $nugetConfig)) {
 <configuration>
   <packageSources>
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" protocolVersion="3" />
-    <add key="PowerFocus_NuGet" value="https://nuget.powerfocus.com.cn/v3/index.json" />
+    <add key="PowerFocus_NuGet" value="https://nuget.powerfocus.com.cn:8443/v3/index.json" />
   </packageSources>
   <packageRestore>
     <add key="enabled" value="True" />
@@ -77,7 +77,9 @@ Write-Host ""
 
 # --- VPN 检测 ---
 $vpnOk = [bool](Test-Connection -ComputerName "10.0.0.1" -Count 1 -Quiet -ErrorAction SilentlyContinue)
-$resolveArg = if ($vpnOk) { '--resolve "nuget.powerfocus.com.cn:443:10.0.0.1"' } else { "" }
+# --resolve 的端口必须与 URL 端口一致才会生效；本机设了 http(s)_proxy 时 curl 会把域名交给代理解析、
+# --resolve 被绕过，所以 VPN 模式同时 --noproxy，保证真的走内网隧道
+$resolveArg = if ($vpnOk) { '--noproxy "*" --resolve "nuget.powerfocus.com.cn:8443:10.0.0.1"' } else { "" }
 if ($vpnOk) {
     Write-Host "[VPN]  WireGuard 已连接 —— 通过内网隧道推送" -ForegroundColor Green
 } else {

@@ -16,7 +16,7 @@ dotnet build -c Release --no-restore
 dotnet pack  -c Release --no-build -o nupkg   # 打包为 NuGet
 
 publish-only.bat   # Clean → Restore → Build → Pack（三步自动化）
-push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerfocus.com.cn/api/v2/package（推送地址与 API Key 见脚本内 $PUSH_URL / $API_KEY，勿在此重复记录以免失步）
+push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerfocus.com.cn:8443/api/v2/package（推送地址与 API Key 见脚本内 $PUSH_URL / $API_KEY，勿在此重复记录以免失步）
 ```
 
 无单元测试项目，运行验证依赖 Shell 启动 + Debug/Logging 模块。
@@ -231,7 +231,7 @@ D:\PFConfig\PFAutoFrameWork\
 
 ## NuGet 配置
 
-两个包源（`nuget.config`）：`nuget.org`（公共）+ 私有 BaGet `https://nuget.powerfocus.com.cn/v3/index.json`（源名 `PowerFocus_NuGet`）。
+两个包源（`nuget.config`）：`nuget.org`（公共）+ 私有 BaGet `https://nuget.powerfocus.com.cn:8443/v3/index.json`（源名 `PowerFocus_NuGet`；端口 8443，443 不通）。
 **所有包版本在 `Directory.Packages.props` 中央管理，各 `.csproj` 不得指定版本号。**
 
 **框架自身包的版本**（2026-11-19 起）：除 `PF.Vendor.*` 外全部框架包统一为 **2.0.0**（框架大版本），各包 `<Version>` 仍写在自己的 `.csproj`。

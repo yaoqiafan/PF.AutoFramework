@@ -52,6 +52,6 @@ PF.AutoFramework 一键引用元包。本身不含任何代码，单个 `Package
 ```xml
 <!-- nuget.config -->
 <packageSources>
-  <add key="PowerFocus_NuGet" value="https://nuget.powerfocus.com.cn/v3/index.json" />
+  <add key="PowerFocus_NuGet" value="https://nuget.powerfocus.com.cn:8443/v3/index.json" />
 </packageSources>
 ```
