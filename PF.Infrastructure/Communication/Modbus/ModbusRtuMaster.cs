@@ -47,6 +47,19 @@ public sealed class ModbusRtuMaster : ModbusMasterBase, IModbusRtuMaster, ICommu
     private readonly System.Threading.Timer _rawIdleTimer;
     private int RawIdleMs => Math.Max(30, 110_000 / BaudRate);
 
+    /// <summary>
+    /// 帧间静默 T3.5（Modbus RTU 规范：两帧之间至少 3.5 个字符时间，波特率 &gt;19200 时固定 1.75ms）。
+    /// 1 字符按 11 位计，向上取整到毫秒、至少 2ms。9600bps ≈ 5ms。
+    /// 原实现收完应答立即发下一帧，部分从站（尤其多从站共线、从站应答后仍在释放总线）会把紧跟的请求
+    /// 当成上一帧的延续而丢弃——表现为偶发"等待响应超时"。
+    /// </summary>
+    private int InterFrameGapMs => BaudRate > 19200 ? 2 : Math.Max(2, (int)Math.Ceiling(3.5 * 11 * 1000.0 / BaudRate));
+
+    /// <summary>上一笔事务结束时刻（Stopwatch 时间戳，0＝尚无事务）</summary>
+    private long _lastFrameEndTimestamp;
+    /// <summary>上一笔事务是否失败（超时/CRC/串口错）：失败后改等 <see cref="RawIdleMs"/>，让迟到应答收尾后再丢弃</summary>
+    private bool _lastFrameFailed;
+
     private volatile ClientStatus _status = ClientStatus.None;
 
     private CancellationTokenSource? _reconnectCts;
@@ -197,9 +210,15 @@ public sealed class ModbusRtuMaster : ModbusMasterBase, IModbusRtuMaster, ICommu
         }
 
         await _requestLock.WaitAsync(token).ConfigureAwait(false);
+        bool frameOk = false;
         try
         {
             var adu = BuildRtuAdu(unitId, requestPdu);
+
+            // 帧间静默：距上一笔事务结束不足 T3.5（失败后为静默判帧窗口）则补足等待，见 InterFrameGapMs 说明。
+            // 失败后多等一会儿的意义：超时事务的从站可能正在迟到应答，等它的字节落进驱动缓冲，
+            // 下面的 DiscardInBuffer 才能把整段残帧清掉，而不是清一半、剩一半混进本次应答
+            await WaitInterFrameGapAsync(token).ConfigureAwait(false);
 
             var tcs = new TaskCompletionSource<byte[]>(TaskCreationOptions.RunContinuationsAsynchronously);
             try
@@ -283,12 +302,26 @@ public sealed class ModbusRtuMaster : ModbusMasterBase, IModbusRtuMaster, ICommu
             var isException = pdu.Length > 0 && (pdu[0] & ModbusFunctionCode.ExceptionFlag) != 0;
             RaiseFrameExchanged(unitId, adu, responseAdu, !isException,
                 isException ? $"从站返回异常响应（异常码 0x{(pdu.Length > 1 ? pdu[1] : 0):X2}）" : null);
+            frameOk = true; // 从站异常应答也是一帧完整收到的报文，总线状态正常
             return pdu;
         }
         finally
         {
+            // 锁内记录事务结束时刻，下一笔据此补足帧间静默
+            _lastFrameEndTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+            _lastFrameFailed = !frameOk;
             _requestLock.Release();
         }
+    }
+
+    /// <summary>在请求锁内调用：距上一笔事务结束不足帧间静默则补足等待。</summary>
+    private async Task WaitInterFrameGapAsync(CancellationToken token)
+    {
+        if (_lastFrameEndTimestamp == 0) return;
+        int requiredMs = _lastFrameFailed ? RawIdleMs : InterFrameGapMs;
+        double elapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(_lastFrameEndTimestamp).TotalMilliseconds;
+        if (elapsedMs >= requiredMs) return;
+        await Task.Delay(TimeSpan.FromMilliseconds(requiredMs - elapsedMs), token).ConfigureAwait(false);
     }
 
     private void RaiseFrameExchanged(byte unitId, byte[] request, byte[]? response, bool success, string? errorMessage)
