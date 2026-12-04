@@ -1,0 +1,80 @@
+---
+name: new-station
+description: PF.AutoFramework 新建或大改工站 / 模组 / 主控的开发流程。凡是新增 BaseMechanism 模组、StationBase 工站、BaseMasterController 主控，给工站加步序 / 同步信号 / 调试页，或把它们注册进 App（RegisterMechanismsAndStations / InitializeMechanismsAsync）和 UI 模块时先加载。
+argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站，含 Z 轴 + 2 个气缸]"
+---
+
+# PF 新建工站 / 模组 / 主控
+
+> 本文件是唯一来源（框架仓库 `.claude/skills/new-station/`），其他仓库按路径引用，不复制副本。文中路径以框架仓库根目录为准；业务项目由 VS 扩展模板生成，结构与 Demo 相同。
+
+## 0. 先问清楚（缺哪项问用户，不要自己编）
+1. 工站名 / 模组名（中文枚举名，进 `E_WorkStation` / `E_Mechanisms`），归属工位
+2. 每个模组用到的设备：**DeviceId 必须与硬件配置一致**（轴、IO、相机…），轴的关键点位
+3. 与哪些工站交互：要等的信号、要发的信号（名称、谁 Release、谁 Wait、scope）
+4. 报警点：每个失败分支对应的报警码（新码按 `PROC_{站}_{类别}_{NNN}`）
+5. 空跑模式要不要支持；断电续跑要不要支持（决定记忆参数和 `FlushMemory` 位置）
+
+## 1. 文件清单（Demo 布局）
+
+| # | 内容 | 位置（Demo） |
+|---|---|---|
+| 1 | 枚举：`E_Mechanisms` / `E_WorkStation` / 设备名枚举 | `PF.WorkStation.AutoOcr\CostParam\EnumParams.cs` |
+| 2 | 报警码 `[AlarmInfo]` 常量（自动扫描，无需注册） | `...\CostParam\AlarmCodesExtensions.cs` |
+| 3 | 模组 `XxxModule : BaseMechanism` + `[MechanismUI]` | `...\Mechanisms\` |
+| 4 | 步序枚举 + 工站 `XxxStation : StationBase<TMemory, TStep>` + `[StationUI]` | `...\Stations\` |
+| 5 | 同步信号枚举 + 主控构造函数 `Register` + `OnAfterResetSuccess` | `...\Stations\AutoOCRMachineController.cs` |
+| 6 | DI 注册 + 模组初始化名单 | `PF.Application.Shell\App.xaml.cs`（`RegisterMechanismsAndStations` / `InitializeMechanismsAsync`） |
+| 7 | 调试页 View + ViewModel + `RegisterForNavigation` | `PF.WorkStation.AutoOcr.UI\Views|ViewModels\Mechanisms|WorkStations\`、`UIModule.cs` |
+
+代码骨架见 [references/templates.md](references/templates.md)，照着填，不要从 Demo 整段复制（见第 3 节"不要照抄"）。
+
+## 2. 红线
+
+**模组（BaseMechanism）**
+1. 构造函数签名 `(…, IHardwareManagerService, IParamService, ILogService)` 传给 `base(name, …)`；**构造函数里禁止 `GetDevice`**，一律在 `InternalInitializeAsync` 里解析，解析不到 `_logger.Error` 后 `return false`。
+2. 每个设备 `RegisterHardwareDevice(device)`（报警聚合 + 批量复位）；有轴就 `EnsurePointsExist<TPointEnum>(axis)`，有模拟量就 `await EnsureAnalogChannelsAsync<TIn,TOut>(dev)`。
+3. 对外动作方法返回 `MechResult` / `MechResult<T>`，入口 `token.ThrowIfCancellationRequested(); CheckReady();`；`catch (OperationCanceledException) { throw; }` 必须在通用 catch 之前，不能把取消吞成失败。
+4. 轴运动用基类 `MoveToPointAndWaitAsync` / `MoveMultiAxesToPointsAsync` / `WaitHomeDoneAsync`（自带到位校验与暂停感知），不要自己写轮询。
+5. `InternalStopAsync` 停所有运动；有 AO 的显式 `await 模拟量设备.ApplySafeOutputsAsync()`（`IAnalogIOController`，框架不自动写安全值）。
+6. 重写 `IsInSafePosition`（主控/防撞判断依赖它）。
+
+**工站（StationBase）**
+7. **重写钩子 `OnInitializeAsync` / `OnResetAsync`，不要重写 `ExecuteInitializeAsync` / `ExecuteResetAsync`，钩子里不调 `Fire` / `RaiseAlarm` / `TriggerAlarm`**。失败直接 `throw`（基类按 `StationInitFailed` / `StationResetFailed` 带异常消息上报，具体原因写进消息）。在钩子里调 `RaiseAlarm` 会先把状态打进报警、基类再兜底时报警快照留在槽里，下一次无关报警会带出错误的码。
+8. 回零完成后调 `模组.ResumeHealthMonitoring()`；重写 `GetMechanisms()` 返回本站全部模组（类型是 `IEnumerable<BaseMechanism>`），并在构造函数末尾调 `WireMechanismAlarms()`。
+9. **两个循环都必须"不返回"**：`while (!token.IsCancellationRequested)` 驱动；不支持的模式写 `await Task.Delay(Timeout.Infinite, token);`，**不要 `return`、不要 `throw new NotImplementedException()`**（启动即报"业务循环意外结束"/业务异常）。
+10. 循环内所有等待都带 `token`（`WaitAsync` / `WaitIOAsync` / `WaitConditionAsync` / 模组方法），`catch (OperationCanceledException) { throw; }`。
+11. 失败走"路由到异常步序"：`RouteToError(异常步, 恢复步, 报警码)` → 下一拍在异常步里 `RaiseAlarm(code, msg); _currentStep = _resumeStep; break;`。异常步序值 ≥ 100000，`default` 分支兜底 `AlarmCodes.System.UndefinedStep`。
+12. 断点续跑：关键节点写 `MemoryParam.PersistedStep = (int)步; FlushMemory();`；`OnInitializeAsync` 末尾决定恢复步（异常步一律回起始步）。
+13. `StationName` 全机唯一（记忆参数文件名、同步 scope、日志前缀都用它），取 `nameof(E_WorkStation.xxx)`。
+14. **暂停/停止的门锁由主控统一处理**：`OnPhysicalPauseAsync` / `OnPhysicalStopAsync` 只做停运动、关危险源，**不要**调 `SetSafetyDoorEnabled(false)`。工站要开"允许开门"窗口时（`IHardwareInputMonitor.SetSafetyDoorEnabled(门名, false)`），关窗口用 `if (!await monitor.ArmSafetyDoorAsync(门名, token)) break;`，不用同步 `SetSafetyDoorEnabled(true)`。
+
+**同步信号（IStationSyncService）**
+15. 信号只在**主控构造函数**里 `Register`（重复注册会抛异常），scope 用"拥有该信号的工站名"；复位协调类信号放共用 scope（Demo 为 `"复位"`）并在 `OnAfterResetSuccess` 里 `ResetScope`。
+16. **基类 `WaitSyncAsync` 只认 global scope**。信号注册在工站 scope 下时，必须直接调 `_sync.WaitAsync(name, token, scope: 所属工站名)` / `_sync.Release(name, scope: …)`，scope 写错会抛 `KeyNotFoundException` → 工站报业务异常。
+17. 初始化报警复位（`CameFromInitAlarm`）时 `ResetScope(StationName)`；运行期报警复位保留信号以支持续跑。
+
+**注册与 UI**
+18. 模组、工站都用 DryIoc `RegisterMany([具体类型, 接口], 具体类型, reuse: Singleton, serviceKey: nameof(具体类型))`，**工站也要带 serviceKey**（Demo 的两个拉料工站漏了，调试页无法按 key 解析）。工站必须同时注册为 `IStation`，否则主控拿不到。
+19. 新模组加进 `InitializeMechanismsAsync` 的名单（有依赖的放在被依赖模组之后）；依赖 SECS 等可选服务的模组注册与名单都包 `if (UsesSecsGemService)`。
+20. `[MechanismUI(title, viewName, order)]` / `[StationUI(title, viewName, order)]` 的 `viewName` 必须与 `RegisterForNavigation<View, VM>(key)` 的 key **完全一致**（用 `nameof(View)` 两边对齐）。
+21. 模组调试页的"初始化"用 `InitializeStandaloneAsync()`（不是 `InitializeAsync`，否则健康监控一直被抑制）；带 `DispatcherTimer` 的 ViewModel 在 `Destroy()` 里 `Stop()`。
+22. 界面入口的复位走 `RequestSystemResetAsync()` / `SystemResetRequestedEvent`，不要直调 `ResetAllAsync()`（绕过报警清除权限）。
+
+## 3. Demo 里不要照抄的地方
+- Demo 全部 5 个工站都**重写了 `ExecuteInitializeAsync` / `ExecuteResetAsync` 并手动 `Fire`**——违反第 7 条，是待收敛的历史写法。新工站用钩子。
+- `WSDetectionStation.ProcessDryRunLoopAsync` 直接 `throw new NotImplementedException()`——违反第 9 条。
+- Demo 工站循环里用公开的 `TriggerAlarm(...)`；新代码用 `RaiseAlarm(...)`（Stop 期间自动抑制）。
+- `WS1/WS2MaterialPullingStation` 注册未带 serviceKey——违反第 18 条。
+
+## 4. 完成前自查
+- [ ] 构造函数里没有 `GetDevice`；所有设备都 `RegisterHardwareDevice`；点位 `EnsurePointsExist`
+- [ ] 工站没有重写 `Execute*Async`；钩子里没有 `Fire` / `RaiseAlarm`
+- [ ] 两个循环都不会返回；所有等待带 token；取消不被吞
+- [ ] 每个异常步序都有处理分支并 `RaiseAlarm` 带具体码；`default` 兜底
+- [ ] `GetMechanisms()` + `WireMechanismAlarms()` + 回零后 `ResumeHealthMonitoring()`
+- [ ] 同步信号已在主控注册、scope 一致、复位时机正确
+- [ ] DI：模组/工站都带 serviceKey 并映射到 `IMechanism` / `IStation`；模组进了初始化名单
+- [ ] 特性 viewName 与导航 key 一致；调试页用 `InitializeStandaloneAsync`
+- [ ] 新报警码带 `[AlarmInfo]`，文案中英文齐全
+- [ ] `dotnet build -c Release` 通过；仿真模式启动 Shell，走一遍 初始化 → 启动 → 暂停/恢复 → 触发报警 → 复位 → 停止（无测试项目，不要新增）

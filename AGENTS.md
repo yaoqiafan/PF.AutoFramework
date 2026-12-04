@@ -15,6 +15,8 @@
 | 涉及内容 | 规范文件 |
 |---|---|
 | SECS/GEM（SECS 模组、SxFy 报文处理与主动上报、VID/CEID/ReportID/CommandID、命令库、本机通道 6800、SECS 服务 / 托盘） | `.claude/skills/pf-secsgem/SKILL.md`（细节按需读同目录 `references/`） |
+| 新建 / 大改工站、模组、主控（步序、同步信号、DI 注册、调试页） | `.claude/skills/new-station/SKILL.md`（代码骨架见 `references/templates.md`） |
+| 框架 NuGet 发版（升版本号、PackageReleaseNotes、Meta、打包；仅在用户要求发版时） | `.claude/skills/pf-release/SKILL.md` |
 
 ---
 
@@ -259,6 +261,8 @@ D:\PFConfig\PFAutoFrameWork\
 ---
 
 ## 新建工站的最小步骤
+
+> 下面是摘要；完整流程、红线和代码骨架以 `.claude/skills/new-station/` 为准。
 
 1. 继承 `BaseMechanism`，实现 `InternalInitializeAsync` / `InternalStopAsync`，构造函数签名 `(string name, IHardwareManagerService, IParamService, ILogService)`；在 `InternalInitializeAsync` 中延迟解析设备（禁止在构造函数中调用 `GetDevice`）
 2. 继承 `StationBase<T>`：
