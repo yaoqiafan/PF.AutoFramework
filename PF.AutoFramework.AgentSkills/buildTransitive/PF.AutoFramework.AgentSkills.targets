@@ -8,7 +8,8 @@
     · 本地开发模式（框架源码 ProjectReference，不经 NuGet）：消费项目自己 Import 框架源码里的本文件
       （$(PFRoot)PF.AutoFramework.AgentSkills\buildTransitive\PF.AutoFramework.AgentSkills.targets），
       来源自动取框架根目录 .claude\skills\，与 NuGet 模式用的是同一份同步逻辑。
-    · 只管 pf- 前缀目录：覆盖有变化的文件，删除来源里已不存在的文件；pf-release 只属于框架仓库，不同步且会被清掉。
+    · 只管 pf- 前缀目录：覆盖有变化的文件，删除来源里已不存在的文件；来源目录里有 .framework-only 标记的规范
+      （pf-release、pf-framework-change）只属于框架仓库，不同步，消费方已有的会被清掉（本地开发模式下来源是框架源码，靠这个标记排除）。
       其他目录（项目自己的规范）一律不碰。
     · 多个项目并行编译会同时执行本 target：全部任务 ContinueOnError，失败只出警告，不影响编译。
     · 这里不能加 Pack 等元数据（会被带进消费项目自己的包里）。
@@ -32,13 +33,20 @@
     </PropertyGroup>
 
     <ItemGroup>
+      <!-- PFTop = 规范目录名（条件里不能在 Exists 中嵌套带元数据的属性函数，先算成元数据） -->
       <_PFSkillSrcAll Include="$(_PFSkillsSrc)**\*" />
+      <_PFSkillSrcAll>
+        <PFTop>$([System.String]::Copy('%(RecursiveDir)').Split('\')[0])</PFTop>
+      </_PFSkillSrcAll>
       <_PFSkillSrc Include="@(_PFSkillSrcAll)"
-                   Condition="$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-')) and !$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-release'))" />
+                   Condition="$([System.String]::Copy('%(PFTop)').StartsWith('pf-')) and !Exists('$(_PFSkillsSrc)%(PFTop)\.framework-only')" />
 
       <_PFSkillDestAll Include="$(_PFSkillsDest)**\*" Condition="Exists('$(_PFSkillsDest)')" />
+      <_PFSkillDestAll>
+        <PFTop>$([System.String]::Copy('%(RecursiveDir)').Split('\')[0])</PFTop>
+      </_PFSkillDestAll>
       <_PFSkillStale Include="@(_PFSkillDestAll)"
-                     Condition="$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-')) and ($([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-release')) or !Exists('$(_PFSkillsSrc)%(RecursiveDir)%(Filename)%(Extension)'))" />
+                     Condition="$([System.String]::Copy('%(PFTop)').StartsWith('pf-')) and (Exists('$(_PFSkillsSrc)%(PFTop)\.framework-only') or !Exists('$(_PFSkillsSrc)%(RecursiveDir)%(Filename)%(Extension)'))" />
 
       <!-- 来源里已不存在的目录整个删掉，避免留下空的 pf-xxx 目录让助手误以为规范还在。
            直接枚举目录而不是从过期文件推目录：已经是空目录的（如并行编译互相干扰留下的）下次编译也能清掉。
@@ -48,8 +56,11 @@
       <_PFSkillDestDir>
         <PFRel>$([MSBuild]::MakeRelative('$(_PFSkillsDest)', '%(FullPath)'))</PFRel>
       </_PFSkillDestDir>
+      <_PFSkillDestDir>
+        <PFTop>$([System.String]::Copy('%(PFRel)').Split('\')[0])</PFTop>
+      </_PFSkillDestDir>
       <_PFSkillStaleDir Include="@(_PFSkillDestDir)"
-                        Condition="$([System.String]::Copy('%(PFRel)').StartsWith('pf-')) and ($([System.String]::Copy('%(PFRel)').StartsWith('pf-release')) or !Exists('$(_PFSkillsSrc)%(PFRel)'))" />
+                        Condition="$([System.String]::Copy('%(PFTop)').StartsWith('pf-')) and (Exists('$(_PFSkillsSrc)%(PFTop)\.framework-only') or !Exists('$(_PFSkillsSrc)%(PFRel)'))" />
     </ItemGroup>
 
     <Delete Files="@(_PFSkillStale)" ContinueOnError="WarnAndContinue" />

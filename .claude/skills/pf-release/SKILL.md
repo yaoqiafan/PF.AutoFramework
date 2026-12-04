@@ -36,7 +36,7 @@ git diff <上面的提交>..HEAD --stat -- PF.Core/
 - BaGet **同版本不可覆盖**：已推送过的版本号不能复用，内容有任何变化都要升号。
 - 下层包有不兼容改动（如 `PF.Core` 接口变更）时，受影响的上层包（`PF.Infrastructure`、`PF.Services`、各模块）即使源码没改也要重新编译并升补丁号发布，否则现场会混到用旧接口编出来的二进制。
 - `PF.Vendor.*`（第三方 SDK 分发包）版本线独立（1.x），只在 SDK 文件变化时升。
-- `PF.AutoFramework.AgentSkills`（开发规范内容包）版本线独立（1.x）：`.claude/skills/pf-*` 下除 `pf-release` 外**任何文件有改动**都要升它（措辞修订升补丁，新增规范升次版本），并随 Meta 重发。判断改动用 `git diff <上次发版提交>..HEAD --stat -- .claude/skills/ PF.AutoFramework.AgentSkills/`。
+- `PF.AutoFramework.AgentSkills`（开发规范内容包）版本线独立（1.x）：`.claude/skills/pf-*` 下除带 `.framework-only` 标记的目录（`pf-release`、`pf-framework-change`）外**任何文件有改动**都要升它（措辞修订升补丁，新增规范升次版本），并随 Meta 重发。判断改动用 `git diff <上次发版提交>..HEAD --stat -- .claude/skills/ PF.AutoFramework.AgentSkills/`。
 
 ## 3. 写 PackageReleaseNotes（每个升号的包）
 新版本**插在最上面**，格式与现有条目一致：

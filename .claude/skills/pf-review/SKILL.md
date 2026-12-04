@@ -93,10 +93,12 @@ argument-hint: "[范围：文件 / 目录 / 提交区间，默认当前未提交
 - [ ] `UsesSecsGemService=false` 时仍注册 / 解析依赖 `ISecsGemManager` 的机构或 VM
 - [ ] 新增本机通道帧没遵循"[命令][JSON][0x0A]"、加了二进制长度头
 
-### H. 框架仓库专属（只在框架仓库审查时查）
+### H. 框架仓库专属（只在框架仓库审查时查，流程见 `pf-framework-change`）
 - [ ] 上层依赖下层之外的方向；`PF.Infrastructure` 引入 Prism；`PF.Core` 引入外部依赖
 - [ ] 改了包内容却没升 `<Version>` / 没写 `PackageReleaseNotes`；子包升号 Meta 没跟（发版按 `/pf-release`）
 - [ ] 改了 `.claude/skills/pf-*` 规范却没升 `PF.AutoFramework.AgentSkills` 版本
+- [ ] 删改了已发布的公开成员 / 接口加了无默认实现的成员 / 改了默认行为却没写进发布说明
+- [ ] Demo、VS 扩展模板、`AGENTS.md` 陷阱表、相关 pf- 规范没跟着改
 - [ ] 修改了 GBK 编码的老文件导致乱码
 
 ## 4. 收尾

@@ -12,7 +12,7 @@
 
 动手前先完整阅读对应文件，遵守其中的红线并按"完成前自查"逐项核对。文件采用 Agent Skills 格式（Claude Code 会自动加载，也可用 `/名称` 调用）；不支持 skill 的助手直接按路径读取即可。新增规范只在 `.claude/skills/` 下维护一份，并在此表加一行。
 
-**分发**：`pf-` 前缀的规范（`pf-release` 除外，它只属于本仓库）由 NuGet 包 `PF.AutoFramework.AgentSkills`（`PF.AutoFramework.AgentSkills\`，随 Meta 传递）在业务项目编译时同步到其仓库根目录 `.claude\skills\`；规范内容一改就要升该包版本并重发 Meta（见 `/pf-release`）。规范是写给业务项目用的，引用框架源码路径时要同时给出业务项目里的对应位置。
+**分发**：`pf-` 前缀的规范（目录里有 `.framework-only` 标记的除外，如 `pf-release` / `pf-framework-change`，只属于本仓库）由 NuGet 包 `PF.AutoFramework.AgentSkills`（`PF.AutoFramework.AgentSkills\`，随 Meta 传递）在业务项目编译时同步到其仓库根目录 `.claude\skills\`；规范内容一改就要升该包版本并重发 Meta（见 `/pf-release`）。规范是写给业务项目用的，引用框架源码路径时要同时给出业务项目里的对应位置。
 
 | 涉及内容 | 规范文件 |
 |---|---|
@@ -26,6 +26,7 @@
 | 业务项目升级框架版本（读发布说明、包版本、模板文件对齐、现场备份迁移） | `.claude/skills/pf-upgrade/SKILL.md` |
 | 现场 / 运行问题排查（日志与配置位置、症状对照、诊断材料） | `.claude/skills/pf-troubleshoot/SKILL.md` |
 | 审查改动是否符合框架约束（review / 自查） | `.claude/skills/pf-review/SKILL.md` |
+| 修改框架本身（依赖方向、公开 API 兼容性、默认行为、改完要同步的 Demo / 模板 / 文档 / 规范、验证；仅框架仓库） | `.claude/skills/pf-framework-change/SKILL.md` |
 | 框架 NuGet 发版（升版本号、PackageReleaseNotes、Meta、打包；仅在用户要求发版时） | `.claude/skills/pf-release/SKILL.md` |
 
 ---
