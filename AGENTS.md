@@ -8,6 +8,16 @@
 
 ---
 
+## 专项开发规范（按需阅读）
+
+动手前先完整阅读对应文件，遵守其中的红线并按"完成前自查"逐项核对。文件采用 Agent Skills 格式（Claude Code 会自动加载，也可用 `/名称` 调用）；不支持 skill 的助手直接按路径读取即可。新增规范只在 `.claude/skills/` 下维护一份，并在此表加一行。
+
+| 涉及内容 | 规范文件 |
+|---|---|
+| SECS/GEM（SECS 模组、SxFy 报文处理与主动上报、VID/CEID/ReportID/CommandID、命令库、本机通道 6800、SECS 服务 / 托盘） | `.claude/skills/pf-secsgem/SKILL.md`（细节按需读同目录 `references/`） |
+
+---
+
 ## 构建命令
 
 ```powershell
