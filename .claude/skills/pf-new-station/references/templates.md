@@ -83,7 +83,7 @@ public static class WS3Feeding
     public const string ZMoveFailed = "PROC_WS3F_MOT_001";
 }
 ```
-参数含义与可选的图片路径、`ClearLevel` 命名参数照 `AlarmCodesExtensions.cs` 已有条目；数字码先 Grep 确认未占用。
+参数含义与可选的图片路径、`ClearLevel` 命名参数照报警码文件里已有条目（Demo：`AlarmCodesExtensions.cs`；业务项目：`CostParam\AlarmDefinitions.cs`）；数字码先 Grep 确认未占用。
 
 ## 3. 工站
 
@@ -220,7 +220,7 @@ container.RegisterMany([typeof(XxxStation), typeof(IStation)], typeof(XxxStation
 // InitializeMechanismsAsync 名单
 names.Add(nameof(XxxModule));
 ```
-构造参数含 string 等容器解析不了的参数时改用 `RegisterDelegate` + `RegisterMapping`（见 Demo 的 `LineScanDetectionModule` 注册）。
+构造参数含 string 等容器解析不了的参数时改用 `RegisterDelegate` 构造实例，再 `container.RegisterMapping(typeof(IMechanism), typeof(Xxx), registeredServiceKey: nameof(Xxx), serviceKey: nameof(Xxx))`，否则调试页按 `IMechanism` 枚举不到它。
 
 ## 6. UI 模块
 
@@ -232,8 +232,8 @@ containerRegistry.RegisterForNavigation<XxxStationDebugView, XxxStationDebugView
 模组调试 VM（继承 `RegionViewModelBase`）：
 ```csharp
 _module = containerProvider.Resolve<IMechanism>(nameof(XxxModule)) as XxxModule;
-// ExecuteAsync 是 VM 内自写的"执行 + 异常提示"包装（照 WSDetectionModuleDebugViewModel），不是基类方法
+// ExecuteAsync 是 VM 内自写的"执行 + 异常提示"包装（照现有模组调试 VM），不是基类方法
 InitializeModuleCommand = new DelegateCommand(async () => await ExecuteAsync(() => _module?.InitializeStandaloneAsync()));
 public override void Destroy() { _monitorTimer?.Stop(); base.Destroy(); }
 ```
-工站调试 VM：`containerProvider.Resolve<XxxStation>(nameof(XxxStation))`，按钮调 `ExecuteInitializeAsync` / `StartAsync` / `Pause` / `ResumeAsync` / `StopAsync` / `ExecuteResetAsync`（参照 `WSDetectionStationDebugViewModel`）。
+工站调试 VM：`containerProvider.Resolve<XxxStation>(nameof(XxxStation))`，按钮调 `ExecuteInitializeAsync` / `StartAsync` / `Pause` / `ResumeAsync` / `StopAsync` / `ExecuteResetAsync`（框架 Demo 参照 `WSDetectionStationDebugViewModel`，业务项目参照模板生成的 `<项目>DetectionStationDebugViewModel`）。

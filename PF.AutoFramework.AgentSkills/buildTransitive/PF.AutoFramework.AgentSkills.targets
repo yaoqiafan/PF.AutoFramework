@@ -1,0 +1,65 @@
+<Project>
+  <!--
+    把框架开发规范（Agent Skills）同步到消费仓库根目录的 .claude\skills\ 下。
+
+    · 文件名必须与包 ID 相同，NuGet 才会自动导入；放在 buildTransitive\，经 PF.AutoFramework.Meta 间接引用时同样生效。
+    · 根目录：Directory.Packages.props 所在目录（NuGet 中央包管理提供 DirectoryPackagesPropsPath）；
+      取不到时退回 SolutionDir。用 dotnet build 单独编译某个 csproj 时 SolutionDir 会指向项目自身目录，所以它只是兜底。
+    · 本地开发模式（框架源码 ProjectReference，不经 NuGet）：消费项目自己 Import 框架源码里的本文件
+      （$(PFRoot)PF.AutoFramework.AgentSkills\buildTransitive\PF.AutoFramework.AgentSkills.targets），
+      来源自动取框架根目录 .claude\skills\，与 NuGet 模式用的是同一份同步逻辑。
+    · 只管 pf- 前缀目录：覆盖有变化的文件，删除来源里已不存在的文件；pf-release 只属于框架仓库，不同步且会被清掉。
+      其他目录（项目自己的规范）一律不碰。
+    · 多个项目并行编译会同时执行本 target：全部任务 ContinueOnError，失败只出警告，不影响编译。
+    · 这里不能加 Pack 等元数据（会被带进消费项目自己的包里）。
+  -->
+  <PropertyGroup>
+    <PFAgentSkillsSync Condition="'$(PFAgentSkillsSync)' == ''">true</PFAgentSkillsSync>
+    <!-- 来源：包内 = 本文件旁的 ..\skills\；框架源码内（本地开发模式直接 Import 本文件）= 框架根目录 .claude\skills\ -->
+    <PFAgentSkillsSourceDir Condition="'$(PFAgentSkillsSourceDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\skills\')">$(MSBuildThisFileDirectory)..\skills\</PFAgentSkillsSourceDir>
+    <PFAgentSkillsSourceDir Condition="'$(PFAgentSkillsSourceDir)' == ''">$(MSBuildThisFileDirectory)..\..\.claude\skills\</PFAgentSkillsSourceDir>
+    <PFAgentSkillsRootDir Condition="'$(PFAgentSkillsRootDir)' == '' and '$(DirectoryPackagesPropsPath)' != ''">$([System.IO.Path]::GetDirectoryName('$(DirectoryPackagesPropsPath)'))\</PFAgentSkillsRootDir>
+    <PFAgentSkillsRootDir Condition="'$(PFAgentSkillsRootDir)' == '' and '$(SolutionDir)' != '' and '$(SolutionDir)' != '*Undefined*'">$(SolutionDir)</PFAgentSkillsRootDir>
+  </PropertyGroup>
+
+  <Target Name="PFSyncAgentSkills"
+          BeforeTargets="Build"
+          Condition="'$(PFAgentSkillsSync)' == 'true' and '$(PFAgentSkillsRootDir)' != '' and Exists('$(PFAgentSkillsSourceDir)')">
+
+    <PropertyGroup>
+      <_PFSkillsSrc>$([MSBuild]::EnsureTrailingSlash('$(PFAgentSkillsSourceDir)'))</_PFSkillsSrc>
+      <_PFSkillsDest>$([MSBuild]::EnsureTrailingSlash('$(PFAgentSkillsRootDir)')).claude\skills\</_PFSkillsDest>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <_PFSkillSrcAll Include="$(_PFSkillsSrc)**\*" />
+      <_PFSkillSrc Include="@(_PFSkillSrcAll)"
+                   Condition="$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-')) and !$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-release'))" />
+
+      <_PFSkillDestAll Include="$(_PFSkillsDest)**\*" Condition="Exists('$(_PFSkillsDest)')" />
+      <_PFSkillStale Include="@(_PFSkillDestAll)"
+                     Condition="$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-')) and ($([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-release')) or !Exists('$(_PFSkillsSrc)%(RecursiveDir)%(Filename)%(Extension)'))" />
+
+      <!-- 来源里已不存在的目录整个删掉，避免留下空的 pf-xxx 目录让助手误以为规范还在。
+           直接枚举目录而不是从过期文件推目录：已经是空目录的（如并行编译互相干扰留下的）下次编译也能清掉。
+           只删 pf- 前缀目录，这些都由本包管理 -->
+      <_PFSkillDestDir Include="$([System.IO.Directory]::GetDirectories('$(_PFSkillsDest)', '*', System.IO.SearchOption.AllDirectories))"
+                       Condition="Exists('$(_PFSkillsDest)')" />
+      <_PFSkillDestDir>
+        <PFRel>$([MSBuild]::MakeRelative('$(_PFSkillsDest)', '%(FullPath)'))</PFRel>
+      </_PFSkillDestDir>
+      <_PFSkillStaleDir Include="@(_PFSkillDestDir)"
+                        Condition="$([System.String]::Copy('%(PFRel)').StartsWith('pf-')) and ($([System.String]::Copy('%(PFRel)').StartsWith('pf-release')) or !Exists('$(_PFSkillsSrc)%(PFRel)'))" />
+    </ItemGroup>
+
+    <Delete Files="@(_PFSkillStale)" ContinueOnError="WarnAndContinue" />
+    <RemoveDir Directories="@(_PFSkillStaleDir->Distinct())" ContinueOnError="WarnAndContinue" />
+
+    <Copy SourceFiles="@(_PFSkillSrc)"
+          DestinationFiles="@(_PFSkillSrc->'$(_PFSkillsDest)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true"
+          Retries="3"
+          RetryDelayMilliseconds="200"
+          ContinueOnError="WarnAndContinue" />
+  </Target>
+</Project>

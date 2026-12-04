@@ -36,6 +36,7 @@ git diff <上面的提交>..HEAD --stat -- PF.Core/
 - BaGet **同版本不可覆盖**：已推送过的版本号不能复用，内容有任何变化都要升号。
 - 下层包有不兼容改动（如 `PF.Core` 接口变更）时，受影响的上层包（`PF.Infrastructure`、`PF.Services`、各模块）即使源码没改也要重新编译并升补丁号发布，否则现场会混到用旧接口编出来的二进制。
 - `PF.Vendor.*`（第三方 SDK 分发包）版本线独立（1.x），只在 SDK 文件变化时升。
+- `PF.AutoFramework.AgentSkills`（开发规范内容包）版本线独立（1.x）：`.claude/skills/pf-*` 下除 `pf-release` 外**任何文件有改动**都要升它（措辞修订升补丁，新增规范升次版本），并随 Meta 重发。判断改动用 `git diff <上次发版提交>..HEAD --stat -- .claude/skills/ PF.AutoFramework.AgentSkills/`。
 
 ## 3. 写 PackageReleaseNotes（每个升号的包）
 新版本**插在最上面**，格式与现有条目一致：
@@ -57,7 +58,7 @@ v2.1.3 (2026-12-03) — 一句话标题
 - **任何被 Meta 引用的子包升号，Meta 都要跟着升号并重发**（Meta 通过 ProjectReference 在打包时锁定子包当前版本，不重发就一直指向旧子包）。
 - Meta 升号规则：子包里最高的那一级（有子包升次版本 → Meta 升次版本；只有补丁 → Meta 升补丁）。
 - Meta 说明写"依赖升级：PF.Xxx a.b.c（一句话说明），其余同 上一版"。
-- Meta **不包含** `PF.Modules.Halcon` / `PF.Vision.Halcon` / `PF.Vendor.*`，这些升号不影响 Meta。
+- Meta **不包含** `PF.Modules.Halcon` / `PF.Vision.Halcon` / `PF.Vendor.*`，这些升号不影响 Meta；**包含** `PF.AutoFramework.AgentSkills`，规范包升号 Meta 也要升。
 
 ## 5. 编译打包（助手可执行）
 `publish-only.bat` 末尾有 `pause`，非交互终端会卡住，助手直接跑等价命令：

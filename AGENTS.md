@@ -12,10 +12,12 @@
 
 动手前先完整阅读对应文件，遵守其中的红线并按"完成前自查"逐项核对。文件采用 Agent Skills 格式（Claude Code 会自动加载，也可用 `/名称` 调用）；不支持 skill 的助手直接按路径读取即可。新增规范只在 `.claude/skills/` 下维护一份，并在此表加一行。
 
+**分发**：`pf-` 前缀的规范（`pf-release` 除外，它只属于本仓库）由 NuGet 包 `PF.AutoFramework.AgentSkills`（`PF.AutoFramework.AgentSkills\`，随 Meta 传递）在业务项目编译时同步到其仓库根目录 `.claude\skills\`；规范内容一改就要升该包版本并重发 Meta（见 `/pf-release`）。规范是写给业务项目用的，引用框架源码路径时要同时给出业务项目里的对应位置。
+
 | 涉及内容 | 规范文件 |
 |---|---|
 | SECS/GEM（SECS 模组、SxFy 报文处理与主动上报、VID/CEID/ReportID/CommandID、命令库、本机通道 6800、SECS 服务 / 托盘） | `.claude/skills/pf-secsgem/SKILL.md`（细节按需读同目录 `references/`） |
-| 新建 / 大改工站、模组、主控（步序、同步信号、DI 注册、调试页） | `.claude/skills/new-station/SKILL.md`（代码骨架见 `references/templates.md`） |
+| 新建 / 大改工站、模组、主控（步序、同步信号、DI 注册、调试页） | `.claude/skills/pf-new-station/SKILL.md`（代码骨架见 `references/templates.md`） |
 | 框架 NuGet 发版（升版本号、PackageReleaseNotes、Meta、打包；仅在用户要求发版时） | `.claude/skills/pf-release/SKILL.md` |
 
 ---
@@ -262,7 +264,7 @@ D:\PFConfig\PFAutoFrameWork\
 
 ## 新建工站的最小步骤
 
-> 下面是摘要；完整流程、红线和代码骨架以 `.claude/skills/new-station/` 为准。
+> 下面是摘要；完整流程、红线和代码骨架以 `.claude/skills/pf-new-station/` 为准。
 
 1. 继承 `BaseMechanism`，实现 `InternalInitializeAsync` / `InternalStopAsync`，构造函数签名 `(string name, IHardwareManagerService, IParamService, ILogService)`；在 `InternalInitializeAsync` 中延迟解析设备（禁止在构造函数中调用 `GetDevice`）
 2. 继承 `StationBase<T>`：

@@ -3,8 +3,16 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.2.0</Version>
+    <Version>2.3.0</Version>
     <PackageReleaseNotes>
+v2.3.0 (2026-12-03) — 随包分发 AI 编码助手开发规范
+
+[变更]
+- 新增依赖 PF.AutoFramework.AgentSkills 1.0.0：编译时把框架开发规范（pf-secsgem / pf-new-station，Agent Skills 格式）
+  同步到仓库根目录 .claude\skills\，Claude Code 等助手直接可用。只管 pf- 前缀目录，不碰项目自己的规范；
+  不需要时在 Directory.Build.props 设 PFAgentSkillsSync=false。建议 .gitignore 加 .claude/skills/pf-*/。
+- 其余同 2.2.0。
+
 v2.2.0 (2026-11-30) — 安全门屏蔽输入（安全钥匙）
 
 [变更]
@@ -81,6 +89,9 @@ v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
     <ProjectReference Include="..\PF.Modules.ProductionRecord\PF.Modules.Production.csproj" />
     <ProjectReference Include="..\PF.Modules.SecsGem\PF.Modules.SecsGem.csproj" />
     <ProjectReference Include="..\PF.Application.Base\PF.Application.Base.csproj" />
+    <!-- 开发规范内容包：只作为 NuGet 依赖传递（其 buildTransitive 在消费方编译时同步 .claude\skills\）。
+         不能加 ReferenceOutputAssembly="false"：加了 pack 就不把它写进依赖 -->
+    <ProjectReference Include="..\PF.AutoFramework.AgentSkills\PF.AutoFramework.AgentSkills.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    AI 编码助手开发规范分发包（Agent Skills 格式）。
+    · 内容来源：仓库根目录 .claude\skills\pf-*（唯一来源，在那里改）；pf-release 只适用于框架仓库，不打包。
+    · 消费方式：随 PF.AutoFramework.Meta 传递；buildTransitive\PF.AutoFramework.AgentSkills.targets
+      在消费项目编译时把规范同步到仓库根目录（Directory.Packages.props 所在目录）的 .claude\skills\ 下。
+    · 无代码产出，不进 lib。规范内容有任何改动都要升本包版本，并重发 Meta。
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>true</IsPackable>
+    <Version>1.0.0</Version>
+    <PackageReleaseNotes>
+v1.0.0 (2026-12-03) — 首个版本
+
+[新增]
+- 规范：pf-secsgem（SECS/GEM 开发管控）、pf-new-station（新建 / 大改工站、模组、主控）。
+- 编译时同步到仓库根目录 .claude\skills\（以 Directory.Packages.props 所在目录为根，取不到时退回解决方案目录）：
+  只覆盖有变化的文件；删除 pf-* 目录下新版本已不存在的文件；不碰非 pf- 前缀的目录（pf- 前缀保留给框架）。
+- 开关：PFAgentSkillsSync=false 关闭同步；PFAgentSkillsRootDir 指定根目录；PFAgentSkillsSourceDir 指定来源（本地开发模式指向框架源码）。
+- 同步失败只记警告，不影响编译。
+    </PackageReleaseNotes>
+    <Description>PF.AutoFramework AI 编码助手开发规范（Agent Skills），编译时同步到仓库 .claude\skills\</Description>
+    <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 无 lib 资产：NU5128（依赖组与 lib 不对应）、NU5100 无需处理 -->
+    <NoWarn>$(NoWarn);NU5128;NU5100</NoWarn>
+    <!-- 内容包，消费方不需要编译期程序集 -->
+    <DevelopmentDependency>false</DevelopmentDependency>
+    <_PFSkillsSourceRoot>$(MSBuildThisFileDirectory)..\.claude\skills\</_PFSkillsSourceRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="buildTransitive\PF.AutoFramework.AgentSkills.targets" Pack="true" PackagePath="buildTransitive\" />
+  </ItemGroup>
+
+  <!-- 规范文件：只打 pf- 前缀的目录，排除 pf-release。
+       按 RecursiveDir 过滤需要在 target 内批处理，所以走 NuGet 的打包扩展点而不是静态 None 项 -->
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_PFAddSkillsToPackage</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="_PFAddSkillsToPackage">
+    <ItemGroup>
+      <_PFSkillCandidate Include="$(_PFSkillsSourceRoot)**\*" />
+      <TfmSpecificPackageFile Include="@(_PFSkillCandidate)"
+                              Condition="$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-')) and !$([System.String]::Copy('%(RecursiveDir)').StartsWith('pf-release'))"
+                              PackagePath="skills\" /><!-- NuGet 会自行拼上 RecursiveDir -->
+
+    </ItemGroup>
+  </Target>
+
+</Project>

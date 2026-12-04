@@ -1,12 +1,14 @@
 ---
-name: new-station
+name: pf-new-station
 description: PF.AutoFramework 新建或大改工站 / 模组 / 主控的开发流程。凡是新增 BaseMechanism 模组、StationBase 工站、BaseMasterController 主控，给工站加步序 / 同步信号 / 调试页，或把它们注册进 App（RegisterMechanismsAndStations / InitializeMechanismsAsync）和 UI 模块时先加载。
 argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站，含 Z 轴 + 2 个气缸]"
 ---
 
 # PF 新建工站 / 模组 / 主控
 
-> 本文件是唯一来源（框架仓库 `.claude/skills/new-station/`），其他仓库按路径引用，不复制副本。文中路径以框架仓库根目录为准；业务项目由 VS 扩展模板生成，结构与 Demo 相同。
+> 源文件只在框架仓库 `.claude/skills/pf-new-station/` 维护；业务项目里的这份由 NuGet 包 `PF.AutoFramework.AgentSkills` 在编译时同步，**不要在业务项目里修改**（下次编译会被覆盖），要改请提交到框架仓库。
+>
+> **路径约定**：下文同时给出"框架仓库（Demo）"与"业务项目（VS 扩展模板生成，`<项目>` 为项目名）"两种位置。业务项目里没有框架源码，框架类型来自 NuGet 包；需要看 Demo 写法时以本文骨架为准。
 
 ## 0. 先问清楚（缺哪项问用户，不要自己编）
 1. 工站名 / 模组名（中文枚举名，进 `E_WorkStation` / `E_Mechanisms`），归属工位
@@ -15,17 +17,17 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 4. 报警点：每个失败分支对应的报警码（新码按 `PROC_{站}_{类别}_{NNN}`）
 5. 空跑模式要不要支持；断电续跑要不要支持（决定记忆参数和 `FlushMemory` 位置）
 
-## 1. 文件清单（Demo 布局）
+## 1. 文件清单
 
-| # | 内容 | 位置（Demo） |
-|---|---|---|
-| 1 | 枚举：`E_Mechanisms` / `E_WorkStation` / 设备名枚举 | `PF.WorkStation.AutoOcr\CostParam\EnumParams.cs` |
-| 2 | 报警码 `[AlarmInfo]` 常量（自动扫描，无需注册） | `...\CostParam\AlarmCodesExtensions.cs` |
-| 3 | 模组 `XxxModule : BaseMechanism` + `[MechanismUI]` | `...\Mechanisms\` |
-| 4 | 步序枚举 + 工站 `XxxStation : StationBase<TMemory, TStep>` + `[StationUI]` | `...\Stations\` |
-| 5 | 同步信号枚举 + 主控构造函数 `Register` + `OnAfterResetSuccess` | `...\Stations\AutoOCRMachineController.cs` |
-| 6 | DI 注册 + 模组初始化名单 | `PF.Application.Shell\App.xaml.cs`（`RegisterMechanismsAndStations` / `InitializeMechanismsAsync`） |
-| 7 | 调试页 View + ViewModel + `RegisterForNavigation` | `PF.WorkStation.AutoOcr.UI\Views|ViewModels\Mechanisms|WorkStations\`、`UIModule.cs` |
+| # | 内容 | 框架仓库（Demo） | 业务项目 |
+|---|---|---|---|
+| 1 | 枚举：`E_Mechanisms` / `E_WorkStation` / 设备名枚举 | `PF.WorkStation.AutoOcr\CostParam\EnumParams.cs` | `PF.WorkStation.<项目>\CostParam\EnumParams.cs`、`E_WorkStation.cs`、`E_IOName.cs` |
+| 2 | 报警码 `[AlarmInfo]` 常量（自动扫描，无需注册） | `...\CostParam\AlarmCodesExtensions.cs` | `...\CostParam\AlarmDefinitions.cs` |
+| 3 | 模组 `XxxModule : BaseMechanism` + `[MechanismUI]` | `...\Mechanisms\` | `PF.WorkStation.<项目>\Mechanisms\` |
+| 4 | 步序枚举 + 工站 `XxxStation : StationBase<TMemory, TStep>` + `[StationUI]` | `...\Stations\` | `PF.WorkStation.<项目>\Stations\` |
+| 5 | 同步信号枚举 + 主控构造函数 `Register` + `OnAfterResetSuccess` | `...\Stations\AutoOCRMachineController.cs`（信号枚举在同文件） | `...\Stations\<项目>MachineController.cs`、`WorkStationSignals.cs` |
+| 6 | DI 注册 + 模组初始化名单 | `PF.Application.Shell\App.xaml.cs` | `PF.Application.Shell\App.xaml.cs`（同名方法 `RegisterMechanismsAndStations` / `InitializeMechanismsAsync`） |
+| 7 | 调试页 View + ViewModel + `RegisterForNavigation` | `PF.WorkStation.AutoOcr.UI\…`、`UIModule.cs` | `PF.WorkStation.<项目>.UI\Views|ViewModels\Mechanisms|WorkStations\`、`UIModule.cs` |
 
 代码骨架见 [references/templates.md](references/templates.md)，照着填，不要从 Demo 整段复制（见第 3 节"不要照抄"）。
 
@@ -61,7 +63,8 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 21. 模组调试页的"初始化"用 `InitializeStandaloneAsync()`（不是 `InitializeAsync`，否则健康监控一直被抑制）；带 `DispatcherTimer` 的 ViewModel 在 `Destroy()` 里 `Stop()`。
 22. 界面入口的复位走 `RequestSystemResetAsync()` / `SystemResetRequestedEvent`，不要直调 `ResetAllAsync()`（绕过报警清除权限）。
 
-## 3. Demo 里不要照抄的地方
+## 3. 现有代码里不要照抄的地方
+以下是框架 Demo 的已知问题；业务项目从早期模板或 Demo 复制来的工站多半有同样写法，改到时顺手按本文收敛（先告诉用户）。
 - Demo 全部 5 个工站都**重写了 `ExecuteInitializeAsync` / `ExecuteResetAsync` 并手动 `Fire`**——违反第 7 条，是待收敛的历史写法。新工站用钩子。
 - `WSDetectionStation.ProcessDryRunLoopAsync` 直接 `throw new NotImplementedException()`——违反第 9 条。
 - Demo 工站循环里用公开的 `TriggerAlarm(...)`；新代码用 `RaiseAlarm(...)`（Stop 期间自动抑制）。

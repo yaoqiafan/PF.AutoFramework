@@ -6,7 +6,9 @@ argument-hint: "[要做的事，如：新增 S2F41 远程命令处理 / 上报 C
 
 # PF SECS/GEM 开发管控
 
-> 本文件是唯一来源（框架仓库 `.claude/skills/pf-secsgem/`），托盘仓库等通过 `AGENTS.md` 中的路径引用，不要复制副本。文中相对路径以框架仓库根目录为准。
+> 源文件只在框架仓库 `.claude/skills/pf-secsgem/` 维护；托盘仓库按路径引用，业务项目里的这份由 NuGet 包 `PF.AutoFramework.AgentSkills` 在编译时同步，**不要在业务项目里修改**（下次编译会被覆盖），要改请提交到框架仓库。
+>
+> **路径约定**：标"框架仓库"的路径只在框架源码里存在；业务项目的 SECS 模组是 VS 扩展模板生成的 `PF.WorkStation.<项目>\Mechanisms\<项目>SecsGemModel.cs`（继承同目录 `SeceGemBase\SecsGemMechanismBase.cs`）。在业务项目里**只改 SECS 模组与配置**；框架底层（InternalClient、帧定义等）和服务 / 托盘的问题记下来交给框架维护者，不要在业务项目里复制一份框架代码去改。
 
 SECS/GEM 跨了**三个进程、两个仓库**，改错一处往往在现场才暴露（Host 侧 T3 超时、报文被吞、抢走别的项目的服务）。动手前先按下面的"定位"判断改动落在哪一层，再读对应参考文件。
 
@@ -22,10 +24,10 @@ PF.SecsGem.Service（Windows 服务，全机唯一，名固定 SecsGemService）
 
 | 要做的事 | 改哪里 | 先读 |
 |---|---|---|
-| 新增/修改某个 SxFy 的应答、主动上报事件/报警、远程命令 | **项目的 SECS 模组**（Demo：`PF.WorkStation.AutoOcr\Mechanisms\WSSecsGemModule.cs`；业务项目：VS 扩展模板生成的 `SecsGemMechanismBase` 子类） | [references/message-handling.md](references/message-handling.md) |
+| 新增/修改某个 SxFy 的应答、主动上报事件/报警、远程命令 | **项目的 SECS 模组**（框架仓库 Demo：`PF.WorkStation.AutoOcr\Mechanisms\WSSecsGemModule.cs`；业务项目：`<项目>SecsGemModel.cs`） | [references/message-handling.md](references/message-handling.md) |
 | VID/CEID/ReportID/CommandID、命令库模板 | 配置数据（SECS 调试页 / `SecsGemConfig.db` / Excel 导入），一般**不改代码** | [references/config-and-data.md](references/config-and-data.md) |
-| 收发底层、解析、重连、握手 | 框架 `PF.Infrastructure\SecsGem\`、`PF.Core\Entities\SecsGem\` | [references/channel-and-service.md](references/channel-and-service.md) |
-| HSMS 监听、链路配置（IP/端口/DeviceID/T3…）、服务安装 | **托盘仓库** `..\PF.SecsGem.Tray`（服务以那边为准） | [references/channel-and-service.md](references/channel-and-service.md) |
+| 收发底层、解析、重连、握手 | 框架仓库 `PF.Infrastructure\SecsGem\`、`PF.Core\Entities\SecsGem\`（业务项目：只记录问题交框架维护者） | [references/channel-and-service.md](references/channel-and-service.md) |
+| HSMS 监听、链路配置（IP/端口/DeviceID/T3…）、服务安装 | **托盘仓库** `PF.SecsGem.Tray`（与框架仓库同级目录；服务以那边为准）；现场改链路配置用托盘「管理界面 → 链路配置」 | [references/channel-and-service.md](references/channel-and-service.md) |
 | 项目不用 SECS | `App` 重写 `UsesSecsGemService => false`，并把项目自己注册的 SECS 模组一起用 `if (UsesSecsGemService)` 包起来 | 本文第 3 节 |
 
 框架仓库里的 `PF.SecsGem.Service` 是**旧副本**，服务端逻辑以托盘仓库为准；改服务先改托盘仓库，框架侧副本若还要保留需同步。
@@ -78,8 +80,8 @@ PF.SecsGem.Service（Windows 服务，全机唯一，名固定 SecsGemService）
 | 报文日志 | 服务 `D:\PF_Logs\SecsGem\Service\Protocol\`；服务启动失败 `D:\PF_Logs\SecsGem\Service\startup-error.log`；托盘 `D:\PF_Logs\SecsGem\Tray\` |
 
 ## 4. 编码与文件注意
-- `PF.Core\Interfaces\SecsGem\ISecsGemManager.cs`、`PF.Core\Entities\SecsGem\Message\SecsGemMessage.cs` 等个别老文件是 **GBK 编码**，Edit 工具会拒绝；改这类文件前先问用户是否转 UTF-8，不要用会改变编码的方式整文件重写。
-- 源码在磁盘上透明加密：读改源码用 Read / Grep / Edit / PowerShell，**不要用 Bash/python 读源码**（读到密文）。
+- （框架仓库）`PF.Core\Interfaces\SecsGem\ISecsGemManager.cs`、`PF.Core\Entities\SecsGem\Message\SecsGemMessage.cs` 等个别老文件是 **GBK 编码**，Edit 工具会拒绝；改这类文件前先问用户是否转 UTF-8，不要用会改变编码的方式整文件重写。
+- 部分开发机上源码在磁盘上透明加密：Bash / python 读到乱码时改用 Read / Grep / Edit / PowerShell 读改源码。
 - 公开 API 改动（`PF.Core` / `PF.Infrastructure` 接口、`SecsGemLocalChannel`）会影响托盘仓库和各业务项目，改前先列出受影响方给用户确认。
 
 ## 5. 完成前自查
