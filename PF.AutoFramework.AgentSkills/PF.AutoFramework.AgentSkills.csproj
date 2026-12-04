@@ -16,7 +16,9 @@
 v1.0.0 (2026-12-03) — 首个版本
 
 [新增]
-- 规范：pf-secsgem（SECS/GEM 开发管控）、pf-new-station（新建 / 大改工站、模组、主控）。
+- 规范：pf-new-project（新项目总流程）、pf-new-station（工站 / 模组 / 主控）、pf-new-device（新硬件设备）、
+  pf-add-alarm（报警码）、pf-params（参数 / 配方 / 持久化）、pf-ui-page（界面页面）、pf-secsgem（SECS/GEM）、
+  pf-upgrade（业务项目升级框架）、pf-troubleshoot（现场问题排查）、pf-review（框架约束审查）。
 - 编译时同步到仓库根目录 .claude\skills\（以 Directory.Packages.props 所在目录为根，取不到时退回解决方案目录）：
   只覆盖有变化的文件；删除 pf-* 目录下新版本已不存在的文件；不碰非 pf- 前缀的目录（pf- 前缀保留给框架）。
 - 开关：PFAgentSkillsSync=false 关闭同步；PFAgentSkillsRootDir 指定根目录；PFAgentSkillsSourceDir 指定来源（本地开发模式指向框架源码）。

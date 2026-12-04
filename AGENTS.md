@@ -18,6 +18,14 @@
 |---|---|
 | SECS/GEM（SECS 模组、SxFy 报文处理与主动上报、VID/CEID/ReportID/CommandID、命令库、本机通道 6800、SECS 服务 / 托盘） | `.claude/skills/pf-secsgem/SKILL.md`（细节按需读同目录 `references/`） |
 | 新建 / 大改工站、模组、主控（步序、同步信号、DI 注册、调试页） | `.claude/skills/pf-new-station/SKILL.md`（代码骨架见 `references/templates.md`） |
+| 新项目起步总流程（项目身份、Config.xlsx、硬件工厂、是否用 SECS、安全门、替换模板示例、仿真验证、打包交付） | `.claude/skills/pf-new-project/SKILL.md` |
+| 新硬件设备（BaseDevice 钩子、仿真、健康检查与报警、工厂注册、通讯复用、参数视图、调试页、厂商 SDK） | `.claude/skills/pf-new-device/SKILL.md` |
+| 新增 / 修改报警码（[AlarmInfo]、编号稳定性、等级与清除等级、各层触发方式、人工 vs 自动清除） | `.claude/skills/pf-add-alarm/SKILL.md` |
+| 参数、配方与持久化（存哪、IParamService 读写坑、POCO 注册、配方字段、记忆参数、AtomicFile） | `.claude/skills/pf-params/SKILL.md` |
+| 新增界面页面（菜单特性、页面权限、VM 生命周期、跨线程、文案样式） | `.claude/skills/pf-ui-page/SKILL.md` |
+| 业务项目升级框架版本（读发布说明、包版本、模板文件对齐、现场备份迁移） | `.claude/skills/pf-upgrade/SKILL.md` |
+| 现场 / 运行问题排查（日志与配置位置、症状对照、诊断材料） | `.claude/skills/pf-troubleshoot/SKILL.md` |
+| 审查改动是否符合框架约束（review / 自查） | `.claude/skills/pf-review/SKILL.md` |
 | 框架 NuGet 发版（升版本号、PackageReleaseNotes、Meta、打包；仅在用户要求发版时） | `.claude/skills/pf-release/SKILL.md` |
 
 ---
