@@ -238,12 +238,12 @@ namespace PF.Workstation.AutoOcr.CostParam
         /// <summary>工位2门锁</summary>
         [Display(Order = 50, GroupName = "工位2")]
         工位2门锁 = 63,
-        /// <summary>预留15</summary>
-        [Browsable(false)]
-        预留15 = 64,
-        /// <summary>预留16</summary>
-        [Browsable(false)]
-        预留16 = 65,
+        /// <summary>安全钥匙1（屏蔽工位1安全门，常开接线：钥匙拧到屏蔽位信号 ON）</summary>
+        [Display(Order = 51, GroupName = "工位1")]
+        安全钥匙1 = 64,
+        /// <summary>安全钥匙2（屏蔽工位2安全门，常开接线：钥匙拧到屏蔽位信号 ON）</summary>
+        [Display(Order = 52, GroupName = "工位2")]
+        安全钥匙2 = 65,
         /// <summary>预留17</summary>
         [Browsable(false)]
         预留17 = 66,

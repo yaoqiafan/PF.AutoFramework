@@ -107,13 +107,15 @@ namespace PF.WorkStation.AutoOcr.CostParam
                     name: nameof(E_InPutName.工位1门锁), InputScanGroup.Safety,
                     normallyOpen: false,
                     muteParamKey: nameof(E_Params.SafeDoor_1_Muted),
-                    lockOutputPorts: new[] { (int)E_OutPutName.电磁门锁1 }),
+                    lockOutputPorts: new[] { (int)E_OutPutName.电磁门锁1 },
+                    bypassInputName: nameof(E_InPutName.安全钥匙1)),
                   new HardwareInputConfig(HardwareInputType.SafeDoor2,
                     port: (int)E_InPutName.工位2门锁, debounceMs: 0,
                     name: nameof(E_InPutName.工位2门锁), InputScanGroup.Safety,
                     normallyOpen: false,
                     muteParamKey: nameof(E_Params.SafeDoor_2_Muted),
-                    lockOutputPorts: new[] { (int)E_OutPutName.电磁门锁2 }),
+                    lockOutputPorts: new[] { (int)E_OutPutName.电磁门锁2 },
+                    bypassInputName: nameof(E_InPutName.安全钥匙2)),
 
 
                 new HardwareInputConfig(HardwareInputType.SafeDoor,
@@ -139,14 +141,18 @@ namespace PF.WorkStation.AutoOcr.CostParam
             };
 
         /// <summary>
-        /// 安全门屏蔽输入源（安全钥匙等）。Demo 暂无合适的输入点，示例保留为注释：
-        /// 启用时在 E_InPutName 增加钥匙输入点，取消下面的注释，并在要屏蔽的安全门上加 bypassInputName: "安全钥匙1"。
-        /// 多扇门可绑定同一个屏蔽源；与屏蔽参数为"或"关系；常开生效（信号 ON 时屏蔽）优先，常闭生效断线即屏蔽。
+        /// 安全门屏蔽输入源（安全钥匙等）：安全钥匙1 屏蔽工位1安全门，安全钥匙2 屏蔽工位2安全门。
+        /// 门在 MonitoredInputs 里用 bypassInputName 按名称引用；多扇门可绑定同一个屏蔽源；
+        /// 与屏蔽参数为"或"关系；常开生效（信号 ON 时屏蔽）优先，常闭生效断线即屏蔽。
+        /// 端口须与 IoDeviceId 同一张 IO 卡，且不能与安全门信号点重复。
         /// </summary>
         public IEnumerable<SafetyBypassInputConfig> SafetyBypassInputs { get; } =
             new List<SafetyBypassInputConfig>
             {
-                //new SafetyBypassInputConfig("安全钥匙1", port: (int)E_InPutName.安全钥匙, activeWhenOn: true, debounceMs: 50),
+                new SafetyBypassInputConfig(nameof(E_InPutName.安全钥匙1),
+                    port: (int)E_InPutName.安全钥匙1, activeWhenOn: true, debounceMs: 50),
+                new SafetyBypassInputConfig(nameof(E_InPutName.安全钥匙2),
+                    port: (int)E_InPutName.安全钥匙2, activeWhenOn: true, debounceMs: 50),
             };
     }
 }
