@@ -14,6 +14,10 @@ argument-hint: "[设备型号 / 通讯方式]"
 3. **是否已有**：先在框架现有实现类里找（见第 1 节表），有就只做配置，不写代码。
 4. 能对应哪个标准接口（扫码 `IBarcodeScan`、光源 `ILightController`、智能相机 `IIntelligentCamera`、IO `IIOController`、轴 `IAxis`、模拟量 `IAnalogIOController`）。实现标准接口，机构代码才能按接口取用、换型号不改业务。
 5. 设备侧错误要不要报警、哪些会自行恢复（断线）、哪些要人工复位（设备故障码）。
+6. **是不是硬件**：外部软件进程、算法引擎、服务、纯通讯链路**不做成设备**（会出现在硬件配置和硬件调试树里，而且硬件热重载会把它释放重建）。这类对象实现 `PF.Core.Interfaces.Monitoring.IMonitoredResource`，通常继承 `PF.Infrastructure.Monitoring.MonitoredResourceBase`（报警、防抖自动消警、健康检查循环、按持有者抑制、复位模板，语义与 `BaseDevice` 一致）：
+   - 工站离不开它 → 用它的模组 `RegisterResource(resource)`（工站停下、复位时恢复，见 `pf-new-station`）；
+   - 不属于工站、只需提示 → `IMonitoredResourceRegistry.Register(resource)`（只报警不停线，报警 Source = `ResourceId`，人工清除后调它的 `ResetAsync`）。两种只选一种。
+   - `ResetAsync` 约定：**没报警时立即返回 true**；有报警时等真正恢复才返回。健康检查只在就绪状态做（`IsHealthCheckActive`），启动中不查；启动失败用返回值让模组初始化失败。
 
 ## 1. 框架已有实现类（工厂 key = Config.xlsx「硬件设备」表「实现类」）
 运动卡 `LTDMCMotionCard`；轴 `EtherCatAxis`；IO `EtherCatIO`；辅助编码器 `EtherCatAuxEncoder`；模拟量 `EtherCatAnalogIO`；扫码 `HKBarcodeScan` / `MvCodeReaderBarcodeScan` / `KeyenceBarcodeScan`；智能相机 `KeyenceIntelligentCamera`；网络摄像机 `HikNetworkCamera`；光源 `CTS_LightController` / `HikComLightController`；采集卡 `HikFrameGrabberCard`；线阵相机 `HikLineScanCamera`。

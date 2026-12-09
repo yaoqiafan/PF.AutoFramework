@@ -38,10 +38,12 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 **模组（BaseMechanism）**
 1. 构造函数签名 `(…, IHardwareManagerService, IParamService, ILogService)` 传给 `base(name, …)`；**构造函数里禁止 `GetDevice`**，一律在 `InternalInitializeAsync` 里解析，解析不到 `_logger.Error` 后 `return false`。
 2. 每个设备 `RegisterHardwareDevice(device)`（报警聚合 + 批量复位）；有轴就 `EnsurePointsExist<TPointEnum>(axis)`，有模拟量就 `await EnsureAnalogChannelsAsync<TIn,TOut>(dev)`。
+   模组离不开的**非硬件资源**（外部视觉进程、服务、通讯链路等实现了 `IMonitoredResource` 的对象）用 `RegisterResource(resource)`：报警同样冒泡到工站、复位时一并恢复、初始化期间同样被抑制。同一资源不要再在 `IMonitoredResourceRegistry` 全局登记（会报两条）。恢复慢的资源（复位要等几分钟）须在主控重写 `ResetTimeout` / `InitializeTimeout` 留出余量，否则复位、初始化会报超时。
 3. 对外动作方法返回 `MechResult` / `MechResult<T>`，入口 `token.ThrowIfCancellationRequested(); CheckReady();`；`catch (OperationCanceledException) { throw; }` 必须在通用 catch 之前，不能把取消吞成失败。
 4. 轴运动用基类 `MoveToPointAndWaitAsync` / `MoveMultiAxesToPointsAsync` / `WaitHomeDoneAsync`（自带到位校验与暂停感知），不要自己写轮询。
 5. `InternalStopAsync` 停所有运动；有 AO 的显式 `await 模拟量设备.ApplySafeOutputsAsync()`（`IAnalogIOController`，框架不自动写安全值）。
 6. 重写 `IsInSafePosition`（主控/防撞判断依赖它）。
+- 模组之间**不为了协同动作互相引用**（如上料模组直接调拉料模组的运动方法）：跨模组的动作放在工站里编排，或写成生产之外的独立流程（参考 MappingShift `OrientationSampleCollector`：委托适配 + 独立编排类，模组互不引用）。只读数据、调用数据模组 / SECS 模组这类服务型模组不在此限。现有代码不强制改。
 
 **工站（StationBase）**
 7. **重写钩子 `OnInitializeAsync` / `OnResetAsync`，不要重写 `ExecuteInitializeAsync` / `ExecuteResetAsync`，钩子里不调 `Fire` / `RaiseAlarm` / `TriggerAlarm`**。失败直接 `throw`（基类按 `StationInitFailed` / `StationResetFailed` 带异常消息上报，具体原因写进消息）。在钩子里调 `RaiseAlarm` 会先把状态打进报警、基类再兜底时报警快照留在槽里，下一次无关报警会带出错误的码。
@@ -73,7 +75,7 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 - `WS1/WS2MaterialPullingStation` 注册未带 serviceKey——违反第 18 条。
 
 ## 4. 完成前自查
-- [ ] 构造函数里没有 `GetDevice`；所有设备都 `RegisterHardwareDevice`；点位 `EnsurePointsExist`
+- [ ] 构造函数里没有 `GetDevice`；所有设备都 `RegisterHardwareDevice`、模组依赖的非硬件资源都 `RegisterResource`；点位 `EnsurePointsExist`
 - [ ] 工站没有重写 `Execute*Async`；钩子里没有 `Fire` / `RaiseAlarm`
 - [ ] 两个循环都不会返回；所有等待带 token；取消不被吞
 - [ ] 每个异常步序都有处理分支并 `RaiseAlarm` 带具体码；`default` 兜底

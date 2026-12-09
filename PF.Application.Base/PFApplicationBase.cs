@@ -17,6 +17,7 @@ using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Device.Hardware.IO;
 using PF.Core.Interfaces.Identity;
 using PF.Core.Interfaces.Logging;
+using PF.Core.Interfaces.Monitoring;
 using PF.Core.Interfaces.Production;
 using PF.Core.Interfaces.SecsGem;
 using PF.Core.Interfaces.SecsGem.Command;
@@ -46,6 +47,7 @@ using PF.Services.Communication;
 using PF.Services.Hardware;
 using PF.Services.Identity;
 using PF.Services.Logging;
+using PF.Services.Monitoring;
 using PF.Services.Params;
 using PF.Services.Production;
 using PF.Services.Sync;
@@ -558,8 +560,14 @@ namespace PF.Application.Base
                 };
             }
 
+            // 人工清除报警的复位请求：Source 是全局登记的受监控资源时由登记表复位该资源，否则交给主控按工站路由
+            var resourceRegistry = Container.Resolve<IMonitoredResourceRegistry>();
             ea.GetEvent<HardwareResetRequestedEvent>()
-              .Subscribe(req => (controller as BaseMasterController)?.OnHardwareResetRequested(req),
+              .Subscribe(req =>
+                  {
+                      if (req != null && resourceRegistry.TryHandleResetRequest(req.Source)) return;
+                      (controller as BaseMasterController)?.OnHardwareResetRequested(req);
+                  },
                   ThreadOption.BackgroundThread, keepSubscriberReferenceAlive: true);
 
             ea.GetEvent<SystemResetRequestedEvent>()
@@ -869,6 +877,8 @@ namespace PF.Application.Base
                 containerRegistry.RegisterSingleton<IAlarmEventPublisher, PrismAlarmEventPublisher>();
                 var filePath = Path.Combine(ConstGlobalParam.ConfigPath, "AlarmHistory.db");
                 containerRegistry.AddAlarmServices(filePath);
+                // 受监控资源全局登记表（非硬件资源只报警不停线的接入方式）
+                containerRegistry.RegisterSingleton<IMonitoredResourceRegistry, MonitoredResourceRegistry>();
                 _dbLogger.Info("报警服务注册完成");
             }
             catch (Exception ex)

@@ -12,7 +12,9 @@ using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Device.Hardware.Motor.Basic;
 using PF.Core.Interfaces.Device.Mechanisms;
 using PF.Core.Interfaces.Logging;
+using PF.Core.Interfaces.Monitoring;
 using PF.Infrastructure.Logging;
+using PF.Infrastructure.Monitoring;
 
 namespace PF.Infrastructure.Mechanisms
 {
@@ -35,7 +37,9 @@ namespace PF.Infrastructure.Mechanisms
             _hardwareLogger ??= CategoryLoggerFactory.Hardware(_logger);
         private CategoryLogger _hardwareLogger;
         private readonly List<IHardwareDevice> _internalHardwares = [];
-        // _internalHardwares 并发保护锁：注册发生在初始化线程，报警/清警回调来自设备健康监控线程
+        // 受监控资源（非硬件：外部进程、服务、通讯链路），与设备同等参与报警聚合、抑制、复位
+        private readonly List<IMonitoredResource> _internalResources = [];
+        // _internalHardwares / _internalResources 并发保护锁：注册发生在初始化线程，报警/清警回调来自设备健康监控线程
         private readonly object _hardwaresLock = new();
         /// <summary>获取硬件管理服务</summary>
         protected IHardwareManagerService HardwareManagerService { get; } = hardwareManagerService;
@@ -75,21 +79,44 @@ namespace PF.Infrastructure.Mechanisms
         public event EventHandler AlarmAutoCleared;
 
         /// <summary>
-        /// 拦截底层硬件自恢复事件：当所有内部硬件均清警后，清除模组报警并向上传递清警信号。
+        /// 拦截底层硬件 / 资源自恢复事件：当所有内部硬件和资源均清警后，清除模组报警并向上传递清警信号。
         /// </summary>
         private void OnHardwareAlarmAutoCleared(object sender, EventArgs e)
         {
-            // 只有当模组确实处于报警状态，且所有内部硬件均已恢复时，才触发模组级清警
+            // 只有当模组确实处于报警状态，且所有内部硬件和资源均已恢复时，才触发模组级清警
             if (!HasAlarm) return;
             lock (_hardwaresLock)
             {
                 if (_internalHardwares.Any(h => h.HasAlarm)) return;
+                if (_internalResources.Any(r => r.HasAlarm)) return;
             }
 
             HasAlarm = false;
-            _logger?.Info($"[模组 {MechanismName}] 所有内部硬件已自恢复，清除模组报警状态。");
+            _logger?.Info($"[模组 {MechanismName}] 所有内部硬件与资源已自恢复，清除模组报警状态。");
             AlarmAutoCleared?.Invoke(this, EventArgs.Empty);
         }
+
+        /// <summary>
+        /// 拦截受监控资源报警，转换为模组报警抛出（与设备报警同一路径冒泡到工站）。
+        /// </summary>
+        private void OnResourceAlarmRaised(object? sender, ResourceAlarmEventArgs e)
+        {
+            var resource = sender as IMonitoredResource;
+            HasAlarm = true;
+
+            _logger?.Error($"[模组 {MechanismName}] 资源 [{resource?.DisplayName}] 发生报警: {e.Message}");
+
+            AlarmTriggered?.Invoke(this, new MechanismAlarmEventArgs
+            {
+                MechanismName = this.MechanismName,
+                HardwareName = resource?.DisplayName ?? "未知资源",
+                ErrorCode = e.ErrorCode,
+                ErrorMessage = e.Message,
+                InternalException = e.Exception
+            });
+        }
+
+        private void OnResourceAlarmAutoCleared(object? sender, EventArgs e) => OnHardwareAlarmAutoCleared(sender!, e);
 
         /// <summary>
         /// 拦截底层硬件报警，转换为模组报警抛出
@@ -171,6 +198,14 @@ namespace PF.Infrastructure.Mechanisms
         {
             foreach (var hw in SnapshotHardwares())
                 SetSuppressed(hw, true);
+            foreach (var res in SnapshotResources())
+                SetSuppressed(res, true);
+        }
+
+        // 资源只有继承 MonitoredResourceBase 才支持抑制；自行实现接口的资源不受初始化期间抑制
+        private void SetSuppressed(IMonitoredResource res, bool suppressed)
+        {
+            if (res is MonitoredResourceBase r) r.SetHealthMonitoringSuppressed(this, suppressed);
         }
 
         // 以本模组为持有者抑制，多个模组共用同一设备时互不干扰（见 BaseDevice.SetHealthMonitoringSuppressed）
@@ -193,6 +228,10 @@ namespace PF.Infrastructure.Mechanisms
                 if (!await hw.ResetAsync(token))
                     allResetOk = false;
             }
+
+            // 资源复位：无报警的资源立即返回（IMonitoredResource 约定），有报警的等恢复完成
+            if (!await ResetResourcesAsync(token).ConfigureAwait(false))
+                allResetOk = false;
 
             if (allResetOk)
                 allResetOk = await InternalResetAsync(token);
@@ -218,6 +257,10 @@ namespace PF.Infrastructure.Mechanisms
                     allOk = false;
             }
 
+            // 资源没有"只清标志"与"完整复位"之分，统一调 ResetAsync（无报警时为空操作）
+            if (!await ResetResourcesAsync(token).ConfigureAwait(false))
+                allOk = false;
+
             if (allOk)
             {
                 HasAlarm = false;
@@ -233,6 +276,30 @@ namespace PF.Infrastructure.Mechanisms
         {
             foreach (var hw in SnapshotHardwares())
                 SetSuppressed(hw, false);
+            foreach (var res in SnapshotResources())
+                SetSuppressed(res, false);
+        }
+
+        private async Task<bool> ResetResourcesAsync(CancellationToken token)
+        {
+            bool allOk = true;
+            foreach (var res in SnapshotResources())
+            {
+                try
+                {
+                    if (!await res.ResetAsync(token).ConfigureAwait(false))
+                    {
+                        allOk = false;
+                        _logger?.Warn($"[模组 {MechanismName}] 资源 [{res.DisplayName}] 复位未成功。");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    allOk = false;
+                    _logger?.Error($"[模组 {MechanismName}] 资源 [{res.DisplayName}] 复位异常: {ex.Message}");
+                }
+            }
+            return allOk;
         }
 
         /// <summary>
@@ -306,10 +373,49 @@ namespace PF.Infrastructure.Mechanisms
             device.HardwareAlarmAutoCleared += OnHardwareAlarmAutoCleared;
         }
 
+        /// <summary>
+        /// 注册受监控资源（非硬件：外部进程、服务、通讯链路……），与 <see cref="RegisterHardwareDevice"/> 同等对待：
+        /// <list type="bullet">
+        ///   <item>资源报警冒泡为模组报警（工站进报警）；所有设备与资源都恢复后模组自动清警；</item>
+        ///   <item><see cref="ResetAsync"/> / <see cref="ResetHardwareAlarmAsync"/> 时调资源的 <see cref="IMonitoredResource.ResetAsync"/>（无报警时为空操作）；</item>
+        ///   <item>模组初始化期间抑制其健康检查（仅 <see cref="MonitoredResourceBase"/> 派生的资源），与设备一起恢复。</item>
+        /// </list>
+        /// <para>通常在 <see cref="InternalInitializeAsync"/> 中调用；同一实例重复注册无副作用，同 <see cref="IMonitoredResource.ResourceId"/> 的新实例替换旧实例。
+        /// 已在 <see cref="IMonitoredResourceRegistry"/> 全局登记的资源不要再注册到模组，否则同一故障会报两条。</para>
+        /// </summary>
+        protected void RegisterResource(IMonitoredResource resource)
+        {
+            if (resource == null) return;
+            IMonitoredResource? stale = null;
+            lock (_hardwaresLock)
+            {
+                if (_internalResources.Contains(resource)) return;
+
+                stale = _internalResources.FirstOrDefault(r => r.ResourceId == resource.ResourceId);
+                if (stale != null) _internalResources.Remove(stale);
+
+                _internalResources.Add(resource);
+            }
+            if (stale != null)
+            {
+                stale.AlarmRaised -= OnResourceAlarmRaised;
+                stale.AlarmAutoCleared -= OnResourceAlarmAutoCleared;
+                SetSuppressed(stale, false);
+            }
+            resource.AlarmRaised += OnResourceAlarmRaised;
+            resource.AlarmAutoCleared += OnResourceAlarmAutoCleared;
+        }
+
         /// <summary>锁内复制内部硬件列表快照，供含 await 的遍历在锁外安全迭代。</summary>
         private List<IHardwareDevice> SnapshotHardwares()
         {
             lock (_hardwaresLock) { return [.. _internalHardwares]; }
+        }
+
+        /// <summary>锁内复制内部资源列表快照。</summary>
+        private List<IMonitoredResource> SnapshotResources()
+        {
+            lock (_hardwaresLock) { return [.. _internalResources]; }
         }
 
         /// <summary>
@@ -324,6 +430,13 @@ namespace PF.Infrastructure.Mechanisms
                 hw.HardwareAlarmAutoCleared -= OnHardwareAlarmAutoCleared;
                 // 不在此处 Dispose 硬件实例：硬件生命周期由 HardwareManagerService 统一管理，
                 // 模组提前 Dispose 会导致共享该硬件的其他模组出现 ObjectDisposedException。
+            }
+            foreach (var res in SnapshotResources())
+            {
+                res.AlarmRaised -= OnResourceAlarmRaised;
+                res.AlarmAutoCleared -= OnResourceAlarmAutoCleared;
+                SetSuppressed(res, false);
+                // 资源同样不由模组释放：生命周期归提供它的服务
             }
         }
 

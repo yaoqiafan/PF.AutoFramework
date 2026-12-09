@@ -498,6 +498,24 @@ namespace PF.Core.Constants
     "/PF.UI.Infrastructure;component/HardwareImage/安全门.png")]
             public const string DoorUnlockBlocked = "HW_SAFE_005";
         }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 受监控资源 (RES_*) —— MonitoredResourceBase 内置报警
+        // 编号用 491xx：框架 500xx 号段与业务项目号段交错，不再往后追加
+        // ─────────────────────────────────────────────────────────────────────
+        /// <summary>
+        /// 受监控资源（非硬件：外部进程、服务、通讯链路等）通用报警代码
+        /// </summary>
+        public static class Resource
+        {
+            /// <summary>资源健康检查异常（健康检查代码本身抛出异常）</summary>
+            [AlarmInfo("资源异常", "资源健康检查异常", "Resource health check error", AlarmSeverity.Error,
+    "1. 查看报警详情中的资源名称;\n" +
+                "2. 查看日志中的异常信息;\n" +
+                "3. 排除后点击【复位】;反复出现请联系开发人员;",
+    49101, "Resource health check error")]
+            public const string HealthCheckError = "RES_001";
+        }
     }
 
     

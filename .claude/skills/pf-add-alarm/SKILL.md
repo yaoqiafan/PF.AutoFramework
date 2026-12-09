@@ -55,6 +55,7 @@ public const string ZMoveFailed = "PROC_WS1F_MOT_001";
 |---|---|
 | 设备（`BaseDevice`） | `RaiseAlarm(code, msg)`；会自行恢复的断线类用 `UpdateAutoClearableHealth(faulted, code, msg)`，见 `pf-new-device` |
 | 模组（`BaseMechanism`） | 返回 `MechResult.Fail(code, msg)`，**不自己触发**；由工站决定 |
+| 受监控资源（`MonitoredResourceBase`，非硬件：外部进程、服务、通讯链路） | 与设备相同：`RaiseAlarm(code, msg)` / `UpdateAutoClearableHealth(faulted, code, msg)`。挂在模组上时随模组冒泡到工站；全局登记时 Source = `ResourceId`。框架内置码 `AlarmCodes.Resource.*`（编号 491xx） |
 | 工站业务循环 | `RouteToError(错误步, 恢复步, r.ErrorCode)` → 错误步里 `RaiseAlarm(_cachedErrorCode ?? 默认码, 运行时消息)`，见 `pf-new-station` |
 | 工站初始化 / 复位钩子 | **只抛异常**，基类按 `StationInitFailed` / `StationResetFailed` 带异常信息上报；钩子里不调 `RaiseAlarm` |
 | 不停机的提示 / 服务层 / 非工站代码 | `IAlarmService.TriggerAlarm(source, code, runtimeMessage)`；条件恢复后 `ClearAlarmAutomatically(source, code)` |

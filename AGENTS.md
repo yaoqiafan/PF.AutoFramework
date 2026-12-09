@@ -50,7 +50,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerf
 
 ```
 /00. Global Config    — Directory.Build.props / Common.props / Directory.Packages.props
-/01. Foundation       — PF.Core（71 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
+/01. Foundation       — PF.Core（73 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
 /02. UI               — PF.UI.Controls / PF.UI.Infrastructure / PF.UI.Resources / PF.UI.Shared
 /03. Data             — PF.Data（EF Core + Repository）/ PF.SecsGem.DataBase
 /04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）
@@ -80,7 +80,8 @@ CardAnalogIODevice← 模拟量（AI/AO），父设备类型 IAnalogCarrier（�
 - **模拟量**：业务只依赖 `IAnalogIOController`（读写**工程值**）。传感器型号差异全部放在通道表 `AnalogChannelConfig`（`ConnectionParameters["Channels"]` JSON），**不按型号建类**。换算/限幅/仿真集中在 `AnalogChannelEngine`（普通类，卡类设备与将来的扫描型通讯设备共用）。同步读契约上**不得阻塞**（卡类直调 SDK、通讯类读扫描缓存），写有同步+异步两版，AO 越限**拒绝写出返回 false**。通讯类数据源接口 `IAnalogScanSource` 已预留，尚无实现
 
 - **BaseDevice**：3 次重试连接（间隔 2s），`ConnectAsync` / `DisconnectAsync` 互斥（连接中重复调用等前一次结束，不并发进 `InternalConnectAsync`），健康监控循环（默认 1000ms，仿真模式 ×5），抽象钩子 `InternalConnectAsync` / `InternalDisconnectAsync` / `InternalResetAsync`
-- **BaseMechanism**：聚合多硬件，`RegisterHardwareDevice()` 自动订阅报警聚合 + 批量复位，内置 `WaitAxisMoveDoneAsync`（50ms 轮询，30s 超时）/ `EnsurePointsExist<TEnum>(IAxis)`（点表自动补全 + 持久化）/ `EnsureAnalogChannelsAsync<TIn,TOut>(IAnalogIOController)`（模拟量通道表按枚举补全 + 持久化）/ `CheckReady()`（防呆保护）
+- **受监控资源**（`IMonitoredResource` / `MonitoredResourceBase`，`PF.Infrastructure.Monitoring`）：非硬件（外部进程、服务、通讯链路）也能报警、参与复位，语义与 `BaseDevice` 对齐（抑制只拦轮询、`UpdateAutoClearableHealth` 防抖消警）。两种接入只选一种：模组 `RegisterResource()`（随工站停、复位时恢复）或 `IMonitoredResourceRegistry` 全局登记（只报警不停线，Source = `ResourceId`，人工清除后调资源 `ResetAsync`，桥接在 `PFApplicationBase` 的 `HardwareResetRequestedEvent` 订阅里）。`ResetAsync` 约定：无报警立即返回 true，有报警等恢复完成。设计稿 `DOC/受监控资源与跨模组编排设计稿.md`
+- **BaseMechanism**：聚合多硬件与资源，`RegisterHardwareDevice()` / `RegisterResource()` 自动订阅报警聚合 + 批量复位，内置 `WaitAxisMoveDoneAsync`（50ms 轮询，30s 超时）/ `EnsurePointsExist<TEnum>(IAxis)`（点表自动补全 + 持久化）/ `EnsureAnalogChannelsAsync<TIn,TOut>(IAnalogIOController)`（模拟量通道表按枚举补全 + 持久化）/ `CheckReady()`（防呆保护）
 - **StationBase\<T\>**：8 状态机（Stateless）+ `SemaphoreSlim(1,1)` 状态锁 + `CancellationTokenSource _runCts` 取消式暂停，子类实现 `ProcessNormalLoopAsync` / `ProcessDryRunLoopAsync`
 - **BaseMasterController**：编排所有 `IStation`，并行初始化（最大并发度 4），初始化超时 120s，复位超时 30s，防撕裂守卫（子站意外跌落 Uninitialized 时全局报警）
 
@@ -114,7 +115,7 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 ---
 
-## PF.Core 主要接口（共 71 个公开接口，下列为常用部分；零外部依赖）
+## PF.Core 主要接口（共 73 个公开接口，下列为常用部分；零外部依赖）
 
 **硬件设备**：`IHardwareDevice` / `IMotionCard` / `IAttachedDevice` / `IAxis` / `IIOController` / `ILightController` / `IBarcodeScan` / `IIntelligentCamera` / `IHardwareManagerService`
 
@@ -122,7 +123,9 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 **机构 & 工站**：`IMechanism` / `IStation` / `IMasterController`
 
-**服务**：`IParamService` / `ILogService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IUserService` / `IProductionDataService` / `IRecipeService<T>` / `ITowerLightService` / `ITowerLightDoWriter` / `IAppTimerService` / `IStationSyncService` / `ISpeechService`
+**服务**：`IParamService` / `ILogService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IUserService` / `IProductionDataService` / `IRecipeService<T>` / `ITowerLightService` / `ITowerLightDoWriter` / `IAppTimerService` / `IStationSyncService` / `ISpeechService` / `IMonitoredResourceRegistry`
+
+**受监控资源**：`IMonitoredResource`（`PF.Core.Interfaces.Monitoring`）
 
 **数据**：`IEntity` / `IGenericRepository<T>` / `IDataBase` / `IParamRepository`
 
@@ -306,6 +309,8 @@ D:\PFConfig\PFAutoFrameWork\
 |------|------|------|
 | Start 后旧任务仍在运行 | 用了同步 `Fire()` 触发 Running | **必须用 `await FireAsync()`** |
 | 机构初始化取不到设备 | 构造函数调用了 `GetDevice` | 在 `InternalInitializeAsync` 延迟解析 |
+| 外部进程 / 服务出故障，报警列表里没有 | 资源既没 `RegisterResource` 到模组、也没在 `IMonitoredResourceRegistry` 登记，报警只写日志 | 工站离不开它就挂模组，否则全局登记；两处都挂会报两条 |
+| 带视觉方案等慢资源的工站复位 / 初始化报超时 | 资源有报警时 `ResetAsync` 要等恢复完成，超过主控 `ResetTimeout`（默认 30 s，单工站复位同样用它）/ `InitializeTimeout`（120 s） | 在主控子类重写这两个超时，按资源实际恢复时间留余量 |
 | 设备掉线/限位不报警 | 机构 `InitializeAsync` 会抑制其设备的健康监控，成功后保持抑制，等工站回零后 `ResumeHealthMonitoring()` | 工站流程回零完成后调用 `ResumeHealthMonitoring()`；重写 `GetMechanisms()` 后 `ExecuteInitializeAsync` 结束时框架会兜底恢复。调试页手动初始化模组用 `InitializeStandaloneAsync()` |
 | 自定义 POCO 参数保存成功、重启后没了 | 没 `RegisterParamType` 注册，落到系统参数表，且不在项目默认参数集里，启动清理删掉了（日志有"参数类型…未注册"和"[参数清理]"） | `RegisterParamType<实体, 模型>()` 注册到合适的表，或把它写进 `GetSystemDefaults()` |
 | 工站在空跑/某模式下一启动就报"业务循环意外结束" | 该模式的 `ProcessXxxLoopAsync` 直接 `return` 了 | 实现循环；暂不支持的模式也要 `await Task.Delay(Timeout.Infinite, token)` 等待取消，而不是返回 |

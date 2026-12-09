@@ -862,7 +862,10 @@ namespace PF.Infrastructure.Station
         /// <summary>全线初始化超时（默认 120 s），子类可按设备规模重写</summary>
         protected virtual TimeSpan InitializeTimeout => TimeSpan.FromSeconds(120);
 
-        /// <summary>全线复位超时（默认 30 s），子类可按设备规模重写</summary>
+        /// <summary>
+        /// 复位超时（默认 30 s），子类可按设备规模重写。全线复位与人工清除报警触发的单工站复位共用此值。
+        /// <para>模组注册了恢复慢的受监控资源（如重新加载视觉方案要几分钟）时，项目须按资源实际恢复时间调大。</para>
+        /// </summary>
         protected virtual TimeSpan ResetTimeout => TimeSpan.FromSeconds(30);
 
         /// <summary>
@@ -1066,10 +1069,12 @@ namespace PF.Infrastructure.Station
 
             _ = Task.Run(async () =>
             {
-                // 使用 30 s 超时 CTS，防止复位操作因硬件无响应而永久阻塞线程池线程
-                using var resetCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                // 使用 ResetTimeout（默认 30 s）超时，防止复位操作因硬件无响应而永久阻塞线程池线程；
+                // 恢复慢的受监控资源（如重新加载视觉方案）由项目重写 ResetTimeout 放宽
+                var timeout = ResetTimeout;
+                using var resetCts = new CancellationTokenSource(timeout);
                 try { await station.ExecuteResetAsync(resetCts.Token).ConfigureAwait(false); }
-                catch (OperationCanceledException) { _logger.Warn($"【主控】子站局部硬件复位超时（30 s），来源：{request.Source}"); }
+                catch (OperationCanceledException) { _logger.Warn($"【主控】子站局部硬件复位超时（{timeout.TotalSeconds:0} s），来源：{request.Source}"); }
                 catch (Exception ex) { _logger.Error($"【主控】硬件复位请求执行失败，来源：{request.Source}: {ex.Message}"); }
             });
         }
