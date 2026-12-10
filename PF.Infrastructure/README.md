@@ -239,3 +239,30 @@ public class MyController : BaseMasterController
 
 - 并行初始化所有工站（最大并发 4，超时 120 s）
 - 防撕裂守卫：子站意外跌落 Uninitialized 时全局报警
+- 主控占用（`TryAcquireOccupancyAsync`，供例程执行器使用）：占用期间拒绝初始化 / 启动 / 恢复 / 复位，停止 / 暂停 / 急停 / 开门 / 报警时收回
+
+## MachineRoutine — 例程基类
+
+生产之外、多个模组配合动作的流程（标定、样本采集、换型、维护动作）。经 `IRoutineRunner.RunAsync` 执行，期间独占主控。
+
+```csharp
+public sealed class SampleRoutine : MachineRoutine
+{
+    private readonly FeedingModule _feed; private readonly PullingModule _pull;
+    public SampleRoutine(FeedingModule feed, PullingModule pull) { _feed = feed; _pull = pull; }
+    public override string Name => "工位1样本采集";            // RequiresDoorLock 默认 true
+
+    protected override async Task<MechResult> ExecuteAsync(IRoutineContext ctx, CancellationToken token)
+    {
+        ctx.ReportStatus("寻层");
+        var r = await _feed.SearchLayerAsync(token); if (!r) return r;
+        ctx.ReportStatus("拉片拍照");
+        return await _pull.PullAndShootAsync(token);           // 取消异常不要吞
+    }
+
+    protected override async Task OnAbortAsync() { await _feed.StopAsync(); await _pull.StopAsync(); }
+}
+
+// 调试页
+var result = await routineRunner.RunAsync(new SampleRoutine(feed, pull), new Progress<RoutineProgress>(p => Status = p.Status));
+```

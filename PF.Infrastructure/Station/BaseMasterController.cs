@@ -65,7 +65,7 @@ namespace PF.Infrastructure.Station
     /// </list>
     /// </para>
     /// </summary>
-    public abstract class BaseMasterController : IMasterController
+    public abstract partial class BaseMasterController : IMasterController
     {
         #region Fields & Properties
 
@@ -251,11 +251,14 @@ namespace PF.Infrastructure.Station
 
             if (_hardwareEventBus != null)
             {
+                // 单独订阅：子类重写 OnHardwareInputReceived 不调 base 时，急停 / 开门仍能收回例程占用；
+                // 订阅在前，收回原因记成"安全门打开（SafeDoor1）"而不是报警码
+                _hardwareEventBus.HardwareInputTriggered += OnHardwareInputForOccupancy;
                 _hardwareEventBus.HardwareInputTriggered += OnHardwareInputReceived;
                 _hardwareEventBus.HardwareInputRestored  += OnHardwareInputRestored;
             }
 
-            _globalMachine = new StateMachine<MachineState, MachineTrigger>(MachineState.Uninitialized);
+            _globalMachine =new StateMachine<MachineState, MachineTrigger>(MachineState.Uninitialized);
             ConfigureGlobalMachine();
         }
 
@@ -274,8 +277,10 @@ namespace PF.Infrastructure.Station
                 _logger.Info($"【全局主控】状态切换: {t.Source} -> {t.Destination}");
 
                 // 门锁在状态锁内同步处理，保证与状态变迁严格同序（MasterStateChanged 为异步派发，顺序无保证）
-                if (!IsDoorLockState(t.Destination))
+                // 例程持有门锁时不在这里解锁（例程释放占用时等轴停稳再解）
+                if (!IsDoorLockState(t.Destination) && !OccupancyHoldsDoorLock)
                     BeginDeferredDoorUnlock();
+                OnTransitionForOccupancy(t.Destination);
 
                 var handler = MasterStateChanged;
                 if (handler != null)
@@ -482,6 +487,7 @@ namespace PF.Infrastructure.Station
         protected void HandleSafetyBreach(string alarmCode, string? runtimeMessage = null)
         {
             _alarmService?.TriggerAlarm("主控", alarmCode, runtimeMessage);
+            AbortOccupancy($"安全输入触发（{alarmCode}）");
             switch (CurrentState)
             {
                 case MachineState.Running:
@@ -674,6 +680,7 @@ namespace PF.Infrastructure.Station
         /// </summary>
         public async Task StartAllAsync()
         {
+            if (RefuseWhenOccupied("启动")) return;
             if (!await PrepareDoorLocksAsync(MachineTrigger.Start).ConfigureAwait(false)) return;
             try { await FireAsync(MachineTrigger.Start).ConfigureAwait(false); }
             finally { _safetyInputMonitor?.ReleasePreLock(); }
@@ -688,6 +695,8 @@ namespace PF.Infrastructure.Station
         /// </remarks>
         public async Task StopAllAsync()
         {
+            // 停止永远放行；有例程在跑时先收回占用，例程的 OnAbortAsync 负责停轴
+            AbortOccupancy("停止");
             _subStationStopsAreIntentional = true;
             try
             {
@@ -731,13 +740,19 @@ namespace PF.Infrastructure.Station
         /// 同步暂停所有子工站并驱动全局状态机进入 Paused。
         /// 实际子站暂停动作在 ConfigureGlobalMachine 的 Running.OnExit 中触发。
         /// </summary>
-        public void PauseAll() => Fire(MachineTrigger.Pause);
+        /// <remarks>有例程在运行时同时收回其占用（例程停轴）。</remarks>
+        public void PauseAll()
+        {
+            AbortOccupancy("暂停");
+            Fire(MachineTrigger.Pause);
+        }
 
         /// <summary>
         /// 驱动全局状态机从 Paused 进入 Running，状态机 OnEntry 会自动逐站调用 ResumeAsync。
         /// </summary>
         public async Task ResumeAllAsync()
         {
+            if (RefuseWhenOccupied("恢复运行")) return;
             if (!await PrepareDoorLocksAsync(MachineTrigger.Resume).ConfigureAwait(false)) return;
             try { await FireAsync(MachineTrigger.Resume).ConfigureAwait(false); }
             finally { _safetyInputMonitor?.ReleasePreLock(); }
@@ -764,6 +779,7 @@ namespace PF.Infrastructure.Station
         /// </summary>
         public async Task InitializeAllAsync()
         {
+            if (RefuseWhenOccupied("初始化")) return;
             _logger.Info("【主控】开始全线初始化(限流模式)...");
             if (!await PrepareDoorLocksAsync(MachineTrigger.Initialize).ConfigureAwait(false)) return;
             // 使用 Fire 返回值原子判断：在锁内完成 CanFire + Fire，消除 TOCTOU 竞态
@@ -875,6 +891,7 @@ namespace PF.Infrastructure.Station
         /// </summary>
         public async Task ResetAllAsync()
         {
+            if (RefuseWhenOccupied("复位")) return;
             _logger.Info("【主控】开始全线复位(限流并行模式)...");
             if (!Fire(MachineTrigger.Reset)) return;
 
@@ -1051,6 +1068,8 @@ namespace PF.Infrastructure.Station
         public virtual void OnHardwareResetRequested(HardwareResetRequest request)
         {
             if (request == null) return;
+            // 例程运行中不复位工站（复位会动机构，和例程抢轴）；报警留着，例程结束后再清除
+            if (RefuseWhenOccupied($"工站「{request.Source}」的复位")) return;
 
             // 优先走注册的自定义路由（Shell 层通过 Prism 事件总线桥接）
             var handler = _hardwareResetHandler;
@@ -1277,6 +1296,7 @@ namespace PF.Infrastructure.Station
                     return false;
                 }
                 if (!_globalMachine.CanFire(trigger)) return false;
+                if (IsTriggerBlockedByOccupancy(trigger)) return false;
                 if (!TryArmDoorLocks(trigger)) return false;
                 _globalMachine.Fire(trigger);
                 return true;
@@ -1305,7 +1325,7 @@ namespace PF.Infrastructure.Station
                     _logger.Error($"【主控】FireAsync({trigger}) 获取状态锁超时。");
                     return;
                 }
-                if (_globalMachine.CanFire(trigger) && TryArmDoorLocks(trigger))
+                if (_globalMachine.CanFire(trigger) && !IsTriggerBlockedByOccupancy(trigger) && TryArmDoorLocks(trigger))
                     await _globalMachine.FireAsync(trigger).ConfigureAwait(false);
             }
             catch (ObjectDisposedException) { }
@@ -1328,11 +1348,14 @@ namespace PF.Infrastructure.Station
             // 原子 check-and-set 防止并发 Dispose 双重释放
             if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0) return;
 
+            AbortOccupancy("主控释放");
+
             // 注销硬件输入总线订阅，防止 Dispose 后仍收到硬件事件
             if (_hardwareEventBus != null)
             {
                 _hardwareEventBus.HardwareInputTriggered -= OnHardwareInputReceived;
                 _hardwareEventBus.HardwareInputRestored  -= OnHardwareInputRestored;
+                _hardwareEventBus.HardwareInputTriggered -= OnHardwareInputForOccupancy;
             }
 
             // 注销所有子工站事件，防止子站报警事件触发已释放主控的回调

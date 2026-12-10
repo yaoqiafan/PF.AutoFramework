@@ -240,6 +240,25 @@
                                         Text="{Binding CamRec}" />
                                 </Grid>
 
+                                <TextBlock
+                                    Margin="0,15,0,5"
+                                    Foreground="Gray"
+                                    Text=" 例程（独占主控，停止 / 急停 / 开门会中止）" />
+                                <Button
+                                    Height=" 35"
+                                    Margin="0,0,0,5"
+                                    Command="{Binding RunStandbyCheckRoutineCommand}"
+                                    Content=" 检测龙门待机位自检" />
+                                <Button
+                                    Height=" 35"
+                                    Margin="0,0,0,5"
+                                    Command="{Binding AbortRoutineCommand}"
+                                    Content=" 中止例程" />
+                                <TextBlock
+                                    Margin="0,0,0,5"
+                                    Text="{Binding RoutineStatus}"
+                                    TextWrapping="Wrap" />
+
                             </StackPanel>
 
 

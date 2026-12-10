@@ -71,6 +71,8 @@ argument-hint: "[范围：文件 / 目录 / 提交区间，默认当前未提交
 - [ ] 同步读接口里做网络 / 串口 I/O；收发没串行化
 - [ ] 网口 / 串口设备自开 Socket / SerialPort 而不复用通讯实例；手拷原生 DLL 而不用 `PF.Vendor.*`
 - [ ] 调试页手动初始化模组用了 `InitializeAsync()`（应 `InitializeStandaloneAsync()`）
+- [ ] 模组为了协同动作直接调另一个模组的运动方法（应放进工站或例程；只读数据、调数据 / SECS 这类服务型模组不算）
+- [ ] 调试页 / 静态类里跑多步跨模组流程，自己判一次整机状态就开跑（应继承 `MachineRoutine`、经 `IRoutineRunner.RunAsync` 执行，运行期间主控被占用）；例程 `OnAbortAsync` 没停轴，或例程里吞了 `OperationCanceledException`
 
 ### F. 注册、导航、配置
 - [ ] `[MechanismUI]` / `[StationUI]` / `[HardwareUI]` / `[ModuleNavigation]` 的 ViewName 与 `RegisterForNavigation` key 不一致

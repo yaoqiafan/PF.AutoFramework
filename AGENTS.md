@@ -50,7 +50,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerf
 
 ```
 /00. Global Config    — Directory.Build.props / Common.props / Directory.Packages.props
-/01. Foundation       — PF.Core（73 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
+/01. Foundation       — PF.Core（77 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
 /02. UI               — PF.UI.Controls / PF.UI.Infrastructure / PF.UI.Resources / PF.UI.Shared
 /03. Data             — PF.Data（EF Core + Repository）/ PF.SecsGem.DataBase
 /04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）/ PF.Vision.Halcon / PF.Vision.VisionMaster（+ net48 独立进程 PF.VisionMaster.Worker）
@@ -82,6 +82,7 @@ CardAnalogIODevice← 模拟量（AI/AO），父设备类型 IAnalogCarrier（�
 - **BaseDevice**：3 次重试连接（间隔 2s），`ConnectAsync` / `DisconnectAsync` 互斥（连接中重复调用等前一次结束，不并发进 `InternalConnectAsync`），健康监控循环（默认 1000ms，仿真模式 ×5），抽象钩子 `InternalConnectAsync` / `InternalDisconnectAsync` / `InternalResetAsync`
 - **受监控资源**（`IMonitoredResource` / `MonitoredResourceBase`，`PF.Infrastructure.Monitoring`）：非硬件（外部进程、服务、通讯链路）也能报警、参与复位，语义与 `BaseDevice` 对齐（抑制只拦轮询、`UpdateAutoClearableHealth` 防抖消警）。两种接入只选一种：模组 `RegisterResource()`（随工站停、复位时恢复）或 `IMonitoredResourceRegistry` 全局登记（只报警不停线，Source = `ResourceId`，人工清除后调资源 `ResetAsync`，桥接在 `PFApplicationBase` 的 `HardwareResetRequestedEvent` 订阅里）。`ResetAsync` 约定：无报警立即返回 true，有报警等恢复完成。设计稿 `DOC/受监控资源与跨模组编排设计稿.md`
 - **BaseMechanism**：聚合多硬件与资源，`RegisterHardwareDevice()` / `RegisterResource()` 自动订阅报警聚合 + 批量复位，内置 `WaitAxisMoveDoneAsync`（50ms 轮询，30s 超时）/ `EnsurePointsExist<TEnum>(IAxis)`（点表自动补全 + 持久化）/ `EnsureAnalogChannelsAsync<TIn,TOut>(IAnalogIOController)`（模拟量通道表按枚举补全 + 持久化）/ `CheckReady()`（防呆保护）
+- **例程**（`MachineRoutine` / `IRoutineRunner`，`PF.Infrastructure.Routines` / `PF.Services.Routines`）：生产之外、多个模组配合动作的流程（标定、样本采集、换型、维护动作）。例程是编排层，可以引用多个模组；模组之间不为协同动作互相引用。`IRoutineRunner.RunAsync` 同一时刻只跑一个，执行前向主控 `TryAcquireOccupancyAsync` 申请占用（只允许 Idle / Uninitialized / InitAlarm，判断在主控状态锁内）：占用期间主控拒绝初始化 / 启动 / 恢复 / 复位（含人工清除报警的单工站复位）；停止、暂停、急停、安全门 / 光栅、主控进入报警时收回占用（例程收到取消，执行器调 `OnAbortAsync` 停轴）。`RequiresDoorLock`（默认 true）走与启动相同的"先锁后验"，结束后等轴停稳再解锁。调试页调执行器即可，不要自己判整机状态。示例 Demo `DetectionStandbyCheckRoutine`。设计稿 `DOC/受监控资源与跨模组编排设计稿.md` §5
 - **StationBase\<T\>**：8 状态机（Stateless）+ `SemaphoreSlim(1,1)` 状态锁 + `CancellationTokenSource _runCts` 取消式暂停，子类实现 `ProcessNormalLoopAsync` / `ProcessDryRunLoopAsync`
 - **BaseMasterController**：编排所有 `IStation`，并行初始化（最大并发度 4），初始化超时 120s，复位超时 30s，防撕裂守卫（子站意外跌落 Uninitialized 时全局报警）
 
@@ -115,7 +116,7 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 ---
 
-## PF.Core 主要接口（共 73 个公开接口，下列为常用部分；零外部依赖）
+## PF.Core 主要接口（共 77 个公开接口，下列为常用部分；零外部依赖）
 
 **硬件设备**：`IHardwareDevice` / `IMotionCard` / `IAttachedDevice` / `IAxis` / `IIOController` / `ILightController` / `IBarcodeScan` / `IIntelligentCamera` / `IHardwareManagerService`
 
@@ -123,9 +124,11 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 **机构 & 工站**：`IMechanism` / `IStation` / `IMasterController`
 
-**服务**：`IParamService` / `ILogService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IUserService` / `IProductionDataService` / `IRecipeService<T>` / `ITowerLightService` / `ITowerLightDoWriter` / `IAppTimerService` / `IStationSyncService` / `ISpeechService` / `IMonitoredResourceRegistry`
+**服务**：`IParamService` / `ILogService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IUserService` / `IProductionDataService` / `IRecipeService<T>` / `ITowerLightService` / `ITowerLightDoWriter` / `IAppTimerService` / `IStationSyncService` / `ISpeechService` / `IMonitoredResourceRegistry` / `IRoutineRunner`
 
 **受监控资源**：`IMonitoredResource`（`PF.Core.Interfaces.Monitoring`）
+
+**例程与主控占用**：`IMachineRoutine` / `IRoutineContext` / `IRoutineRunner`（`PF.Core.Interfaces.Routines`）/ `IMasterOccupancy`（`PF.Core.Interfaces.Station`）
 
 **数据**：`IEntity` / `IGenericRepository<T>` / `IDataBase` / `IParamRepository`
 
@@ -162,7 +165,7 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
    **工站**（5 个）：`WS1FeedingStation` / `WS2FeedingStation` / `WSDetectionStation` / `WS1MaterialPullingStation` / `WS2MaterialPullingStation`
 
-   **单例服务**：`ILogService` / `IParamService` / `IHardwareManagerService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IProductionDataService` / `IUserService` / `IAppTimerService` / `IStationSyncService` / `IHardwareInputMonitor` / `ITowerLightService` / `ISpeechService`（`SpeechService`，PF.CommonTools）/ `IMasterController`（`AutoOCRMachineController`）/ `IRecipeService<OCRRecipeParam>`
+   **单例服务**：`ILogService` / `IParamService` / `IHardwareManagerService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IProductionDataService` / `IUserService` / `IAppTimerService` / `IStationSyncService` / `IHardwareInputMonitor` / `ITowerLightService` / `ISpeechService`（`SpeechService`，PF.CommonTools）/ `IRoutineRunner`（`RoutineRunner`，PF.Application.Base 注册）/ `IMasterController`（`AutoOCRMachineController`）/ `IRecipeService<OCRRecipeParam>`
 
 4. `ConfigureModuleCatalog()` — 8 个 Prism 模块：`AlarmModule` / `LoggingModule` / `ParameterModule` / `IdentityModule` / `DebugModule` / `AutoOcrUIModule` / `SecsGemModule` / `ProductionRecordModule`
 
@@ -298,7 +301,7 @@ D:\PFConfig\PFAutoFrameWork\
 - 工站循环暂停：`CancellationTokenSource _runCts` 取消式暂停，`CancelAndAwaitOldTaskAsync` 确保旧任务彻底终止
 - 报警原子性：`Volatile.Write` + `Interlocked.Exchange` 防撕裂
 - 主控硬件输入门：`SemaphoreSlim _hardwareOpGate` 非阻塞 `WaitAsync(0)` 防止并发硬件操作
-- 安全门门锁：由 `BaseMasterController` 按主控状态统一驱动，**工站不参与**。`IsDoorLockState`（默认 Initializing / Running，Resetting 不锁）；`Fire(Initialize/Start/Resume)` 在状态锁内先 `GetOpenArmedDoors` 检查、再 `SetLockPermit(true)`、再 Fire；离开上锁状态后后台等所有 `IAxis` 停稳再撤销许可，超时（`DoorUnlockHaltTimeout` 5s）保持上锁并报 `HW_SAFE_005`；`_doorLockGeneration` 代次号防旧解锁任务解开新锁。锁输出 = (许可 || 预上锁) && `IsEnabled` && `!IsMuted`，工站用 `SetSafetyDoorEnabled(false)` 开"允许开门"窗口、**用 `await ArmSafetyDoorAsync(...)` 关窗口**（返回 false 停在原步序重等）。Safety 线程由 `PFApplicationBase` 常驻启动，无许可时 Safety 组不触发。锁定监控型开关（`SignalValidOnlyWhenLocked`，信号 = 门已关且已锁）"先锁后验"：`Initialize/Start/ResumeAllAsync` 在状态锁外先 `PreLockAndVerifyAsync` 等 `LockSettleMs`（默认 500ms）再查门；解锁期间不扫描、快照 `IsActive` 为 null，开门报警在下一次确认通过时补发恢复事件清除
+- 安全门门锁：由 `BaseMasterController` 按主控状态统一驱动，**工站不参与**。`IsDoorLockState`（默认 Initializing / Running，Resetting 不锁）；`Fire(Initialize/Start/Resume)` 在状态锁内先 `GetOpenArmedDoors` 检查、再 `SetLockPermit(true)`、再 Fire；离开上锁状态后后台等所有 `IAxis` 停稳再撤销许可，超时（`DoorUnlockHaltTimeout` 5s）保持上锁并报 `HW_SAFE_005`；`_doorLockGeneration` 代次号防旧解锁任务解开新锁。锁输出 = (许可 || 预上锁) && `IsEnabled` && `!IsMuted`，例程声明 `RequiresDoorLock` 时，申请占用走同一套"先锁后验"并持有上锁许可，持锁期间主控状态迁移不触发延迟解锁，释放占用时才等轴停稳解锁。工站用 `SetSafetyDoorEnabled(false)` 开"允许开门"窗口、**用 `await ArmSafetyDoorAsync(...)` 关窗口**（返回 false 停在原步序重等）。Safety 线程由 `PFApplicationBase` 常驻启动，无许可时 Safety 组不触发。锁定监控型开关（`SignalValidOnlyWhenLocked`，信号 = 门已关且已锁）"先锁后验"：`Initialize/Start/ResumeAllAsync` 在状态锁外先 `PreLockAndVerifyAsync` 等 `LockSettleMs`（默认 500ms）再查门；解锁期间不扫描、快照 `IsActive` 为 null，开门报警在下一次确认通过时补发恢复事件清除
 - 安全门屏蔽：实际屏蔽 = 屏蔽参数（`MuteParamKey`）|| 屏蔽输入（安全钥匙等，`IPanelIoConfig.SafetyBypassInputs`，门用 `BypassInputName` 按名称引用，多门可共用）。屏蔽输入由 Safety 线程每周期读：进入屏蔽须稳定 `DebounceMs`、退出立即生效并重新布防；读失败/仿真按未屏蔽；**运行中拧钥匙立即生效**（门立即解锁、不检测），每次变化记 Warn。两种屏蔽分开存，监控把实际值回写 `Config.IsMuted`；`SafetyDoorState.IsMuted` 是实际值，来源看 `MuteSource`
 - DbContext：Scoped 注册（每请求一个），工厂层 `ConcurrentDictionary` 缓存配置
 
@@ -317,6 +320,9 @@ D:\PFConfig\PFAutoFrameWork\
 | VisionMaster 启动报 VM_WORKER_001"无法加载 VisionMaster SDK" | 本机没装 VisionMaster 运行时，或版本 / 位数与 worker 编译所用（仓库 `DLL\VisionMaster\`，4.4.3）不一致 | 装对应版本运行时；现场版本不同时用现场的三个 VM 库重新编译 worker。worker 日志在 `D:\PF_Logs\Vision\VisionMasterWorker\` |
 | VisionMaster 执行一直返回 InvalidRequest"需要程序传图 / 不能传图" | 请求带不带图与方案里图像源**保存时**的取图方式不符（SDK / 本地图像模式要传图，相机模式不能传图） | 改请求，或在 VisionMaster 里改图像源模式后重新保存方案，再点「重启实例」（worker 里已加载的方案不会跟着磁盘文件变） |
 | 发布 / 安装包里缺 `VisionWorker\` 目录 | worker 由 `PF.Vision.VisionMaster` 包的 targets 在编译 / 发布时复制，手工拷 exe 时漏了 | 整个输出目录一起发布；`dotnet publish` 也会带上 |
+| 点初始化 / 启动 / 复位没反应，日志"例程「…」正在运行，拒绝…" | 有例程占用着主控（标定、采样等调试流程） | 等例程结束，或在发起例程的页面点中止 / 按停止、急停（这些永远放行并收回占用） |
+| 例程被停止 / 开门后轴还在动，或例程结束后还在跑 | 例程把 `OperationCanceledException` 吞掉了，或模组方法没把 token 传下去；`OnAbortAsync` 没停轴 | 例程与模组里 `catch (OperationCanceledException) { throw; }`；`OnAbortAsync` 里调用到的模组 `StopAsync()` |
+| 调试页跨模组流程运行中有人点了初始化 / 启动，两边抢轴 | 流程写在调试页 / 静态类里，自己检查一次整机状态就开跑，期间没有占用主控 | 改成继承 `MachineRoutine`，经 `IRoutineRunner.RunAsync` 执行 |
 | 设备掉线/限位不报警 | 机构 `InitializeAsync` 会抑制其设备的健康监控，成功后保持抑制，等工站回零后 `ResumeHealthMonitoring()` | 工站流程回零完成后调用 `ResumeHealthMonitoring()`；重写 `GetMechanisms()` 后 `ExecuteInitializeAsync` 结束时框架会兜底恢复。调试页手动初始化模组用 `InitializeStandaloneAsync()` |
 | 自定义 POCO 参数保存成功、重启后没了 | 没 `RegisterParamType` 注册，落到系统参数表，且不在项目默认参数集里，启动清理删掉了（日志有"参数类型…未注册"和"[参数清理]"） | `RegisterParamType<实体, 模型>()` 注册到合适的表，或把它写进 `GetSystemDefaults()` |
 | 工站在空跑/某模式下一启动就报"业务循环意外结束" | 该模式的 `ProcessXxxLoopAsync` 直接 `return` 了 | 实现循环；暂不支持的模式也要 `await Task.Delay(Timeout.Infinite, token)` 等待取消，而不是返回 |

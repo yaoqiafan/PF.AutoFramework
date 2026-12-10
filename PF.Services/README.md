@@ -20,6 +20,8 @@ PF.AutoFramework 核心业务服务实现层，当前版本 1.0.5。目录下共
 | `HardwareInputMonitor` | — | 通用输入轮询 + 安全门专项监控 |
 | `TowerLightService` / `TowerLightDoWriter` | `ITowerLightService` / `ITowerLightDoWriter` | 三色灯状态机 + DO 写入适配 |
 | `IOMappingService` | — | 枚举 ↔ IO 端口名映射，供调试面板显示中文释义 |
+| `MonitoredResourceRegistry` | `IMonitoredResourceRegistry` | 受监控资源全局登记（只报警不停线，人工清除后复位资源） |
+| `RoutineRunner` | `IRoutineRunner` | 例程执行器：同一时刻一个例程，执行前申请主控占用（`PFApplicationBase` 注册） |
 
 ## DI 注册（App.xaml.cs）
 

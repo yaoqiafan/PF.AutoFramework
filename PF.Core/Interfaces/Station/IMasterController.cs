@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace PF.Core.Interfaces.Station
@@ -128,5 +129,39 @@ namespace PF.Core.Interfaces.Station
         /// <param name="stationName">工站名称，对应 <c>StationBase.StationName</c></param>
         /// <exception cref="InvalidOperationException">当设备不处于未初始化状态时抛出。</exception>
         void ClearStationMemory(string stationName);
+
+        /// <summary>当前占用主控的例程名；未被占用时为 null。见 <see cref="TryAcquireOccupancyAsync"/>。</summary>
+        string? OccupiedBy => null;
+
+        /// <summary>占用状态变化时触发（申请成功、释放）。可能在后台线程触发。</summary>
+        event EventHandler? OccupancyChanged { add { } remove { } }
+
+        /// <summary>
+        /// 申请主控占用（供例程执行器使用，业务代码一般不直接调用）。
+        /// <para>
+        /// 只能在 Idle / Uninitialized / InitAlarm 下申请，且同一时刻只有一个占用者；判断与登记在主控状态锁内完成。
+        /// <paramref name="requiresDoorLock"/> 为 true 时走与启动相同的"先锁后验"，门没关好就拒绝。
+        /// </para>
+        /// <para>默认实现直接拒绝；<c>BaseMasterController</c> 提供完整实现。</para>
+        /// </summary>
+        /// <param name="owner">占用者名称（例程名）。</param>
+        /// <param name="requiresDoorLock">是否同时取得安全门上锁许可。</param>
+        /// <param name="token">取消申请（等待门锁信号稳定期间）。</param>
+        /// <returns>成功时 <c>Data</c> 为占用凭据（用完 Dispose）；失败时 <c>ErrorMessage</c> 为拒绝原因。</returns>
+        Task<MechResult<IMasterOccupancy>> TryAcquireOccupancyAsync(string owner, bool requiresDoorLock, CancellationToken token = default)
+            => Task.FromResult(MechResult<IMasterOccupancy>.Fail(MasterOccupancyErrors.NotSupported, "当前主控不支持例程占用"));
+    }
+
+    /// <summary><see cref="IMasterController.TryAcquireOccupancyAsync"/> 失败时的错误码。</summary>
+    public static class MasterOccupancyErrors
+    {
+        /// <summary>主控未实现占用。</summary>
+        public const string NotSupported = "OCCUPANCY_NOT_SUPPORTED";
+        /// <summary>主控当前状态不允许（不在 Idle / Uninitialized / InitAlarm）。</summary>
+        public const string InvalidState = "OCCUPANCY_INVALID_STATE";
+        /// <summary>已被其他例程占用。</summary>
+        public const string AlreadyOccupied = "OCCUPANCY_BUSY";
+        /// <summary>安全门未关闭或门锁未吸合。</summary>
+        public const string DoorNotClosed = "OCCUPANCY_DOOR_NOT_CLOSED";
     }
 }

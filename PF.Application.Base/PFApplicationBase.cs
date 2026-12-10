@@ -19,6 +19,7 @@ using PF.Core.Interfaces.Identity;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Monitoring;
 using PF.Core.Interfaces.Production;
+using PF.Core.Interfaces.Routines;
 using PF.Core.Interfaces.SecsGem;
 using PF.Core.Interfaces.SecsGem.Command;
 using PF.Core.Interfaces.SecsGem.Communication;
@@ -50,6 +51,7 @@ using PF.Services.Logging;
 using PF.Services.Monitoring;
 using PF.Services.Params;
 using PF.Services.Production;
+using PF.Services.Routines;
 using PF.Services.Sync;
 using PF.Services.Timer;
 using PF.UI.Infrastructure.Dialog;
@@ -865,6 +867,8 @@ namespace PF.Application.Base
 
             containerRegistry.RegisterSingleton<IHardwareInputMonitor, HardwareInputMonitor>();
             containerRegistry.RegisterSingleton<IStationSyncService, StationSyncService>();
+            // 例程执行器（标定、样本采集等跨模组流程，执行期间独占主控）；依赖项目注册的 IMasterController，首次解析时才取
+            containerRegistry.RegisterSingleton<IRoutineRunner, RoutineRunner>();
             containerRegistry.RegisterSingleton<ITowerLightDoWriter, TowerLightDoWriter>();
             containerRegistry.RegisterSingleton<ITowerLightService, TowerLightService>();
             containerRegistry.RegisterSingleton<TowerLightManager>();

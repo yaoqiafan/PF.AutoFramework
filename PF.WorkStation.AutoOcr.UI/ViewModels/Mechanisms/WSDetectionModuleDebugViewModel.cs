@@ -1,6 +1,8 @@
 using PF.Core.Entities.Hardware;
 using PF.Core.Interfaces.Device.Mechanisms;
+using PF.Core.Interfaces.Routines;
 using PF.Core.Models;
+using PF.WorkStation.AutoOcr.Routines;
 using PF.UI.Infrastructure.PrismBase;
 using PF.Workstation.AutoOcr.CostParam;
 using PF.WorkStation.AutoOcr.Mechanisms;
@@ -180,7 +182,38 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels.Mechanisms
 
 
         public DelegateCommand CamTiggerCommand { get; }
+
+        /// <summary>运行示范例程「检测龙门待机位自检」（经例程执行器，期间独占主控）。</summary>
+        public DelegateCommand RunStandbyCheckRoutineCommand { get; }
+
+        /// <summary>中止正在运行的例程。</summary>
+        public DelegateCommand AbortRoutineCommand { get; }
         #endregion Commands 定义
+
+        private readonly IRoutineRunner? _routineRunner;
+
+        private string _routineStatus = "未运行";
+        /// <summary>例程进度提示。</summary>
+        public string RoutineStatus
+        {
+            get => _routineStatus;
+            set => SetProperty(ref _routineStatus, value);
+        }
+
+        private bool _isRoutineRunning;
+        /// <summary>本页发起的例程是否正在运行（控制按钮可用性）。</summary>
+        public bool IsRoutineRunning
+        {
+            get => _isRoutineRunning;
+            set
+            {
+                if (SetProperty(ref _isRoutineRunning, value))
+                {
+                    RunStandbyCheckRoutineCommand.RaiseCanExecuteChanged();
+                    AbortRoutineCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
         /// <summary>
         /// WSDetectionModuleDebugViewModel 构造函数
         /// </summary>
@@ -204,6 +237,12 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels.Mechanisms
             MoveStation1Command = new DelegateCommand(async () => await ExecuteMechResultAsync(() => _detectionModule?.MoveToStation1()));
             MoveStation2Command = new DelegateCommand(async () => await ExecuteMechResultAsync(() => _detectionModule?.MoveToStation2()));
             CamTiggerCommand = new DelegateCommand(async () => await CamTiggerAsync());
+
+            _routineRunner = containerProvider.IsRegistered<IRoutineRunner>() ? containerProvider.Resolve<IRoutineRunner>() : null;
+            RunStandbyCheckRoutineCommand = new DelegateCommand(async () => await RunStandbyCheckRoutineAsync(),
+                () => !IsRoutineRunning && _routineRunner != null && _detectionModule != null);
+            AbortRoutineCommand = new DelegateCommand(() => _routineRunner?.AbortCurrent("调试页点击「中止例程」"),
+                () => IsRoutineRunning);
             StartMonitor();
 
             LoadOriginalPoints();
@@ -285,6 +324,37 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels.Mechanisms
         }
 
 
+
+        /// <summary>
+        /// 例程示范：不自己检查整机状态 —— 执行器向主控申请占用时已在状态锁内判断（只允许待机 / 未初始化 / 初始化报警），
+        /// 运行期间主控拒绝初始化、启动、复位；停止、急停、开门会中止例程。
+        /// </summary>
+        private async Task RunStandbyCheckRoutineAsync()
+        {
+            if (_routineRunner == null || _detectionModule == null) return;
+            IsRoutineRunning = true;
+            try
+            {
+                // Progress 在界面线程创建，回调自动切回界面线程
+                var progress = new Progress<RoutineProgress>(p =>
+                    RoutineStatus = $"[{p.Current}/{p.Total}] {p.Status}");
+                var result = await _routineRunner.RunAsync(new DetectionStandbyCheckRoutine(_detectionModule), progress);
+                RoutineStatus = result.Outcome switch
+                {
+                    RoutineOutcome.Succeeded => $"完成（{result.Elapsed.TotalSeconds:0.0} s）",
+                    RoutineOutcome.Refused   => $"未启动：{result.Message}",
+                    RoutineOutcome.Aborted   => $"已中止：{result.Message}",
+                    RoutineOutcome.Canceled  => "已取消",
+                    _                        => $"失败：{result.Message}",
+                };
+                if (result.Outcome is RoutineOutcome.Refused or RoutineOutcome.Failed)
+                    MessageService.ShowMessage(RoutineStatus, "例程", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                IsRoutineRunning = false;
+            }
+        }
 
         private void StartMonitor()
         {
