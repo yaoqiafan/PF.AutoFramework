@@ -516,6 +516,22 @@ namespace PF.Core.Constants
     49101, "Resource health check error")]
             public const string HealthCheckError = "RES_001";
         }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // IO 输入屏蔽 (HW_IO_OVR_*) —— IIOSignalOverrideService 常驻提示
+        // 编号用 492xx（同上，不再往 500xx 追加）
+        // ─────────────────────────────────────────────────────────────────────
+        /// <summary>IO 输入屏蔽相关报警代码</summary>
+        public static class IoOverride
+        {
+            /// <summary>有感应器处于屏蔽状态（强制亮 / 强制灭 / 按输出推断）。全部恢复后自动消除；人工清除不取消屏蔽。</summary>
+            [AlarmInfo("硬件异常/IO", "感应器处于屏蔽状态", "Sensor input overridden", AlarmSeverity.Warning,
+    "1. 报警详情列出被屏蔽的感应器;\n" +
+                "2. 传感器修好后到【硬件调试 → IO 调试】恢复正常;\n" +
+                "3. 屏蔽期间该感应器的真实信号不起作用，注意人工确认;",
+    49201, "Sensor input overridden")]
+            public const string InputOverridden = "HW_IO_OVR_001";
+        }
     }
 
     

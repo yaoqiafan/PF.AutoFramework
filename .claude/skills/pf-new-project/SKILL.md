@@ -55,6 +55,7 @@ argument-hint: "[项目名或需求概述]"
 | 工站 | `CostParam\E_WorkStation.cs` | |
 | 面板监控点位 / 安全门屏蔽输入 | `CostParam\PanelIoConfig.cs` + `HardwareInputTypeExtension.cs` | 只有 `ScanGroup=Safety` 的行能配门锁 / 屏蔽输入 |
 | 三色灯 | `CostParam\TowerLightDoWriterConfig.cs` | |
+| IO点位 · 仿真默认 / 联动输出 / 联动延时(ms) | `CostParam\IoSignalConfig.cs` | 可选列，只填输入行：气缸到位填它跟随的阀（`!阀` 取反），物料到位类填仿真默认 亮。不填则仿真初始化会卡在读这些输入的地方。App 里 `RegisterSingleton<IIOSignalConfig, IoSignalConfig>()`（模板已带） |
 | 硬件设备 / 硬件连接参数 / 通讯实例 / 通讯连接参数 / 附加命名空间 | Shell 的 `DefaultParameters.cs` | 「实现类」= 工厂 key |
 
 - 生成文件头有"由 Config.xlsx 生成，请勿手改"。**要改这些内容就改表再生成**；助手不手改生成文件（下次生成整份覆盖，改动无声丢失）。确需临时手改时明确告诉用户并提醒回填表格。

@@ -459,6 +459,8 @@ namespace PF.Application.Shell
 
             containerRegistry.RegisterSingleton<IPanelIoConfig, PF.WorkStation.AutoOcr.CostParam.PanelIoConfig>();
             containerRegistry.RegisterSingleton<ITowerLightDoWriterConfig, TowerLightDoWriterConfig>();
+            // IO 联动规则与仿真默认值（仿真下气缸到位跟着阀走；真机上供"按输出推断"屏蔽使用）
+            containerRegistry.RegisterSingleton<PF.Core.Interfaces.Device.Hardware.IO.Basic.IIOSignalConfig, IoSignalConfig>();
 
             container.RegisterMany(
                 [typeof(WS1FeedingModel), typeof(IMechanism)],

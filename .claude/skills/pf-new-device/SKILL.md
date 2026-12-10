@@ -40,6 +40,7 @@ VS：右键工站业务项目「PF: 新建硬件设备(Device)…」出骨架（
 - 仿真由基类拦截：`IsSimulated` 时不进 `InternalConnectAsync`、断开时也不调 `InternalDisconnectAsync`（按连接时的模式判断）。
 - 需要虚拟状态时重写 `InternalConnectSimulatedAsync`；业务方法里 `if (IsSimulated)` 返回合理的假数据（不要返回会让流程卡死或报警的值）。
 - 进程级 SDK（一个进程只能 Init 一次的）要做引用计数，且仿真连接不计数——见基类注释里的"单边错账"。
+- 数字 IO（继承 `BaseIODevice`）不用自己做仿真：读写会经 `IIOSignalOverrideService`（联动规则、仿真默认值、输入屏蔽）。自己写的 IO 设备不继承 `BaseIODevice` 时，实现 `IIOSignalHost` 并在读输入时先调 `TryResolveInput`，否则屏蔽和仿真联动对它无效。
 
 **健康检查与报警**
 - 重写 `InternalCheckHealthAsync` 读设备状态（默认 1000ms，仿真 ×5，可重写 `HealthCheckIntervalMs`）；**这里不能阻塞太久**，带 token。

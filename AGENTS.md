@@ -50,7 +50,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerf
 
 ```
 /00. Global Config    — Directory.Build.props / Common.props / Directory.Packages.props
-/01. Foundation       — PF.Core（77 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
+/01. Foundation       — PF.Core（82 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
 /02. UI               — PF.UI.Controls / PF.UI.Infrastructure / PF.UI.Resources / PF.UI.Shared
 /03. Data             — PF.Data（EF Core + Repository）/ PF.SecsGem.DataBase
 /04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）/ PF.Vision.Halcon / PF.Vision.VisionMaster（+ net48 独立进程 PF.VisionMaster.Worker）
@@ -76,6 +76,8 @@ BaseAxisDevice    ← 代理到 ParentCard，子类只需提供 AxisIndex / Para
 BaseIODevice      ← 代理到 ParentCard，WaitInputAsync 以 20ms 轮询，泛型枚举重载；同时是 IAnalogCarrier（可做模拟量设备的父设备）
 CardAnalogIODevice← 模拟量（AI/AO），父设备类型 IAnalogCarrier（板卡或 IO 模块），经 AnalogCard 落到板卡的 IAnalogCard 原语
 ```
+
+- **IO 仿真镜像与输入屏蔽**（`IIOSignalOverrideService`，PF.Services `IOSignalOverrideService`，状态按 DeviceId + 端口存在服务里，硬件热重载不丢）：`BaseIODevice.ReadInput` 先问服务。读输入顺序：屏蔽（强制亮 / 强制灭 / 按输出推断，真机仿真都生效）→ 仿真时：IO 调试页手动值 → 联动规则（输出变化后延时跟随，`!` 取反）→ 仿真默认值 → `false`。仿真下 `ReadOutput` 读回写入值；`WaitInputAsync` 对配了规则 / 默认值的端口真实轮询，其余仍立即满足。规则与默认值来自 `IIOSignalConfig`（Config.xlsx「IO点位」表 仿真默认 / 联动输出 / 联动延时(ms) 三列由 ConfigGen 生成 `CostParam\IoSignalConfig.cs`，App 里 `RegisterSingleton<IIOSignalConfig, IoSignalConfig>()`），`PFApplicationBase` 在加载硬件前应用。屏蔽在 IO 调试页右键设置（硬件调试页权限 + 调试操作守卫），存 `{ConfigPath}\IO\InputOverrides.json`、**重启后保留**，有屏蔽时常驻 Warning 报警 `HW_IO_OVR_001`（49201）；安全门监控输入与安全钥匙拒绝屏蔽。设计稿 `DOC/IO仿真与输入屏蔽设计稿.md`
 
 - **模拟量**：业务只依赖 `IAnalogIOController`（读写**工程值**）。传感器型号差异全部放在通道表 `AnalogChannelConfig`（`ConnectionParameters["Channels"]` JSON），**不按型号建类**。换算/限幅/仿真集中在 `AnalogChannelEngine`（普通类，卡类设备与将来的扫描型通讯设备共用）。同步读契约上**不得阻塞**（卡类直调 SDK、通讯类读扫描缓存），写有同步+异步两版，AO 越限**拒绝写出返回 false**。通讯类数据源接口 `IAnalogScanSource` 已预留，尚无实现
 
@@ -116,9 +118,11 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 ---
 
-## PF.Core 主要接口（共 77 个公开接口，下列为常用部分；零外部依赖）
+## PF.Core 主要接口（共 82 个公开接口，下列为常用部分；零外部依赖）
 
 **硬件设备**：`IHardwareDevice` / `IMotionCard` / `IAttachedDevice` / `IAxis` / `IIOController` / `ILightController` / `IBarcodeScan` / `IIntelligentCamera` / `IHardwareManagerService`
+
+**IO 仿真与屏蔽**：`IIOSignalOverrideService` / `IIOSignalHost`（设备侧挂接点）/ `IIOSignalConfig` / `IIOSignalBuilder` / `IIODeviceSignalBuilder`（`PF.Core.Interfaces.Device.Hardware.IO.Basic`）
 
 **模拟量**：`IAnalogIOController`（业务接口）/ `IAnalogCard`（板卡通道原语）/ `IAnalogCarrier`（宿主：板卡或 IO 模块）/ `IAnalogScanSource`（通讯类数据源，预留）
 
@@ -165,7 +169,7 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
    **工站**（5 个）：`WS1FeedingStation` / `WS2FeedingStation` / `WSDetectionStation` / `WS1MaterialPullingStation` / `WS2MaterialPullingStation`
 
-   **单例服务**：`ILogService` / `IParamService` / `IHardwareManagerService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IProductionDataService` / `IUserService` / `IAppTimerService` / `IStationSyncService` / `IHardwareInputMonitor` / `ITowerLightService` / `ISpeechService`（`SpeechService`，PF.CommonTools）/ `IRoutineRunner`（`RoutineRunner`，PF.Application.Base 注册）/ `IMasterController`（`AutoOCRMachineController`）/ `IRecipeService<OCRRecipeParam>`
+   **单例服务**：`ILogService` / `IParamService` / `IHardwareManagerService` / `IAlarmService` / `IAlarmDictionaryService` / `IAlarmEventPublisher` / `IProductionDataService` / `IUserService` / `IAppTimerService` / `IStationSyncService` / `IHardwareInputMonitor` / `ITowerLightService` / `ISpeechService`（`SpeechService`，PF.CommonTools）/ `IRoutineRunner`（`RoutineRunner`，PF.Application.Base 注册）/ `IIOSignalOverrideService`（`IOSignalOverrideService`，PF.Application.Base 注册；Demo 的规则在 `PF.WorkStation.AutoOcr\CostParam\IoSignalConfig.cs`）/ `IMasterController`（`AutoOCRMachineController`）/ `IRecipeService<OCRRecipeParam>`
 
 4. `ConfigureModuleCatalog()` — 8 个 Prism 模块：`AlarmModule` / `LoggingModule` / `ParameterModule` / `IdentityModule` / `DebugModule` / `AutoOcrUIModule` / `SecsGemModule` / `ProductionRecordModule`
 
@@ -353,7 +357,10 @@ D:\PFConfig\PFAutoFrameWork\
 | 锁定监控型门永远拒绝启动 | 没配门锁输出，信号永远不可信 | `SignalValidOnlyWhenLocked` 必须配 `LockOutputPorts`（ConfigGen 校验会拦） |
 | 屏蔽输入线一断，绑定的安全门全部不检测 | 屏蔽输入配成常闭生效（`activeWhenOn: false`，信号 OFF 即屏蔽） | 改常开生效；确需常闭的现场知悉风险（启动日志有 Warn，ConfigGen 生成代码带警告注释） |
 | 配了安全钥匙但拧了不屏蔽 | 名称对不上 / 端口与安全门信号点重复 / 绑在非 Safety 组，监控按"不绑定"处理 | 看启动日志的 Error；ConfigGen 会在生成前拦下这几类错误 |
-| 仿真模式下门禁检查/门锁不生效 | 仿真 IO `ReadInput` 恒为 false，Monitor 在仿真下跳过 Safety 扫描与门禁检查 | 属预期，门锁行为需在真机验证 |
+| 仿真模式下门禁检查/门锁不生效 | Monitor 在仿真下跳过 Safety 扫描与门禁检查 | 属预期，门锁行为需在真机验证 |
+| 仿真下初始化总在"气缸到位 / 料盒到位"这类读输入的地方超时 | 仿真 IO 没配联动规则 / 仿真默认值的输入恒为 false | 在 Config.xlsx「IO点位」填 联动输出 / 仿真默认 后重新生成 `IoSignalConfig.cs`，并确认 App 里注册了 `IIOSignalConfig`；临时可在 IO 调试页点输入手动切换 |
+| 真机某个感应器读数不对 / 一直亮，但线路正常 | 该输入被屏蔽了（重启后保留），报警列表有 `HW_IO_OVR_001`，启动日志逐条列出 | IO 调试页红框端口右键「恢复正常」，或点「全部恢复」 |
+| IO 调试页右键安全门 / 急停输入提示不能屏蔽 | 安全门监控输入和安全钥匙一律拒绝，否则监控会被覆盖值骗过 | 用安全门屏蔽参数或安全钥匙 |
 | IO 调试页手动改门锁输出被写回（日志"门锁输出与期望不一致，重新写出"） | 锁输出由 Monitor 每 500ms 对账 | 调试页点「门锁手动接管」（`TrySetLockManualOverride`，仅无上锁许可时允许；离开页面、预上锁、取得许可时自动收回）。页面按 `GetDoorLockOutputs()` 自动识别，无门锁的项目/板卡不显示 |
 | 模拟量挂到 IO 模块下后读数全是通讯失败 | 挂 IO 模块**不继承节点号**，`NodeId` 仍按模拟量设备自己的配置 | 在模拟量设备参数里单独填 `NodeId`（留空 = 板卡本体 AD/DA） |
 | 模拟量设备报"所在板卡不支持模拟量" | 父设备（或 IO 模块所在的板卡）没实现 `IAnalogCard` | 检查 `ParentDeviceId`；自定义板卡需实现 `IAnalogCard` + `IAnalogCarrier`（`AnalogCard => this`） |

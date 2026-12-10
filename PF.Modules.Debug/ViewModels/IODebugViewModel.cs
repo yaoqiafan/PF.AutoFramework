@@ -2,6 +2,7 @@ using PF.Core.Constants;
 using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Device.Hardware.IO;
 using PF.Core.Interfaces.Device.Hardware.IO.Basic;
+using PF.Core.Interfaces.Identity;
 using PF.Core.Models.Device.Hardware.IO;
 using PF.Infrastructure.Hardware;
 using PF.UI.Infrastructure.PrismBase;
@@ -48,6 +49,13 @@ namespace PF.Modules.Debug.ViewModels
             var container = ContainerLocator.Container;
             if (container.IsRegistered<IHardwareInputMonitor>())
                 _inputMonitor = container.Resolve<IHardwareInputMonitor>();
+            if (container.IsRegistered<IIOSignalOverrideService>())
+                _signals = container.Resolve<IIOSignalOverrideService>();
+            if (container.IsRegistered<IUserService>())
+                _userService = container.Resolve<IUserService>();
+
+            ClearAllOverridesCommand = new DelegateCommand(ClearAllOverrides, () => HasOverrides)
+                .ObservesProperty(() => HasOverrides);
 
             ToggleLockOverrideCommand = new DelegateCommand(ToggleLockOverride,
                 () => IsLockManualOverride || CanLockManualOverride)
@@ -101,6 +109,12 @@ namespace PF.Modules.Debug.ViewModels
                     _pollingTimer.Start();
                 }
             }
+
+            if (_signals != null)
+            {
+                _signals.OverridesChanged -= OnOverridesChanged;
+                _signals.OverridesChanged += OnOverridesChanged;
+            }
         }
 
         /// <summary>导航离开时停止轮询</summary>
@@ -108,6 +122,7 @@ namespace PF.Modules.Debug.ViewModels
         {
             base.OnNavigatedFrom(navigationContext);
             _pollingTimer.Stop(); // 离开页面务必停止轮询，防止内存泄漏
+            if (_signals != null) _signals.OverridesChanged -= OnOverridesChanged;
 
             // 手动接管只在本页有效：离开即交还安全门监控，锁输出按期望写回
             if (_inputMonitor?.IsLockManualOverride == true)
@@ -223,6 +238,120 @@ namespace PF.Modules.Debug.ViewModels
 
         #endregion
 
+        #region 【输入屏蔽与仿真】
+
+        // 未注册（工具宿主等）时本页不显示屏蔽 / 仿真操作，行为与原来一致
+        private readonly IIOSignalOverrideService? _signals;
+        private readonly IUserService? _userService;
+        private readonly List<IOPortModel> _inputPortModels = new();
+
+        /// <summary>本页是否提供输入屏蔽（信号服务已注册）</summary>
+        public bool SupportsOverride => _signals != null;
+
+        /// <summary>当前设备是否处于仿真（仿真下点击输入可手动切换）</summary>
+        public bool IsSimulatedDevice => _baseDevice?.IsSimulated == true;
+
+        private bool _hasOverrides;
+        /// <summary>本卡是否有输入处于屏蔽状态</summary>
+        public bool HasOverrides { get => _hasOverrides; private set => SetProperty(ref _hasOverrides, value); }
+
+        private string _overrideSummary = string.Empty;
+        /// <summary>屏蔽汇总，如"当前 2 个输入处于屏蔽状态（全机 3 个）"</summary>
+        public string OverrideSummary { get => _overrideSummary; private set => SetProperty(ref _overrideSummary, value); }
+
+        /// <summary>恢复本卡全部输入屏蔽</summary>
+        public DelegateCommand ClearAllOverridesCommand { get; }
+
+        private string CurrentUserName => _userService?.CurrentUser?.UserName ?? "未知用户";
+
+        private void OnOverridesChanged(object? sender, EventArgs e)
+            => System.Windows.Application.Current?.Dispatcher.BeginInvoke(RefreshOverrideStates);
+
+        private void RefreshOverrideStates()
+        {
+            if (_signals == null) return;
+            string deviceId = _baseDevice?.DeviceId ?? "Default";
+            var all = _signals.GetActiveOverrides();
+            var mine = all.Where(o => o.DeviceId == deviceId).ToDictionary(o => o.Port);
+
+            foreach (var port in _inputPortModels)
+            {
+                port.OverrideMode = mine.TryGetValue(port.Index, out var e) ? e.Mode : InputOverrideMode.None;
+                port.OverrideToolTip = e == null ? string.Empty
+                    : $"{ModeText(e.Mode)}：真实信号不起作用\n设置人：{e.SetBy ?? "未知"}  {e.SetAt:yyyy-MM-dd HH:mm}" +
+                      (string.IsNullOrWhiteSpace(e.Reason) ? string.Empty : $"\n原因：{e.Reason}");
+            }
+
+            HasOverrides = mine.Count > 0;
+            OverrideSummary = all.Count == 0 ? string.Empty
+                : mine.Count == all.Count ? $"当前 {mine.Count} 个输入处于屏蔽状态"
+                : $"本卡 {mine.Count} 个输入处于屏蔽状态（全机 {all.Count} 个）";
+        }
+
+        private async void SetOverride(IOPortModel port, InputOverrideMode mode)
+        {
+            if (_signals == null || port == null || _baseDevice == null) return;
+
+            if (!_signals.CanOverride(_baseDevice.DeviceId, port.Index, mode, out var reason))
+            {
+                MessageService.ShowMessage($"[{port.PortName}] 不能设为「{ModeText(mode)}」：\n{reason}",
+                    "输入屏蔽", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            // 与切换输出同一道关：运行 / 初始化 / 复位中不允许（超级用户可越过）
+            if (!Allowed(mode == InputOverrideMode.None ? $"恢复输入 [{port.PortName}]" : $"屏蔽输入 [{port.PortName}]")) return;
+
+            if (mode != InputOverrideMode.None)
+            {
+                var confirm = await MessageService.ShowMessageAsync(
+                    $"把 [{port.PortName}] 设为「{ModeText(mode)}」？\n\n" +
+                    "屏蔽期间该感应器的真实信号不起作用，重启后仍然保留，修好后请回到本页恢复。",
+                    "输入屏蔽", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                if (confirm != ButtonResult.OK) return;
+            }
+
+            var result = _signals.SetOverride(_baseDevice.DeviceId, port.Index, mode, CurrentUserName);
+            if (!result.IsSuccess)
+                MessageService.ShowMessage(result.ErrorMessage, "输入屏蔽", MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshOverrideStates();
+        }
+
+        private void ClearAllOverrides()
+        {
+            if (_signals == null || _baseDevice == null) return;
+            if (!Allowed("恢复全部输入屏蔽")) return;
+
+            var mine = _signals.GetActiveOverrides().Where(o => o.DeviceId == _baseDevice.DeviceId).ToList();
+            foreach (var e in mine)
+                _signals.SetOverride(e.DeviceId, e.Port, InputOverrideMode.None, CurrentUserName);
+            RefreshOverrideStates();
+        }
+
+        // 仿真下点击输入：在当前值基础上翻转为手动值；手动值只在本次运行有效
+        private void ToggleSimInput(IOPortModel port)
+        {
+            if (_signals == null || port == null || _baseDevice == null || !_baseDevice.IsSimulated) return;
+            _signals.SetSimulatedInput(_baseDevice.DeviceId, port.Index, !port.State);
+            port.IsSimManual = true;
+        }
+
+        private void ClearSimInput(IOPortModel port)
+        {
+            if (_signals == null || port == null || _baseDevice == null) return;
+            _signals.SetSimulatedInput(_baseDevice.DeviceId, port.Index, null);
+            port.IsSimManual = false;
+        }
+
+        private static string ModeText(InputOverrideMode mode) => mode switch
+        {
+            InputOverrideMode.ForceOn => "强制亮",
+            InputOverrideMode.ForceOff => "强制灭",
+            InputOverrideMode.FollowOutput => "按输出推断",
+            _ => "正常"
+        };
+
+        #endregion
+
         #region 【IO 端口分组与初始化】
 
         private List<IOPortGroup> _inputGroups = new();
@@ -287,6 +416,9 @@ namespace PF.Modules.Debug.ViewModels
                 .GroupBy(b => b.Port)
                 .ToDictionary(g => g.Key, g => g.First().Name);
             _bypassPortModels.Clear();
+            _inputPortModels.Clear();
+            RaisePropertyChanged(nameof(IsSimulatedDevice));
+            RaisePropertyChanged(nameof(SupportsOverride));
             HasBypassInputs = _bypassPorts.Count > 0;
 
             InputGroups = BuildGroups(_ioController.InputCount,
@@ -296,6 +428,7 @@ namespace PF.Modules.Debug.ViewModels
 
             _bypassRefreshTick = 0;
             RefreshBypassStates();
+            RefreshOverrideStates();
         }
 
         // 过滤 [Browsable(false)] 引脚 → 按 [Display(Order=)] 排序 → 按 [Display(GroupName=)] 分组
@@ -326,10 +459,24 @@ namespace PF.Modules.Debug.ViewModels
                         port.ToggleCommand = new DelegateCommand<IOPortModel>(ToggleOutputPort);
                         if (_doorLockPorts.TryGetValue(c.Index, out var doorName)) port.DoorLockName = doorName;
                     }
-                    else if (_bypassPorts.TryGetValue(c.Index, out var bypassName))
+                    else
                     {
-                        port.BypassName = bypassName;
-                        _bypassPortModels.Add(port);
+                        if (_bypassPorts.TryGetValue(c.Index, out var bypassName))
+                        {
+                            port.BypassName = bypassName;
+                            _bypassPortModels.Add(port);
+                        }
+                        if (_signals != null)
+                        {
+                            port.SupportsOverride = true;
+                            port.IsSimulated = IsSimulatedDevice;
+                            port.IsSimManual = _baseDevice != null && _signals.GetSimulatedInputManual(_baseDevice.DeviceId, c.Index).HasValue;
+                            port.SetOverrideCommand = new DelegateCommand<string>(m =>
+                                SetOverride(port, Enum.TryParse<InputOverrideMode>(m, out var mode) ? mode : InputOverrideMode.None));
+                            port.ToggleSimInputCommand = new DelegateCommand(() => ToggleSimInput(port));
+                            port.ClearSimInputCommand = new DelegateCommand(() => ClearSimInput(port));
+                            _inputPortModels.Add(port);
+                        }
                     }
                     group.Items.Add(port);
                 }
@@ -489,5 +636,57 @@ namespace PF.Modules.Debug.ViewModels
 
         /// <summary>切换端口状态命令</summary>
         public DelegateCommand<IOPortModel> ToggleCommand { get; set; }
+
+        // ── 输入屏蔽 / 仿真（仅输入口，信号服务已注册时）──
+
+        /// <summary>是否提供屏蔽菜单</summary>
+        public bool SupportsOverride { get; set; }
+
+        /// <summary>所在设备是否仿真（仿真下可手动切换输入）</summary>
+        public bool IsSimulated { get; set; }
+
+        private InputOverrideMode _overrideMode;
+        /// <summary>当前屏蔽方式</summary>
+        public InputOverrideMode OverrideMode
+        {
+            get => _overrideMode;
+            set
+            {
+                if (SetProperty(ref _overrideMode, value))
+                {
+                    RaisePropertyChanged(nameof(IsOverridden));
+                    RaisePropertyChanged(nameof(OverrideTagText));
+                }
+            }
+        }
+
+        /// <summary>是否处于屏蔽</summary>
+        public bool IsOverridden => OverrideMode != InputOverrideMode.None;
+
+        /// <summary>屏蔽角标文字</summary>
+        public string OverrideTagText => OverrideMode switch
+        {
+            InputOverrideMode.ForceOn => "强制亮",
+            InputOverrideMode.ForceOff => "强制灭",
+            InputOverrideMode.FollowOutput => "推断",
+            _ => string.Empty
+        };
+
+        private string _overrideToolTip = string.Empty;
+        /// <summary>屏蔽说明（设置人、时间、原因）</summary>
+        public string OverrideToolTip { get => _overrideToolTip; set => SetProperty(ref _overrideToolTip, value); }
+
+        private bool _isSimManual;
+        /// <summary>仿真下该输入是否被手动设置过</summary>
+        public bool IsSimManual { get => _isSimManual; set => SetProperty(ref _isSimManual, value); }
+
+        /// <summary>设置屏蔽方式（参数为 <see cref="InputOverrideMode"/> 名称）</summary>
+        public DelegateCommand<string>? SetOverrideCommand { get; set; }
+
+        /// <summary>仿真下翻转输入</summary>
+        public DelegateCommand? ToggleSimInputCommand { get; set; }
+
+        /// <summary>仿真下撤销手动值</summary>
+        public DelegateCommand? ClearSimInputCommand { get; set; }
     }
 }

@@ -22,6 +22,7 @@ PF.AutoFramework 核心业务服务实现层，当前版本 1.0.5。目录下共
 | `IOMappingService` | — | 枚举 ↔ IO 端口名映射，供调试面板显示中文释义 |
 | `MonitoredResourceRegistry` | `IMonitoredResourceRegistry` | 受监控资源全局登记（只报警不停线，人工清除后复位资源） |
 | `RoutineRunner` | `IRoutineRunner` | 例程执行器：同一时刻一个例程，执行前申请主控占用（`PFApplicationBase` 注册） |
+| `IOSignalOverrideService` | `IIOSignalOverrideService` | IO 仿真镜像（联动规则 / 仿真默认值 / 手动值）+ 输入屏蔽（强制亮 / 灭 / 按输出推断，存 `{ConfigPath}\IO\InputOverrides.json`，重启后保留，有屏蔽时挂 `HW_IO_OVR_001`）；规则来自 `IIOSignalConfig`（`PFApplicationBase` 注册并在加载硬件前应用） |
 
 ## DI 注册（App.xaml.cs）
 

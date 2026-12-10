@@ -1,0 +1,371 @@
+# IO 仿真与输入屏蔽设计稿
+
+> 状态：设计稿第二稿（2026-12-09，联动规则改为 Config.xlsx「IO点位」表配置、ConfigGen 生成代码）；2026-12-09 已实现，未提交，差异见 §12。
+> 涉及包：PF.Core（次版本）、PF.Infrastructure（次版本）、PF.Services（次版本）、PF.Application.Base（次版本）、PF.Modules.Debug（次版本）。
+> 跨仓库：PF.AutoFramework.VsExtension（ConfigGen + 项目模板，VSIX 升次版本）。
+
+## 1. 背景与目标
+
+### 1.1 现状问题
+
+`BaseIODevice`（`PF.Infrastructure\Hardware\IO\Basic\BaseIODevice.cs`）在仿真模式下的行为互相矛盾：
+
+| 接口 | 仿真下 |
+|---|---|
+| `ReadInput(int)` / `ReadInput<T>` | 恒返回 `false` |
+| `ReadOutput(int)` / `ReadOutput<T>` | 恒返回 `false`，写入的值读不回 |
+| `WriteOutput` | 恒返回 `true`，不记录 |
+| `WaitInputAsync` | 恒返回 `true`（立即满足） |
+
+业务模组几乎都用"写输出 → 循环 `ReadInput` 等到位"的写法：Demo 四个模组共 62 处 `ReadInput`，`WaitInputAsync` 0 处。仿真下到位信号永远读不到，只能等到超时，所以 Demo 仿真每次初始化都报 `PROC_WS1P_ACT_006`（工位1拉料-打开夹爪失败）。MappingShift 等项目同样写法，问题在框架。
+
+另外，框架里只有安全门能屏蔽（屏蔽参数 + 安全钥匙），普通感应器坏了没有办法临时屏蔽，现场只能改代码或短接线。
+
+### 1.2 目标
+
+1. **仿真可跑通**：仿真模式下，气缸到位信号跟着输出走，物料传感器有可配置的默认值，IO 调试页能手动拨输入；项目里 62 处 `ReadInput` 一行都不用改。
+2. **单个感应器可屏蔽**（真机、仿真都可用）：强制亮、强制灭、按输出推断三种方式；重启后保留；安全类输入不允许屏蔽；现场看得见。
+3. **默认行为不变**：真机不配置屏蔽时行为与现在完全一致；仿真下没配置的端口读出来仍是 `false`。
+
+### 1.3 不做
+
+- 输出强制：手动操作输出已经有 IO 调试页。
+- 安全类输入（安全门、急停、光栅、安全钥匙、面板按钮）的屏蔽：继续走现有门屏蔽机制。
+- 模拟量（`IAnalogIOController`）：有自己的仿真（`AnalogChannelEngine`），不在本稿范围。
+- 仿真下的安全门扫描：`HardwareInputMonitor` 对仿真 IO 跳过扫描与门禁检查（`HardwareInputMonitor.cs:425/734/887`），保持不变。
+
+## 2. 已确定的决定
+
+| 问题 | 结论 |
+|---|---|
+| 仿真怎么做 | 框架维护一份 IO 镜像（输出记下来、输入按规则 / 默认值 / 手动拨算出） |
+| 屏蔽怎么做 | 每个输入端口一个"覆盖方式"：正常 / 强制亮 / 强制灭 / 按输出推断 |
+| 屏蔽重启后 | **保留**（用户 2026-12-09 确认），靠常驻提示防止忘了恢复 |
+| 权限 | **沿用现有权限**：IO 调试页所在的「硬件调试」页（工程师及以上，`DefaultPermissions.cs:92-99`；运行 / 初始化 / 复位期间对非超级用户锁定，`DefaultPermissions.cs:27`），操作前再过 `DebugOperationGuard.EnsureHardwareOperationAllowed`（运行 / 初始化 / 复位中拒绝，超级用户可越过）。不新增权限等级 |
+| 安全类输入 | 拒绝屏蔽 |
+| 联动规则与仿真默认值在哪配 | **Config.xlsx「IO点位」表加 3 个可选列，由扩展 ConfigGen 生成 `CostParam\IoSignalConfig.cs`**（用户 2026-12-09 确认）。与 `PanelIoConfig` / `TowerLightDoWriterConfig` 同一套路：生成类实现 PF.Core 接口，App 里 `RegisterSingleton` 注册。不新开表 |
+
+## 3. 总体结构
+
+```
+业务模组 ──ReadInput / WaitInputAsync / WriteOutput──► BaseIODevice
+                                                        │
+                                   ┌────────────────────┤ 每次读写都先问
+                                   ▼                    │
+                    IIOSignalOverrideService（单例，PF.Services）
+                    ├─ 覆盖表（持久化 {ConfigPath}\IO\InputOverrides.json）
+                    ├─ 联动规则（Config.xlsx 生成的 IoSignalConfig 注册，仿真与"按输出推断"共用）
+                    ├─ 仿真镜像（输出镜像 / 默认值 / 手动拨，不持久化）
+                    └─ 输出写入记录（时间戳，用于联动延时）
+```
+
+**为什么状态放在服务里而不是设备对象上**：硬件热重载（`ReloadAllAsync`，保存通讯配置、切换全局仿真都会触发）会释放并重建所有设备对象，状态放在设备上会丢。服务按 `DeviceId + 端口号` 保存，设备重建后接着用。
+
+**设备怎么拿到服务**：`PF.Infrastructure` 不用 DI，设备由工厂按 `(deviceId, name, isSimulated, logger)` 构造。由 `HardwareManagerService` 在创建设备后、连接前给 `BaseIODevice` 挂上服务（新增 `internal`/受保护的挂载方法，或一个只在 Infrastructure 可见的属性）。没挂服务时（工具宿主、旧代码自己 new 的设备）行为与现在完全一样。
+
+## 4. 读写规则
+
+### 4.1 `ReadInput(port)`（int 与枚举重载走同一条路）
+
+按顺序判定，命中即返回：
+
+1. **覆盖**（真机、仿真都生效）
+   - 强制亮 → `true`
+   - 强制灭 → `false`
+   - 按输出推断 → 按联动规则算出的值（§5.4）
+2. **仿真**（`IsSimulated`）
+   - 手动拨过 → 手动值
+   - 有联动规则且已触发、延时已到 → 规则值
+   - 有默认值 → 默认值
+   - 否则 `false`（与现在一致）
+3. **真机** → `ParentCard.ReadInputPort(port)`（与现在一致）
+
+> 现有枚举重载 `ReadInput<T>` / `ReadOutput<T>` / `WriteOutput<T>` 在仿真时直接短路返回常量，**不经过 int 版**。改为一律转调 int 版，这是让规则生效的前提。
+
+### 4.2 `WriteOutput(port, value)`
+
+- 真机：写板卡；写成功后把 `(port, value, 时间)` 记进服务（供联动延时和"按输出推断"使用）。
+- 仿真：记进输出镜像，返回 `true`；同时触发匹配的联动规则。
+
+### 4.3 `ReadOutput(port)`
+
+- 仿真：返回输出镜像里的值，从没写过返回 `false`。**[行为变更]** 原来恒为 `false`。
+- 真机：不变。
+
+### 4.4 `WaitInputAsync(port, target, timeout)`
+
+- 端口有覆盖，或（仿真下）端口有规则 / 默认值 / 手动值：按 `ReadInput` 轮询（20 ms），与真机同一套逻辑，读和等结果一致。
+- 仿真下端口什么都没配置：保持现在的"立即满足"，避免老项目仿真时卡住。
+- 真机无覆盖：不变。
+
+## 5. 联动规则与默认值
+
+### 5.1 在哪配：Config.xlsx「IO点位」表
+
+在现有「IO点位」表加 3 个**可选**列，规则写在它影响的那个**输入行**上：
+
+| 列名 | 只能填在 | 含义 | 留空 | 例子 |
+|---|---|---|---|---|
+| 仿真默认 | 输入行 | 仿真下的初始值：`亮` / `灭`（也认 `1`/`0`、`true`/`false`） | 灭 | 料盒公用到位检测：`亮` |
+| 联动输出 | 输入行 | 这个输入跟着哪个输出走，填同表里输出行的「名称」；前面加 `!` 表示取反 | 无联动 | 晶圆夹爪左气缸张开：`夹爪气缸左张开` |
+| 联动延时(ms) | 输入行，且填了联动输出 | 输出变化后多久输入跟着变 | 200 | `300` |
+
+语义：输入 = （联动输出的当前值，取反则取反），在输出最近一次变化后经过延时才生效；延时内保持变化前的值。
+
+- **双电控气缸**：两个到位信号各跟各的阀。例：「张开到位」跟 `夹爪气缸左张开`，「闭合到位」跟 `夹爪气缸左闭合`。前提是程序切换时先关一侧再开另一侧（Demo 是这么写的）；若项目只开不关，两个到位会同时亮，在「说明」页写明。
+- **单电控气缸**：伸出到位填 `阀`，缩回到位填 `!阀`。
+- 一个输入只跟一个输出。更复杂的规则（多个输出共同决定一个输入）写在生成类的 `partial` 扩展里（§5.2）。
+- 规则只描述"什么输出导致什么输入"，**真机上平时不生效**，只在某个输入被设成"按输出推断"时才用（§5.4）。
+- **老表格不受影响**：3 列都没有或都没填时，`E_IOName.cs` 生成结果逐字节不变，也不生成 `IoSignalConfig.cs`（保留模板桩）。
+
+**ConfigGen 校验**（`ConfigValidator`，不通过则不生成）：
+- 3 列只能填在输入行；填在输出行报错并指出行号。
+- 联动输出（去掉 `!`）必须是同表里存在的输出行名称。
+- 联动延时必须是 0~60000 的整数；填了延时没填联动输出报错。
+- 仿真默认只能是上面几种写法。
+- 联动或默认值指向「面板监控点位」表里的输入（安全门、急停、按钮等）时**只给警告**：仿真下安全门监控本来就跳过，规则无害；真机上"按输出推断"会被运行时拒绝（§6.2）。
+
+### 5.2 生成什么代码
+
+新增可选产物「IO 仿真联动」：源表「IO点位」，文件 `CostParam\IoSignalConfig.cs`，弹窗里单独一个「生成」按钮（`ConfigCodeGenerator.Definitions` 加一项，Id = `IoSignalConfig`）。只要有任一输入行填了这 3 列之一就生成。
+
+```csharp
+// <auto-generated> 由 Config.xlsx「IO点位」表生成，请勿手改；手写规则放 IoSignalConfig.Extra.cs
+namespace PF.WorkStation.XXX.CostParam;
+
+public partial class IoSignalConfig : IIOSignalConfig
+{
+    public void Configure(IIOSignalBuilder io)
+    {
+        var dev = io.Device("IO_Collectorll");   // 取自「硬件设备」表类别为 IOController 的设备，与 PanelIoConfig 同一处判定（IoDeviceIdResolver）
+
+        // ── 夹爪 ──（按「UI分组」列输出分节注释，与 E_IOName.cs 一致）
+        dev.Follow(E_InPutName.晶圆夹爪左气缸张开, E_OutPutName.夹爪气缸左张开, invert: false, delayMs: 200);
+        dev.Follow(E_InPutName.晶圆夹爪左气缸闭合, E_OutPutName.夹爪气缸左闭合, invert: false, delayMs: 200);
+
+        // ── 仿真默认值 ──
+        dev.SimDefault(E_InPutName.上晶圆左料盒公用到位检测, true);
+
+        ConfigureExtra(io);
+    }
+
+    /// <summary>表格表达不了的规则写在另一个文件（如 IoSignalConfig.Extra.cs）里实现，重新生成不会被覆盖。</summary>
+    partial void ConfigureExtra(IIOSignalBuilder io);
+}
+```
+
+- App 里注册：`containerRegistry.RegisterSingleton<IIOSignalConfig, IoSignalConfig>();`（模板 `App.xaml.cs` 与 `PanelIoConfig` 注册放在一起）。
+- `PFApplicationBase` 在硬件加载**之前**，若容器里注册了 `IIOSignalConfig`，就取出来对 `IIOSignalOverrideService` 执行 `Configure`；没注册就没有规则，行为与现在一致。热重载不重新执行（规则在服务里，设备重建后照用）。
+- 规则重复注册以最后一次为准（按 `设备 + 输入` 去重），所以 `ConfigureExtra` 里可以覆盖表格生成的同一个输入。
+- 不用 Config.xlsx 的项目（如框架 Demo，IO 枚举是手写的）照这个结构手写一份即可。
+
+### 5.3 规则怎么计算（不起定时器）
+
+输出写入时记下"值 + 时间"。读输入时取它所跟输出的当前值（取反则取反）；若 `当前时间 < 该输出最近变化时间 + 延时`，返回变化前的值，否则返回新值。整个计算在读的时候做，不需要后台定时器。
+
+### 5.4 "按输出推断"在真机上怎么算
+
+- 只有该输入配了联动输出时才允许设置，否则拒绝并提示"该输入没有联动规则，不能按输出推断（在 Config.xlsx「IO点位」表填联动输出）"。
+- 启动后还没写过对应输出时，读一次板卡的输出锁存状态（`ReadOutputPort`）作为当前值，再按规则推断。延时从该时刻起算视为已满足。
+
+## 6. 输入屏蔽（覆盖）
+
+### 6.1 覆盖方式
+
+| 方式 | 效果 | 用途 |
+|---|---|---|
+| 正常 | 读硬件；仿真读镜像 | 默认 |
+| 强制亮 | 恒 `true` | 料盒到位传感器坏了，确认料盒已放好 |
+| 强制灭 | 恒 `false` | 叠料、卡料检测误报，临时关掉 |
+| 按输出推断 | 用联动规则推断 | 某个气缸到位传感器坏了，生产先不停 |
+
+覆盖对 `ReadInput`（两个重载）和 `WaitInputAsync` 都生效，不需要改业务代码。仿真下覆盖也生效，优先级高于镜像，所以屏蔽可以先在仿真里试。
+
+### 6.2 不允许屏蔽的输入
+
+服务从 `IPanelIoConfig` 读出下列端口，设置覆盖时直接拒绝，提示"安全相关输入，请用安全门屏蔽 / 安全钥匙"：
+
+- `MonitoredInputs` 里的全部输入（安全门、门锁信号、急停、光栅、启动 / 暂停 / 复位按钮等；`HardwareInputMonitor` 也是经 `ReadInput` 读它们的，`HardwareInputMonitor.cs:546/677/753/895/1107`，不拦会被覆盖值骗过）
+- `SafetyBypassInputs` 里的全部屏蔽输入源（安全钥匙）
+
+没注册 `IPanelIoConfig` 的项目没有这一层保护，启动时写一条 Info 日志说明。持久化文件里若有已变成安全输入的端口（配置改过），加载时丢弃该条并写 Warn。
+
+### 6.3 持久化
+
+- 文件：`{ConstGlobalParam.ConfigPath}\IO\InputOverrides.json`，用 `AtomicFile.WriteAllText` 写；读失败先 `AtomicFile.BackupCorrupt`，再按"无覆盖"继续，写 Error 日志。路径用 `=>` 表达式属性。
+- 每条记录：`DeviceId`、`Port`、端口名（取自 `IIOMappingService`，只用于显示和日志）、方式、设置人、设置时间、原因（可空）。
+- 加载时按 `DeviceId + Port` 匹配；设备不存在或端口超出 `InputCount` 的条目保留在文件里但不生效，写 Warn（设备可能只是暂时禁用）。
+- 只持久化覆盖；仿真镜像（手动拨、输出镜像）不持久化，重启后回到默认值。
+
+### 6.4 现场看得见
+
+- **常驻报警**：只要还有生效的覆盖，就挂一条 `Warning` 级报警「N 个感应器处于屏蔽状态：…」（列出端口名，过长截断）。覆盖数量变化时更新文案；全部恢复后用 `ClearAlarmAutomatically` 消除。`Warning` 级会弹一次提示框（`MainWindowViewModelBase.cs:236`）但不显示复位按钮，不停线。人工清除这条报警不会取消屏蔽，下一次检查又会报出来。
+  - 新报警码 `AlarmCodes.Hardware.IoInputOverridden` = `HW_IO_OVR_001`，编号 **49201**（框架新码不再用 500xx，见受监控资源稿）。
+- **启动日志**：加载后逐条写 Warn「输入 [设备/端口名] 处于屏蔽状态：强制亮（张三，2026-12-09 10:00）」。
+- **每次修改**：写 Warn 日志（谁、何时、哪个端口、旧方式 → 新方式），并经 IO 调试页的操作日志特性记入操作日志（新增 `OperationLogKeysDebug.IODebugView.SetInputOverride`，标 `[OperationLogCritical]`）。
+- **IO 调试页**：被覆盖的端口用醒目颜色 + 角标（"强制亮" / "强制灭" / "推断"）标出，页面顶部显示"当前 N 个输入处于屏蔽状态"，并提供"全部恢复"。
+
+### 6.5 权限（沿用现有）
+
+- 能进 IO 调试页的人才能设置：「硬件调试」页工程师及以上。
+- 每次设置 / 恢复 / 全部恢复前调用 `DebugOperationGuard.EnsureHardwareOperationAllowed`：运行中、初始化中、复位中拒绝（超级用户可越过），与"切换输出"一致。
+- 代码 API（`IIOSignalOverrideService.SetOverride`）本身不判权限，供程序内部使用；需要在别的界面开放时由调用方自己判断。这一点写进接口注释。
+
+## 7. 接口草案（PF.Core）
+
+```csharp
+namespace PF.Core.Interfaces.Device.Hardware.IO.Basic;
+
+public enum InputOverrideMode { None = 0, ForceOn = 1, ForceOff = 2, FollowOutput = 3 }
+
+public sealed record InputOverrideEntry(string DeviceId, int Port, string? PortName,
+    InputOverrideMode Mode, string? SetBy, DateTime SetAt, string? Reason);
+
+public interface IIOSignalOverrideService
+{
+    // 覆盖
+    InputOverrideMode GetOverride(string deviceId, int port);
+    MechResult SetOverride(string deviceId, int port, InputOverrideMode mode, string? user, string? reason = null);
+    int ClearAllOverrides(string? user);
+    IReadOnlyList<InputOverrideEntry> GetActiveOverrides();
+    bool IsOverrideAllowed(string deviceId, int port, out string? reason);
+    event EventHandler? OverridesChanged;
+
+    // 仿真
+    void SetSimulatedInput(string deviceId, int port, bool? value);   // null = 撤销手动值
+    bool HasSimulationSource(string deviceId, int port);
+
+    // 供 BaseIODevice 调用（读写钩子）
+    bool TryResolveInput(string deviceId, int port, bool isSimulated, Func<int, bool?> readOutput, out bool? value);
+    void OnOutputWritten(string deviceId, int port, bool value);
+    bool? GetSimulatedOutput(string deviceId, int port);
+}
+
+/// <summary>项目的 IO 联动 / 仿真默认值配置。通常由 ConfigGen 从 Config.xlsx「IO点位」表生成（CostParam\IoSignalConfig.cs），在 App 里注册为单例。</summary>
+public interface IIOSignalConfig
+{
+    void Configure(IIOSignalBuilder io);
+}
+
+public interface IIOSignalBuilder
+{
+    IIODeviceSignalBuilder Device(string deviceId);
+}
+
+public interface IIODeviceSignalBuilder
+{
+    /// <summary>输入跟随输出（可取反），输出变化后经 delayMs 生效。一个输入只跟一个输出，重复调用以最后一次为准。</summary>
+    IIODeviceSignalBuilder Follow<TIn, TOut>(TIn input, TOut output, bool invert = false, int delayMs = 200)
+        where TIn : Enum where TOut : Enum;
+    IIODeviceSignalBuilder Follow(int inputPort, int outputPort, bool invert = false, int delayMs = 200);
+
+    /// <summary>仿真默认值，只在仿真模式下生效。</summary>
+    IIODeviceSignalBuilder SimDefault<TIn>(TIn input, bool value) where TIn : Enum;
+    IIODeviceSignalBuilder SimDefault(int inputPort, bool value);
+}
+```
+
+> 第一稿里的 `Link(输出, 输出值, 输入, 输入值)` 与 `Cylinder(...)` 取消：表格每个输入行只表达"跟哪个输出、是否取反、延时"，`Follow` 与之一一对应，生成代码最直白；双电控 / 单电控气缸都能用两条 `Follow` 表达（§5.1）。
+
+命名、签名在实现时可微调，以实际代码为准，差异记到本稿 §12。
+
+## 8. 各层改动
+
+| 包 | 改动 | 等级 |
+|---|---|---|
+| PF.Core | 上面的枚举、记录、4 个接口（含 `IIOSignalConfig`）；报警码 `HW_IO_OVR_001`（49201） | 次版本 |
+| PF.Infrastructure | `BaseIODevice`：挂载服务的入口；`ReadInput` / `ReadOutput` / `WriteOutput` / `WaitInputAsync` 按 §4 改；枚举重载改为转调 int 版 | 次版本；[行为变更] 仿真下 `ReadOutput` 读回写入值；仿真下有规则 / 默认值的端口 `WaitInputAsync` 改为真实轮询 |
+| PF.Services | `IOSignalOverrideService` 实现（持久化、规则计算、安全端口校验、常驻报警）；`HardwareManagerService` 创建 IO 设备后挂上服务 | 次版本 |
+| PF.Application.Base | 注册服务（单例）；硬件加载前若注册了 `IIOSignalConfig` 就执行它的 `Configure` | 次版本 |
+| PF.Modules.Debug | IO 调试页：输入端口右键 / 按钮设置覆盖、仿真下点击输入翻转、角标与颜色、顶部提示、"全部恢复"；操作日志键 | 次版本 |
+
+**依赖方向检查**：`BaseIODevice`（Infrastructure）只依赖 PF.Core 的接口；服务实现在 PF.Services；Prism 只在 Application.Base 和 Modules.Debug 出现。符合七层约束。
+
+**扩展仓库（PF.AutoFramework.VsExtension，VSIX 次版本）**：
+
+| 位置 | 改动 |
+|---|---|
+| `PF.ConfigGen.Core\Models\IoPointRow.cs` | 加 `SimDefault`（bool?）、`FollowOutput`（string）、`FollowInvert`（bool）、`FollowDelayMs`（int?） |
+| `ConfigWorkbookReader.cs` | 读「IO点位」表的 3 个新列；列不存在时按留空处理 |
+| `ConfigValidator.cs` | §5.1 的校验规则 |
+| `Generators\IoSignalConfigGenerator.cs`（新） | 生成 §5.2 的代码；设备 ID 走 `IoDeviceIdResolver.ResolveExpression` |
+| `ConfigCodeGenerator.cs` | `GenerationResult.IoSignalConfigCs`；`Definitions` 加「IO 仿真联动」一项 |
+| `SampleWorkbookFactory.cs` / `InstructionSheetFactory.cs` | 示例表格加这 3 列和几行示范；「说明」页写列含义、双电控前提、`partial` 扩展用法 |
+| `PF.ConfigGen.SmokeTest` | 加生成与校验用例 |
+| 项目模板 `PF.WorkStation.$safeprojectname$\CostParam\IoSignalConfig.cs` | 空桩（`Configure` 里只调 `ConfigureExtra`） |
+| 项目模板 `PF.Application.Shell\App.xaml.cs` | `RegisterSingleton<IIOSignalConfig, IoSignalConfig>()`，紧挨 `PanelIoConfig` 注册 |
+
+**自己实现 `IIOController` 而不继承 `BaseIODevice` 的类**：不受影响，也享受不到本功能。写进接口注释和 `pf-new-device`。
+
+## 9. Demo 配置（待你核对）
+
+设备 `IO_Collectorll`（`E_InPutName` / `E_OutPutName`，`PF.WorkStation.AutoOcr\CostParam\EnumParams.cs`）。Demo 的 IO 枚举是手写的、仓库里没有 Config.xlsx，所以 Demo 手写 `PF.WorkStation.AutoOcr\CostParam\IoSignalConfig.cs`（结构与 §5.2 生成的一致），并在 Shell `App.xaml.cs` 注册。下表按「IO点位」表的写法列出，WS2 与 WS1 对称（左 → 右，端口见括号）。
+
+### 9.1 联动输出（全部双电控，延时 200 ms）
+
+| 输入行 | 联动输出 | 依据 |
+|---|---|---|
+| DI32 晶圆夹爪左气缸张开（DI40） | 夹爪气缸左张开（DO17 / DO25） | `OpenWafeGipper`，`WS1MaterialPullingModule.cs:399-434` |
+| DI33 晶圆夹爪左气缸闭合（DI41） | 夹爪气缸左闭合（DO16 / DO24） | `CloseWafeGipper`，同文件 439-487 |
+| DI48 晶圆轨道左调宽气缸打开（DI52） | 晶圆轨道左调宽气缸伸出（DO20 / DO28） | `ChangeWafeSizeControl`，同文件 304-373 |
+| DI49 晶圆轨道左调宽气缸缩回（DI53） | 晶圆轨道左调宽气缸收回（DO21 / DO29） | 同上 |
+| DI37 晶圆夹爪左12寸气缸打开（DI45） | 夹爪左X轴气缸伸出（DO18 / DO26） | 同上 |
+| DI38 晶圆夹爪左8寸气缸缩回（DI46） | 夹爪左X轴气缸缩回（DO19 / DO27） | 同上 |
+
+以上调用点都是先关一侧再开另一侧，满足 §5.1 的双电控前提。
+
+### 9.2 仿真默认值（只列需要非 `false` 的）
+
+| 输入 | 默认 | 原因 |
+|---|---|---|
+| DI16 上晶圆左料盒公用到位检测（DI28） | 亮 | 上料流程要求料盒在位（`WS1FeedingModel.cs:469`） |
+| DI17 上晶圆左8寸料盒到位检测（DI29） | 亮 | 与配方默认 8 寸对应；12 寸配方仿真时在 IO 调试页手动拨 |
+| DI9 上晶圆左8寸铁环防反检测（DI21） | 亮 | `CheckProductDirection` 为 `false` 时判方向错（`WS1MaterialPullingModule.cs:587-594`） |
+
+保持 `false` 即正常的（不用配置）：铁环有无检测（亮 = 空夹，`WS1MaterialPullingModule.cs:466`）、叠料、卡料、轨道晶圆在位、错层、突片、挡杆。
+
+> 这一节是按代码读出来的，可能有遗漏：实现后用 Demo 仿真跑一遍"初始化 → 启动 → 跑几片"，哪一步卡住再补默认值。上料流程（料盒寸别判断 `WS1FeedingModel.cs:268-270`、挡杆 `517/524`）的期望值需要你确认。
+
+## 10. 同步清单
+
+| 位置 | 内容 |
+|---|---|
+| Demo | 手写 `CostParam\IoSignalConfig.cs`（§9），Shell 注册 |
+| VS 扩展（另一个仓库） | ConfigGen + 示例表格 + 「说明」页 + 冒烟测试 + 模板桩与注册（§8 扩展表）；VSIX 升次版本；与框架本地开发模式联调通过再发 |
+| AGENTS.md | 核心模式补一段；服务表加 `IIOSignalOverrideService`；常见陷阱：仿真初始化卡在等到位信号 → 在「IO点位」表填联动输出并重新生成；屏蔽后忘了恢复 → 看常驻报警；屏蔽被拒 → 安全输入；改了表没重新生成 → `IoSignalConfig.cs` 没更新 |
+| README | PF.Infrastructure（BaseIODevice 仿真）、PF.Services（服务表） |
+| 规范 | `pf-new-project`（Config.xlsx 一节加 3 个新列、仿真验证一节加"配 IO 联动"）、`pf-new-device`（自定义 IO 设备）、`pf-troubleshoot`（症状：感应器被屏蔽、仿真等到位超时）、`pf-new-station`（模组读到位信号的写法提示）；改了要升 `PF.AutoFramework.AgentSkills` |
+
+## 11. 验证计划
+
+1. 编译 0 错误，无新警告。
+2. 临时控制台程序（不进仓库）：规则延时、双电控气缸、按输出推断（含启动后未写过输出）、覆盖优先级、安全端口拒绝、持久化往返与损坏文件、热重载后状态保留、常驻报警出现 / 文案更新 / 自动消除。
+3. Demo Shell 仿真：初始化通过、启动后跑若干循环；IO 调试页拨输入、设屏蔽、重启后屏蔽仍在、"全部恢复"。
+4. ConfigGen：冒烟测试覆盖新列的读取、校验报错（输出行填了、联动输出不存在、延时非法）、生成内容；老表格（无新列）`E_IOName.cs` 逐字节不变且不生成 `IoSignalConfig.cs`；用扩展向导新建一个项目，填几行联动后生成、编译、仿真跑通。
+5. 真机待验证（⚠）：按输出推断代替坏传感器的实际效果；`ReadOutputPort` 在雷赛卡上能读回锁存值。
+
+## 12. 实现记录
+
+2026-12-09 实现，未提交、未发包、未上真机。
+
+**与本稿的差异**
+
+1. 报警码放在新类 `AlarmCodes.IoOverride.InputOverridden`（`HW_IO_OVR_001`，49201，Source「IO输入屏蔽」），没有并进 `AlarmCodes.Hardware`：49xxx 是框架新号段（受监控资源 491xx），500xx 已和 Demo 交错。
+2. 屏蔽数量或内容变化时，报警先 `ClearAlarmAutomatically` 再重新 `TriggerAlarm`（报警服务按 Source + 码幂等，不重报就改不了文案），列表最多列 8 条。人工清除这条报警不取消屏蔽，下一次变化时重新报出。
+3. 服务挂到设备的方式：服务订阅 `IHardwareManagerService.DeviceAdded`，对实现 `IIOSignalHost` 的设备调用 `AttachSignalService`；`HardwareManagerService` 本身没改。
+4. 启动顺序在 `PFApplicationBase.PrepareIOSignals()`，位于 `LoadAndInitializeAsync` 之前：登记安全相关输入（有 `IPanelIoConfig` 时）→ 应用 `IIOSignalConfig`（有注册时）→ 加载屏蔽文件。注册了自定义实现的 `IIOSignalOverrideService` 时跳过这一步并写日志。
+5. 屏蔽文件加载时，已变成安全相关输入的条目丢弃并写 Warn；文件损坏时 `AtomicFile.BackupCorrupt` 后按无屏蔽继续。
+6. 真机"按输出推断"在输出本次运行还没写过时，读板卡的输出锁存值（`ReadOutputPort`）作为起点。
+7. ConfigGen 校验：联动输出指向面板监控点位时**不报警告**（原稿 §5.1 写的是给警告）。仿真下安全门监控本来跳过，真机"按输出推断"由运行时拒绝，警告没有实际作用，ConfigGen 现有的校验结果也只有错误一种级别。
+8. 「仿真默认」列除 亮/灭 外也认 1/0、true/false、on/off、是/否、高/低；「联动输出」的取反前缀认半角 `!` 和全角 `！`；延时范围 0～60000。
+
+**Demo**
+
+`PF.WorkStation.AutoOcr\CostParam\IoSignalConfig.cs`（手写，结构与生成结果相同），在 `App.xaml.cs` 里和 `PanelIoConfig` 一起注册。12 条联动（两工位 × 夹爪张开/闭合、轨道调宽伸出/缩回、夹爪 X 轴 8/12 寸），6 条仿真默认值（两工位 × 料盒公用到位、8 寸料盒到位、8 寸铁环防反）。上料流程的挡杆、寸别以外的传感器保持灭。
+
+**验证**
+
+- Release 编译：框架 Shell 0 警告 0 错误。
+- 临时控制台程序（不进仓库）47 项全过：联动延时与取反、枚举重载、默认值与手动值优先级、`WaitInputAsync` 两种语义、真机强制亮 / 灭 / 按输出推断、各类拒绝（无规则、超范围、设备不存在、安全门、安全钥匙）、持久化往返、重启后丢弃安全输入条目、热重载后新设备对象照用、全部恢复自动消警、损坏文件、没挂服务时旧行为不变。
+- ConfigGen 冒烟测试通过：生成内容、条数、去掉三列后 `E_IOName.cs` 逐字节相同、老表格不生成 `IoSignalConfig.cs`、三类校验错误。
+- 待做：Demo Shell 仿真跑 初始化 → 启动 → 跑几片；IO 调试页界面；用向导新建项目 → 生成 → 编译。

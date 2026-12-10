@@ -94,6 +94,12 @@ namespace PF.Modules.Debug
             public const string ToggleOutput = nameof(ToggleOutput);
             [Description("门锁手动接管"), OperationLogCritical]
             public const string ToggleLockOverride = nameof(ToggleLockOverride);
+            [Description("设置输入屏蔽（强制亮 / 强制灭 / 按输出推断 / 恢复正常）"), OperationLogCritical]
+            public const string SetInputOverride = nameof(SetInputOverride);
+            [Description("恢复全部输入屏蔽"), OperationLogCritical]
+            public const string ClearAllInputOverrides = nameof(ClearAllInputOverrides);
+            [Description("仿真下手动切换输入")]
+            public const string ToggleSimInput = nameof(ToggleSimInput);
         }
 
         /// <summary>辅助编码器调试视图</summary>

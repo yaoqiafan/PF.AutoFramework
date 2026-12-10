@@ -15,6 +15,7 @@ using PF.Core.Interfaces.Communication;
 using PF.Core.Interfaces.Configuration;
 using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Device.Hardware.IO;
+using PF.Core.Interfaces.Device.Hardware.IO.Basic;
 using PF.Core.Interfaces.Identity;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Monitoring;
@@ -858,6 +859,35 @@ namespace PF.Application.Base
             containerRegistry.RegisterInstance<ICommunicationManagerService>(commManager);
         }
 
+        /// <summary>
+        /// 建好 IO 信号服务：登记不允许屏蔽的安全输入 → 执行项目的 <see cref="IIOSignalConfig"/>（Config.xlsx 生成的联动规则）
+        /// → 加载持久化的输入屏蔽。任何一步失败只记日志，不阻断启动。
+        /// </summary>
+        private void PrepareIOSignals()
+        {
+            try
+            {
+                if (Container.Resolve<IIOSignalOverrideService>() is not IOSignalOverrideService signals)
+                {
+                    LogService.Info("[IO屏蔽] IIOSignalOverrideService 被替换为自定义实现，跳过框架的启动配置", LogCategories.HaraWare);
+                    return;
+                }
+                if (Container.IsRegistered<IPanelIoConfig>())
+                    signals.RegisterProtectedInputs(Container.Resolve<IPanelIoConfig>());
+                else
+                    LogService.Info("[IO屏蔽] 未注册 IPanelIoConfig：没有安全输入保护清单，所有输入都允许屏蔽", LogCategories.HaraWare);
+
+                if (Container.IsRegistered<IIOSignalConfig>())
+                    signals.ApplyConfig(Container.Resolve<IIOSignalConfig>());
+
+                signals.LoadOverrides();
+            }
+            catch (Exception ex)
+            {
+                LogService.Error("[IO屏蔽] IO 信号服务初始化失败，输入屏蔽与仿真联动不可用", LogCategories.HaraWare, ex);
+            }
+        }
+
         private void RegisterHardwareAndMechanisms(IContainerRegistry containerRegistry)
         {
             containerRegistry.RegisterSingleton<HardwareInputEventBus>();
@@ -866,6 +896,8 @@ namespace PF.Application.Base
             RegisterMechanismsAndStations(containerRegistry);
 
             containerRegistry.RegisterSingleton<IHardwareInputMonitor, HardwareInputMonitor>();
+            // IO 输入屏蔽 + 仿真镜像（项目可在 RegisterMechanismsAndStations 里注册 IIOSignalConfig 提供联动规则）
+            containerRegistry.RegisterSingleton<IIOSignalOverrideService, IOSignalOverrideService>();
             containerRegistry.RegisterSingleton<IStationSyncService, StationSyncService>();
             // 例程执行器（标定、样本采集等跨模组流程，执行期间独占主控）；依赖项目注册的 IMasterController，首次解析时才取
             containerRegistry.RegisterSingleton<IRoutineRunner, RoutineRunner>();
@@ -1060,7 +1092,10 @@ namespace PF.Application.Base
                 AnimateProgress(35);
 
                 UpdateStage("硬件设备初始化中。。。");
-               
+
+                // IO 信号服务必须在加载硬件之前建好：它经 DeviceAdded 挂到 IO 设备上，联动规则与屏蔽在设备首次读写前就绪
+                PrepareIOSignals();
+
                 var hwManager = Container.Resolve<IHardwareManagerService>();
                 await hwManager.LoadAndInitializeAsync(splashProgress);
                 UpdateStage("硬件设备初始化完成", MsgType.Success);

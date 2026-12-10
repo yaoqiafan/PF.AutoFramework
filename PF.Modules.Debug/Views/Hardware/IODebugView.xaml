@@ -22,13 +22,66 @@
         <SolidColorBrush x:Key="OffBorderColor" Color="#CBD5E1" />
 
         <DataTemplate x:Key="InputPortTemplate">
+            <!--  右键：输入屏蔽；仿真下左键点击手动切换输入（只在本次运行有效）  -->
             <Border
-                Height="40"
                 Margin="5"
                 Padding="15,10"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="1"
-                CornerRadius="4">
+                Background="Transparent"
+                CornerRadius="4"
+                ToolTip="{Binding OverrideToolTip}"
+                ToolTipService.IsEnabled="{Binding IsOverridden}">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                        <Setter Property="BorderThickness" Value="1" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsOverridden}" Value="True">
+                                <Setter Property="BorderBrush" Value="#DC2626" />
+                                <Setter Property="BorderThickness" Value="2" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSimulated}" Value="True">
+                                <Setter Property="Cursor" Value="Hand" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Border.InputBindings>
+                    <MouseBinding Command="{Binding ToggleSimInputCommand}" MouseAction="LeftClick" />
+                </Border.InputBindings>
+                <Border.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SetInputOverride}"
+                            Command="{Binding SetOverrideCommand}"
+                            CommandParameter="ForceOn"
+                            Header="屏蔽：强制亮" />
+                        <MenuItem
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SetInputOverride}"
+                            Command="{Binding SetOverrideCommand}"
+                            CommandParameter="ForceOff"
+                            Header="屏蔽：强制灭" />
+                        <MenuItem
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SetInputOverride}"
+                            Command="{Binding SetOverrideCommand}"
+                            CommandParameter="FollowOutput"
+                            Header="屏蔽：按输出推断" />
+                        <MenuItem
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SetInputOverride}"
+                            Command="{Binding SetOverrideCommand}"
+                            CommandParameter="None"
+                            Header="恢复正常" />
+                        <Separator Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.ToggleSimInput}"
+                            Command="{Binding ToggleSimInputCommand}"
+                            Header="仿真：切换输入"
+                            Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}" />
+                        <MenuItem
+                            Command="{Binding ClearSimInputCommand}"
+                            Header="仿真：撤销手动值（回到联动 / 默认值）"
+                            Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}" />
+                    </ContextMenu>
+                </Border.ContextMenu>
                 <StackPanel Orientation="Horizontal">
                     <Ellipse
                         Width="16"
@@ -76,13 +129,39 @@
                             Foreground="White"
                             Text="{Binding BypassTagText, StringFormat='屏蔽 {0}'}" />
                     </Border>
+                    <!--  输入屏蔽角标  -->
+                    <Border
+                        Margin="8,0,0,0"
+                        Padding="6,1"
+                        VerticalAlignment="Center"
+                        Background="#DC2626"
+                        CornerRadius="3"
+                        Visibility="{Binding IsOverridden, Converter={StaticResource BoolToVis}}">
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize.Body.Small}"
+                            Foreground="White"
+                            Text="{Binding OverrideTagText}" />
+                    </Border>
+                    <!--  仿真手动值角标  -->
+                    <Border
+                        Margin="8,0,0,0"
+                        Padding="6,1"
+                        VerticalAlignment="Center"
+                        Background="#6366F1"
+                        CornerRadius="3"
+                        ToolTip="仿真下手动设置的值，右键可撤销"
+                        Visibility="{Binding IsSimManual, Converter={StaticResource BoolToVis}}">
+                        <TextBlock
+                            FontSize="{DynamicResource FontSize.Body.Small}"
+                            Foreground="White"
+                            Text="手动" />
+                    </Border>
                 </StackPanel>
             </Border>
         </DataTemplate>
 
         <DataTemplate x:Key="OutputPortTemplate">
             <Button
-                Height="40"
                 Margin="5"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center"
@@ -211,7 +290,6 @@
                         Orientation="Horizontal">
                         <!--  门锁手动接管：仅当本卡有门锁输出时显示；机台初始化/运行中不可进入  -->
                         <Button
-                            Height="32"
                             Margin="0,0,10,0"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.ToggleLockOverride}"
                             Command="{Binding ToggleLockOverrideCommand}"
@@ -232,28 +310,24 @@
                             </TextBlock>
                         </Button>
                         <Button
-                            Height="32"
                             Margin="0,0,10,0"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.Connect}"
                             Command="{Binding ConnectCommand}"
                             Content="连接硬件"
                             Style="{DynamicResource ButtonDefault}" />
                         <Button
-                            Height="32"
                             Margin="0,0,10,0"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.Disconnect}"
                             Command="{Binding DisconnectCommand}"
                             Content="断开连接"
                             Style="{DynamicResource ButtonDefault}" />
                         <Button
-                            Height="32"
                             Margin="0,0,10,0"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.Reset}"
                             Command="{Binding ResetCommand}"
                             Content="模块复位"
                             Style="{DynamicResource ButtonWarning}" />
                         <Button
-                            Height="32"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SimulateAlarm}"
                             Command="{Binding SimulateAlarmCommand}"
                             Content="模拟报警测试"
@@ -299,31 +373,59 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <DockPanel
-                            Grid.Row="0"
-                            Margin="0,0,0,10"
-                            LastChildFill="False">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <!--  标题与搜索框一行，提示与屏蔽汇总另起一行自动换行，窄屏下搜索框不被挤掉  -->
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <DockPanel>
+                                <pf:SearchBar
+                                    Width="160"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    pf:InfoElement.Placeholder="搜索输入点..."
+                                    DockPanel.Dock="Right"
+                                    Text="{Binding InputSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                <!--  全部恢复：仅当有屏蔽时显示，位于搜索框左侧  -->
+                                <Button
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.ClearAllInputOverrides}"
+                                    Command="{Binding ClearAllOverridesCommand}"
+                                    Content="全部恢复"
+                                    DockPanel.Dock="Right"
+                                    Style="{DynamicResource ButtonDanger}"
+                                    Visibility="{Binding HasOverrides, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock
+                                    VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
                                     FontWeight="Bold"
-                                    Text="数字输入监控 (Digital Input)" />
+                                    Text="数字输入监控 (Digital Input)"
+                                    TextWrapping="Wrap" />
+                            </DockPanel>
+                            <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
                                 <!--  安全门屏蔽汇总：仅当本卡有屏蔽输入源时显示  -->
                                 <TextBlock
-                                    Margin="10,0,0,0"
-                                    VerticalAlignment="Bottom"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
                                     Foreground="#D97706"
                                     Text="{Binding DoorMuteSummary}"
                                     Visibility="{Binding HasBypassInputs, Converter={StaticResource BoolToVis}}" />
-                            </StackPanel>
-                            <pf:SearchBar
-                                Width="160"
-                                Height="28"
-                                pf:InfoElement.Placeholder="搜索输入点..."
-                                DockPanel.Dock="Right"
-                                Text="{Binding InputSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
+                                <!--  输入屏蔽汇总：仅当有屏蔽时显示  -->
+                                <TextBlock
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSize.Body.Small}"
+                                    FontWeight="Bold"
+                                    Foreground="#DC2626"
+                                    Text="{Binding OverrideSummary}"
+                                    Visibility="{Binding HasOverrides, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="{DynamicResource FontSize.Body.Small}"
+                                    Foreground="#64748B"
+                                    Text="(右键输入点可屏蔽；仿真下点击可手动切换)"
+                                    Visibility="{Binding SupportsOverride, Converter={StaticResource BoolToVis}}" />
+                            </WrapPanel>
+                        </StackPanel>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding InputGroups}">
@@ -366,24 +468,32 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <DockPanel
-                            Grid.Row="0"
-                            Margin="0,0,0,10"
-                            LastChildFill="False">
-                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <!--  标题与搜索框一行，提示另起一行自动换行  -->
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                            <DockPanel>
+                                <pf:SearchBar
+                                    Width="160"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    pf:InfoElement.Placeholder="搜索输出点..."
+                                    DockPanel.Dock="Right"
+                                    Text="{Binding OutputSearchText, UpdateSourceTrigger=PropertyChanged}" />
                                 <TextBlock
+                                    VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
                                     FontWeight="Bold"
-                                    Text="数字输出控制 (Digital Output)" />
+                                    Text="数字输出控制 (Digital Output)"
+                                    TextWrapping="Wrap" />
+                            </DockPanel>
+                            <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
                                 <TextBlock
-                                    Margin="10,0,0,0"
-                                    VerticalAlignment="Bottom"
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
                                     Foreground="{DynamicResource OffColor}"
                                     Text="(点击通道按钮可强制切换状态)" />
                                 <TextBlock
-                                    Margin="10,0,0,0"
-                                    VerticalAlignment="Bottom"
+                                    VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
                                     Foreground="#D97706"
                                     Visibility="{Binding HasDoorLocks, Converter={StaticResource BoolToVis}}">
@@ -398,14 +508,8 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                            </StackPanel>
-                            <pf:SearchBar
-                                Width="160"
-                                Height="28"
-                                pf:InfoElement.Placeholder="搜索输出点..."
-                                DockPanel.Dock="Right"
-                                Text="{Binding OutputSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                        </DockPanel>
+                            </WrapPanel>
+                        </StackPanel>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <ItemsControl ItemsSource="{Binding OutputGroups}">

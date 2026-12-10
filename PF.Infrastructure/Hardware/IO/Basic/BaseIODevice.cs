@@ -26,8 +26,18 @@ namespace PF.Infrastructure.Hardware.IO.Basic
     ///   超时返回 false 并记录警告日志；外部取消令牌触发时上抛 OperationCanceledException。
     ///   若板卡 SDK 提供原生等待机制，子类可 override 此方法以获得更低延迟。
     /// </summary>
-    public abstract class BaseIODevice : AttachedDeviceBase<IMotionCard>, IIOController, IAnalogCarrier
+    public abstract class BaseIODevice : AttachedDeviceBase<IMotionCard>, IIOController, IAnalogCarrier, IIOSignalHost
     {
+        #region 信号覆盖与仿真镜像
+
+        // 由 IIOSignalOverrideService 在设备加入硬件管理时挂上；没挂（工具宿主、自行 new 的设备）时行为与旧版完全一致
+        private volatile IIOSignalOverrideService? _signals;
+
+        /// <inheritdoc/>
+        public void AttachSignalService(IIOSignalOverrideService? service) => _signals = service;
+
+        #endregion
+
         #region 板卡挂载
 
         /// <summary>
@@ -84,7 +94,16 @@ namespace PF.Infrastructure.Hardware.IO.Basic
         public virtual bool? ReadInput(int portIndex)
         {
             EnsureCardAttached();
-            if (IsSimulated )
+
+            // 输入覆盖（真机、仿真都生效）与仿真镜像；服务不接管时照常读硬件
+            var signals = _signals;
+            if (signals != null &&
+                signals.TryResolveInput(DeviceId, portIndex, IsSimulated, p => ParentCard!.ReadOutputPort(p), out var resolved))
+            {
+                return resolved;
+            }
+
+            if (IsSimulated)
             {
                 return false;
             }
@@ -93,14 +112,10 @@ namespace PF.Infrastructure.Hardware.IO.Basic
 
 
         /// <summary>
-        /// 使用枚举名称读取输入端口
+        /// 使用枚举名称读取输入端口（转调 int 版，覆盖与仿真规则同样生效）
         /// </summary>
         public virtual bool? ReadInput<T>(T InPutName) where T : Enum
         {
-            if (IsSimulated)
-            {
-                return false;
-            }
             return this.ReadInput(Convert.ToInt32(InPutName));
         }
         /// <summary>
@@ -113,25 +128,26 @@ namespace PF.Infrastructure.Hardware.IO.Basic
             EnsureCardAttached();
             if (IsSimulated)
             {
+                // 仿真：记入输出镜像（可读回、驱动联动规则）
+                _signals?.OnOutputWritten(DeviceId, portIndex, value);
                 return true ;
             }
-            return ParentCard!.WriteOutputPort(portIndex, value);
+            bool ok = ParentCard!.WriteOutputPort(portIndex, value);
+            if (ok) _signals?.OnOutputWritten(DeviceId, portIndex, value);
+            return ok;
         }
 
         /// <summary>
-        /// 使用枚举名称写入输出端口
+        /// 使用枚举名称写入输出端口（转调 int 版）
         /// </summary>
         public virtual bool WriteOutput<T>(T OutputName, bool value) where T : Enum
         {
-            if (IsSimulated)
-            {
-                return true ;
-            }
             return this.WriteOutput(Convert.ToInt32(OutputName), value);
         }
 
         /// <summary>
         /// 读取指定输出端口的当前锁存状态（委托给父板卡执行，用于 UI 回显）。
+        /// 仿真下读回写入值（从没写过为 false）。
         /// </summary>
         /// <param name="portIndex">端口号（板卡内物理端口索引）</param>
         public virtual bool? ReadOutput(int portIndex)
@@ -139,20 +155,16 @@ namespace PF.Infrastructure.Hardware.IO.Basic
             EnsureCardAttached();
             if (IsSimulated)
             {
-                return false;
+                return _signals?.GetSimulatedOutput(DeviceId, portIndex) ?? false;
             }
             return ParentCard!.ReadOutputPort(portIndex);
         }
 
         /// <summary>
-        /// 使用枚举名称读取输出端口
+        /// 使用枚举名称读取输出端口（转调 int 版）
         /// </summary>
         public virtual bool? ReadOutput<T>(T InPutName) where T : Enum
         {
-            if (IsSimulated)
-            {
-                return false;
-            }
             return this.ReadOutput(Convert.ToInt32(InPutName));
         }
 
@@ -181,9 +193,9 @@ namespace PF.Infrastructure.Hardware.IO.Basic
         {
             EnsureCardAttached();
 
-            // 模拟模式：与轴设备的模拟语义一致（动作视为成功），等待视为立即满足，
-            // 否则模拟运行时所有依赖 IO 的流程都会以超时失败
-            if (IsSimulated)
+            // 模拟模式：端口配了联动规则 / 仿真默认值 / 手动值 / 覆盖时，按仿真镜像真实轮询（读和等结果一致）；
+            // 什么都没配的端口保持旧语义"立即满足"，否则老项目仿真运行时依赖 IO 的流程都会以超时失败
+            if (IsSimulated && _signals?.ShouldPollInSimulation(DeviceId, portIndex) != true)
             {
                 return true;
             }

@@ -32,6 +32,8 @@ public class MyIO : BaseIODevice
 }
 ```
 
+`BaseIODevice` 实现 `IIOSignalHost`，由 `IIOSignalOverrideService` 在设备加入时挂上（子类不用管）。挂上后：读输入先看屏蔽，仿真下按联动规则 / 仿真默认值 / 手动值给出读数，`ReadOutput` 读回写入值，配了规则的端口 `WaitInputAsync` 真实轮询；没挂服务或端口没配置时与旧行为一致（读 false、等待立即满足）。规则写在项目的 `IIOSignalConfig`（Config.xlsx「IO点位」仿真联动列生成）。
+
 ### BaseDevice — 所有硬件的根基类
 
 ```csharp
