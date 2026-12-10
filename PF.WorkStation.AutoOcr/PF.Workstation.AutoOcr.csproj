@@ -10,6 +10,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\PF.Services\PF.Services.csproj" />
+		<ProjectReference Include="..\PF.Vision.VisionMaster\PF.Vision.VisionMaster.csproj" />
 	</ItemGroup>
 
 </Project>

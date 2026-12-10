@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    PF.Vision.VisionMaster：把包内 tools\VisionWorker\ 的 worker（PF.VisionMaster.Worker.exe 及其依赖）
+    复制到业务项目输出目录与发布目录的 VisionWorker\ 子目录。build\ 与 buildTransitive\ 共用本文件，
+    业务项目经中间库间接引用本包时同样生效。
+  -->
+  <ItemGroup>
+    <_PFVisionMasterWorkerFile Include="$(MSBuildThisFileDirectory)..\tools\VisionWorker\**\*" />
+    <None Include="@(_PFVisionMasterWorkerFile)"
+          Link="VisionWorker\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+</Project>

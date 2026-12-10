@@ -1,11 +1,11 @@
 # VisionMaster 视觉引擎集成设计稿
 
-> 状态：第二稿（2026-12-08），**未开始写代码**。第二稿把整体结构从"引擎池 + 设备外壳"改为"服务 + 受监控资源"（§5），
+> 状态：第二稿（2026-12-08）。**第一期已实现（2026-12-09，未提交、未上机）**，实现时与本稿不同的地方见 §16。第二稿把整体结构从"引擎池 + 设备外壳"改为"服务 + 受监控资源"（§5），
 > 依赖框架新增的受监控资源与例程，见 `DOC/受监控资源与跨模组编排设计稿.md`。
 > 来源：WinForms 仓库 `PF.AutoFramework_Winform` 的 `PFAutoFramework.Vision.VisionMaster` / `PFAutoFramework.Vision.Contracts` / `PF.VisionWorker`（v1.2.32），
 > 那边已在现场使用，本稿是把它按 WPF 框架的约定移植过来。
 >
-> 标有 **【待上机核实】** 的地方涉及 VisionMaster SDK 中现有代码没用到的接口，接口名和行为必须在装有 VisionMaster 的机器上确认后才能定稿。
+> 标有 **【待上机核实】** 的地方涉及 VisionMaster SDK 中现有代码没用到的接口。2026-12-09 已对照《VM SDK 开发指南 V4.4.3（.NET）》核实大部分接口，结论和剩余上机项见 §14。
 
 ---
 
@@ -30,10 +30,10 @@
 
 | 事项 | 结论 |
 |---|---|
-| 进程结构 | 沿用 WinForms：VisionMaster 4.2 SDK 只支持 .NET Framework，SDK 放在独立的 **net48 x64 worker 进程**，主程序通过命名管道通信，图像走共享内存 |
+| 进程结构 | 沿用 WinForms：VisionMaster SDK（4.2～4.4.3）只支持 .NET Framework，SDK 放在独立的 **net48 x64 worker 进程**，主程序通过命名管道通信，图像走共享内存 |
 | 取图方式 | 程序传图 + VisionMaster 自己取图都保留；后者第一期只做**软触发**，硬触发在协议里预留 |
 | 相机归属 | **一台相机只归一方**（框架或 VisionMaster），只做配置检查，不做来回切换 |
-| 方案数量 | 一台机器通常 1 个方案 |
+| 方案数量 | **整机只能有一个 worker**（2026-12-09 用户确认：两个 SDK 进程不能同时工作），即同一时刻只加载 1 个方案；VisionMaster 软件开着时 worker 照常可用 |
 | 整体结构 | **做成服务，每个方案实例实现框架新增的 `IMonitoredResource`**（§5）。第一稿的"引擎池 + 设备外壳"作废：只用程序传图时它根本不是设备，放在硬件配置里概念别扭 |
 | 配置位置 | 不进硬件配置表；存 `IParamService`，在 VisionMaster 页面编辑（§5.5） |
 | 图像类型 | 在 PF.Core 新增与视觉库无关的 `VisionImage`（§6.2） |
@@ -74,7 +74,7 @@
 方案里图像源保存为**相机模式**，相机在方案里配置。业务发执行请求时**不带图**，流程执行时由 VisionMaster 自己采图、计算、返回结果。
 这仍然是一问一答，现有协议够用；改动只是 worker 不再对相机模式报错，请求不带图时直接执行流程。
 
-- 曝光、增益等相机参数归方案管；程序要改时通过 VisionMaster 的全局相机参数接口 **【待上机核实】**，第一期不提供。
+- 曝光、增益等相机参数归方案管；程序要改时用全局相机参数 `GlobalCameraParam.ExposureTime` / `Gain`（指南已确认，§14.1），第一期不提供。
 - 原图在 VisionMaster 里，需要存档或显示时，在请求的 `OutputImages` 里点名图像源模块输出的图（现有能力）。
 - 请求的超时要覆盖曝光和采图时间，使用请求自带的 `Timeout`（WinForms 版忽略了它，统一用全局超时，此处改正）。
 
@@ -103,7 +103,7 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 
 - 实例配置里声明本方案用到的相机序列号（`CameraSerials`，逗号分隔，可空）。
 - 实例启动时与框架硬件配置中的相机类设备（线阵相机等，按序列号）比对，重复就报警并拒绝启动，提示改配置。
-- 从方案里自动读出相机序列号 **【待上机核实】**；能读到的话改为自动比对，`CameraSerials` 只作补充。
+- 从方案里自动读出相机序列号：`GlobalCameraModuleTool.ModuParams.GetChosenCameraSN()`（指南已确认，§14.1），加载后自动比对，`CameraSerials` 只作补充。
 
 ---
 
@@ -138,7 +138,9 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 - 按配置（§5.5）创建全部实例，按实例名索引：`Get(name)`、`Instances`。
 - 跟随程序生命周期：程序退出时逐个按规矩关闭（先发 Shutdown 让 worker 释放 `VmSolution`），挂在 `PFApplicationBase` 的退出流程上；兜底是 worker 自己监视主程序进程号。
 - 配置改了（方案路径、密码等）只重启**受影响的那个实例**。
-- 第一期不设实例数量上限（通常 1 个方案）。
+- **整机只允许一个实例**（2026-12-09 用户确认不能同时跑两个 worker）。配置里出现第二个实例时，启动阶段直接拒绝并写 Error 日志，不去尝试启动。接口仍保留 `Get(name)` / `Instances`，便于业务代码按名字取用，将来若海康放开限制也不用改接口。
+- 调试页、标定例程等一律复用这一个实例，不另起 worker。
+- 本机若有别的程序已经占用 SDK（例如另一个项目的二次开发程序），worker 会启动或加载失败，报「worker 启动失败」，报警详情里提示"检查本机是否有其他 VisionMaster 二次开发程序在运行"。
 
 ### 5.4 方案实例 `VisionMasterInstance`
 
@@ -167,8 +169,8 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 
 ### 5.5 配置与仿真
 
-配置存 `IParamService`（POCO `VisionMasterSettings`，内含实例列表；按 `pf-params` 注册类型，避免被启动时的废弃参数清理删掉），
-在 VisionMaster 页面（§11）编辑，修改有审计记录，跟着项目配置目录隔离。WinForms 版的 `D:\PFConfig\ExeFile\VisionMaster.json` 不再使用。
+~~配置存 `IParamService`~~ → **实现改为 JSON 文件**（§16）：`{ConstGlobalParam.ConfigPath}\VisionMaster\VisionMasterSettings.json`（`VisionMasterSettingsStore`，`AtomicFile` 原子写入，读坏时先备份再按默认值运行），
+跟着项目配置目录隔离；文件不存在时按 Shell 传给 `AddVisionMaster` 的默认值生成一份。第二期在 VisionMaster 页面（§11）编辑。WinForms 版的 `D:\PFConfig\ExeFile\VisionMaster.json` 不再使用。
 
 每个实例：
 
@@ -181,11 +183,13 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 | `PreloadOnStartup` | 程序启动后后台预加载 | true |
 | `CameraSerials` | 本方案用到的相机序列号（§4.5） | 空 |
 | `LoadTimeoutMs` | 加载方案超时 | 180000 |
-| `RequestTimeoutMs` | 请求没有自带超时时使用 | 30000 |
+| `RequestTimeoutMs` | 非执行类请求（查询流程、模块、输出）的超时；**执行请求用 `VisionRequest.Timeout`** | 30000 |
+| `ConnectTimeoutMs` | 连接 worker 超时 | 30000 |
+| `WorkerExePath` | worker 完整路径，留空按默认位置查找 | 空 |
 | `UseFrameChannel` / `FrameSlotCount` / `FrameSlotBytes` | 共享内存传图开关和容量 | true / 2 / 64MB |
 | `WarmupFirstRun` | 首帧预热 | true |
 | `ShowWorkerWindow` | 调试时显示 worker 控制台 | false |
-| `SimulatedOutputs` | 仿真时返回的结果（JSON，按流程名给出控制量输出和取图方式） | 空 |
+| `SimulatedProcedures` | 仿真时返回的结果（按流程名：`RequiresImage`、`Success`、`DelayMs`、int / float / string 输出） | 空 |
 
 **仿真**：
 
@@ -205,7 +209,10 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 | 相机归属冲突 | 启动时（§4.5） | 改配置后人工复位 |
 | 管道断开（进程还在） | 就绪状态下的健康检查 | 同"worker 意外退出" |
 | **执行超时**（worker 卡住） | 一次执行超过请求超时（2026-12-08 已定：报警） | 本次执行返回失败，后台重启 worker、重新加载方案；人工复位时等重启完成（与 §5.4 复位语义一致） |
-| **相机取图失败**（方式 B） | 执行后 worker 检查图像源模块的取图状态 **【待上机核实】** 能否读到；取图失败就报警（2026-12-08 已定） | 下一次取图成功后**自动消警**；人工复位只清报警、不重启 worker（相机由 VisionMaster 自己重连） |
+| **相机取图失败**（方式 B） | 执行后 worker 用 `GetIsExecuteNormal()` / `GetModuErrorInfoList()` 和图像源结果判断是否取图失败（分类规则见 §14.1，错误码待上机固化）；取图失败就报警（2026-12-08 已定） | 下一次取图成功后**自动消警**；人工复位只清报警、不重启 worker（相机由 VisionMaster 自己重连） |
+| 相机离线（方式 B 用到的全局相机） | `OnCameraConnectStatusCallBackEvent` 报断开（2026-12-09 按 SDK 指南补充，§14.1） | 同一 SN 重新上线后**自动消警**；人工复位只清报警 |
+| 加密狗 / 授权异常 | `OnDongleEvent` 状态非 0 | 状态恢复为 0 后自动消警 |
+| VisionMaster 服务或代理进程崩溃 | `OnServerStatusEvent` / `OnProxyCrashEvent`（单进程版本不触发） | 人工复位（重启 worker、重新加载方案） |
 
 执行失败（算法没找到目标等）**不报警**，作为失败结果返回，由工站决定怎么处理。
 为了让工站分清原因，执行结果带上失败类型（`VisionMasterFailureKind`：`None` / `ImageAcquireFailed` / `AlgorithmFailed` / `Timeout` / `NotReady` / `InvalidRequest`），
@@ -225,7 +232,7 @@ worker 在加载方案后立即读出每个流程中各图像源模块保存时�
 |---|---|
 | `ExecuteAsync` | 执行一个流程；请求可以是 `VisionRequest` 或派生的 `VisionMasterRequest` |
 | `ExecutePipelineAsync` | 抛 `NotSupportedException`（流程在方案里编排，不用框架的 JSON 管线） |
-| `GetAvailableProcedures` | 方案里的流程名（`DescribeSolution` 能否列出全部流程 **【待上机核实】**，不能的话返回已用过的流程名） |
+| `GetAvailableProcedures` | 方案里的流程名，取自 `VmSolution.Instance.GetAllProcedureList()`（指南已确认） |
 | `LoadProcedureAsync` / `UnloadProcedureAsync` | 只做登记，流程随方案一起加载 |
 | `ProcedureExecuted` | 每次执行后触发 |
 | `ProcedureDirectoryChanged` | 方案重新加载后触发，参数为方案路径 |
@@ -336,7 +343,7 @@ WinForms 版客户端 `VisionMasterEngine` 移植时要改：
 
 | 项目 | 层 | 目标框架 | 依赖 | 打包 |
 |---|---|---|---|---|
-| `PF.Vision.VisionMaster` | 04 | net8.0-windows（不用 WPF） | PF.Core、PF.Infrastructure（`MonitoredResourceBase`） | 出包，**不进 Meta**（与 HALCON 一样按需引用） |
+| `PF.Vision.VisionMaster` | 04 | **net8.0**（实现时改，与 PF.Vision.Halcon / PF.Infrastructure 一致；解码图片用 System.Drawing.Common） | PF.Core、PF.Infrastructure（`MonitoredResourceBase`）、Prism.Core | 出包，**不进 Meta**（与 HALCON 一样按需引用） |
 | `PF.VisionMaster.Worker` | 独立进程 | net48 x64 | 协议源码、Newtonsoft.Json、VisionMaster 3 个库 | 不单独出包，编译产物打进 `PF.Vision.VisionMaster` |
 | `PF.Modules.VisionMaster` | 05 | net8.0-windows | PF.Vision.VisionMaster、PF.UI.Infrastructure | 出包，不进 Meta |
 
@@ -345,7 +352,7 @@ WinForms 版客户端 `VisionMasterEngine` 移植时要改：
   发布（`dotnet publish`）时是否随之复制、安装包是否带上，要在 Demo 上实际打一次安装包确认。
 - worker 查找顺序：配置的完整路径 → 主程序目录 `VisionWorker\` → 主程序目录。
 - 目标机须安装 VisionMaster 运行时并完成授权（含 VisionMasterServer 服务），安装包不负责，包说明里写明，与 `PF.Vendor.Halcon` 的说明一致。
-- 注册：Shell 里调一个扩展方法（如 `RegisterVisionMaster(containerRegistry)`），注册 `IVisionMasterManager` 单例、配置参数类型和启动预加载；
+- 注册：Shell 的 `RegisterVisionServices` 里调 `containerRegistry.AddVisionMaster(默认配置)`，注册 `IVisionMasterManager` 单例并立即在后台预加载；
   界面模块在 `ConfigureModuleCatalog` 里加。不用 VisionMaster 的项目不引用这两个包，什么都不用关。
 
 ---
@@ -391,7 +398,7 @@ HALCON 和 VisionMaster 共用一套标定。原则：**标定的数据、计算
 | 期 | 内容 |
 |---|---|
 | 零（前置） | 受监控资源第一期：`IMonitoredResource`、`MonitoredResourceBase`、`BaseMechanism.RegisterResource`、全局登记表与清除桥接（见另一份设计稿 §7） |
-| 一 | PF.Core：`VisionImage`、`IVisionResult` 注释修订；协议（版本号、`Kind`、`DescribeSolution`、`POINT` 采集）；worker 移植 + 方式 B 软触发 + 日志位置；客户端移植并修复 §8；管理服务与方案实例（预加载、幂等启动、仿真、报警、健康检查、复位、相机归属检查）；配置参数类型；worker 随包分发；Demo 中加一个仿真实例，并在检测模组里示范 `RegisterResource` |
+| 一（**已实现**，2026-12-09，未上机） | PF.Core：`VisionImage`、`IVisionResult` 注释修订；协议（版本号、`Kind`、`DescribeSolution`、`POINT` 采集）；worker 移植 + 方式 B 软触发 + 日志位置；客户端移植并修复 §8；管理服务与方案实例（预加载、幂等启动、仿真、报警、健康检查、复位、相机归属检查）；配置参数类型；worker 随包分发；Demo 中加一个仿真实例，并在检测模组里示范 `RegisterResource` |
 | 二 | VisionMaster 页面 `PF.Modules.VisionMaster`（含实例配置）；`pf-new-device` 规范补 VisionMaster 一节；AGENTS.md、各包 README |
 | 三 | 硬触发（worker 推送 + 等结果接口） |
 | 另行设计 | 视觉标定（§10），HALCON 与 VisionMaster 一起做 |
@@ -411,18 +418,76 @@ HALCON 和 VisionMaster 共用一套标定。原则：**标定的数据、计算
 
 ---
 
-## 14. 待上机核实
+## 14. SDK 核实结果与仍需上机的项
 
-| 项 | 用途 |
+2026-12-09 对照两份 4.4.3 文档核实：《VisionMaster 算法开发平台用户手册 4.4.3 Lite》（下称"手册"，页码为 PDF 页）和《VM SDK 开发指南 V4.4.3（.NET）》（CHM，下称"指南"，按章节或类名引用）。
+
+### 14.1 逐项结论
+
+| 项 | 结论 | 依据 | 对设计的影响 |
+|---|---|---|---|
+| 软触发能否一问一答 | **能**。`VmProcedure.Run()` 是"执行一次"，带 `bIsWait` 的重载默认就是等执行结束才返回；流程执行时 VisionMaster 给相机发一次软触发，相机在「软触发超时」（秒）内不出图，流程就按无图执行并报 NG | 指南 `VmProcedure.Run` 四个重载；手册 p.100、p.103 | worker 在非界面线程调 `Run(false)`（`bIsRespondToUI = false`，指南说这样能减小耗时波动）。`Run` 本身没有超时参数（只有 `RunP2P(nTimeout)`），所以 worker 卡死仍要靠我们的请求超时加杀进程兜底；`RequestTimeoutMs` 必须大于「软触发超时 + 算法耗时」 |
+| 列出方案中全部流程 | **能** | 指南「方案相关操作」：`VmSolution.Instance.GetAllProcedureList()` / `GetAllProcedureObjects()` / `GetAllModuleList()`；流程输出名用 `ProcedureResult.GetAllOutputNameInfo()` | `DescribeSolution` 可以完整实现：流程列表、每个流程的输出名和类型 |
+| 相机序列号与连接状态 | **能**，而且有事件 | 指南 FAQ「获取全局相机列表和设置相机参数」：`GlobalCameraModuleTool.bIsCameraConnect()`、`ModuParams.GetChosenCameraSN()`；事件 `VmSolution.OnCameraConnectStatusCallBackEvent`（带相机 SN 和连接状态） | 相机归属检查：加载后枚举 `GlobalCameraModuleTool` 取 SN，和框架相机设备的序列号比对。**相机掉线可以做成事件型报警**（收到断开就报，重连后自动消警），不必等执行失败才发现。worker 要额外引用 `GlobalCameraModuleCs.dll`（"复制到本地"设为 False） |
+| 执行后判断取图是否成功、失败原因 | **能** | 指南 `VmProcedure.GetIsExecuteNormal()`（1 正常 / 0 异常）、`GetModuErrorInfoList()`（流程内模块错误，最多 16 条）；图像源结果 `ImageSourceResult` 有 `FrameNum`、`GetCameraFailCount`、`LostFrameCount`、`ImageData`；相机错误码段 `0x8000xxxx`（指南「相机相关状态码」） | 失败分类：图像源模块有错误、错误码落在 `0x8000xxxx`、图像为空或帧号没涨 → `ImageAcquireFailed`（报警）；其它模块有错误 → `AlgorithmFailed`（不报警）。错误列表原样放进结果，方便现场排查 |
+| 防止读到上一次的结果 | **能由程序保证** | 指南发版说明（2025/11）：方案和流程都有 `ClearHistoryResultData()` | worker 每次 `Run` 前先对该流程调 `ClearHistoryResultData()`，**不再依赖现场方案勾选「执行前清空缓存」**。该接口 4.4.0（2025/11）才有，更老的版本退回到部署检查项 |
+| `POINT` / `pointset` / `FIXTURE` 输出 | **能** | 指南 `ProcedureResult`：`GetOutputPointArray`、`GetOutputFixtureArray`、`GetOutputBoxArray`、`GetOutputLineArray`、`GetOutputCircleArray` 等；点集用 `VmProcedure.GetPointsetOutputResult` | 输出采集按类型分支补齐，标定找点所需的点坐标可以直接取到 |
+| 程序传入数值（改曝光、送坐标） | **能**，有三条路 | 指南 `ProcedureParam.SetInputPoint` / `SetInputFixture` / `SetInputBox` 等流程输入；全局变量 `GlobalVariableModuleTool.SetGlobalVar(name, value)`；全局相机 `GlobalCameraParam.ExposureTime` / `Gain` | 曝光、增益可以直接写全局相机参数。流程输入只对这一次执行有效，执行完就清空（指南 FAQ「仅当次执行起效」），正好符合一问一答 |
+| 程序传图的另一种方式 | 除了图像源 SDK 模式，还可以把图作为**流程输入**传入 | 指南 `ProcedureParam.SetInputImage_V2(name, image)`，同样只对这一次执行有效 | 方式 A 增加一种方案约定：流程定义一个 IMAGE 类型的输入。和图像源 SDK 模式二选一，在 `DescribeSolution` 里标出来 |
+| 方案级健康事件 | **有** | 指南「事件类型」：`OnDongleEvent`（加密狗状态，非 0 表示异常）、`OnServerStatusEvent`（服务进程断线或崩溃）、`OnProxyCrashEvent`（代理进程崩溃；后两个**单进程版本不触发**）、`OnModelLoadWarnEvent`（加载时模块失败）、`OnSolutionLoadProgressEvent`（加载进度 0~100） | 第一期就接：加密狗异常、服务或代理崩溃 → 事件型报警；模块加载失败 → 加载失败报警并带上模块名；加载进度回传给页面显示。回调里只记录、转发，不做耗时操作（指南明确说会阻塞下一次运行） |
+| 硬触发与结果回调（第三期） | 接口齐全 | 指南：`ContinuousRunEnable`、`VmSolution.OnWorkStatusEvent`、`VmProcedure.OnWorkEndStatusCallBack`、`OnModuleResultCallbackEvent`，以及 `OnCameraCollectCallBackEvent`（每次取图结束，带帧号和 SN） | 协议预留的 worker 主动推送通道够用，第三期按这些事件实现 |
+| 一台机器能否同时有多个 SDK 进程 | **不能**（2026-12-09 用户确认） | `VmSolution.Instance` 是进程内单例；用户实测 | **整机只允许一个方案实例**，管理服务对第二个实例直接拒绝（§5.3）；调试页一律复用同一个 worker |
+| VisionMaster 软件开着时 worker 能否工作 | **能**（2026-12-09 用户确认，与指南"启动前先关闭 VM 软件"的说法不同，以现场实测为准） | 用户实测 | 不要求现场关掉软件，也不做"释放给软件"的按钮。注意：工程师在软件里改方案时，改的是磁盘上的方案文件，worker 里已加载的方案不会跟着变，改完要在 VisionMaster 页面点「重启实例」重新加载 |
+
+### 14.2 部署与版本要求（来自指南）
+
+- worker 进程：.NET Framework 4.6.1 及以上，**x64**，不勾"首选 32 位"。只调接口不用控件时，至少引用 `VM.Core.dll`、`VM.PlatformSDKCS.dll`，再加用到的模块库（`ImageSourceModuleCs`、`GlobalCameraModuleCs` 等）。这些库都从现场安装目录引用，不随包分发，"复制到本地"设为 False。
+- 4.2 及以上版本之间，二次开发程序可以直接升级；4.3 改过部分接口名，但兼容 4.2 的写法。所以 WinForms 版按 4.2 写的 worker 代码可以沿用，**但必须对着现场实际安装的版本重新编译或引用**。一台电脑装了多个版本时，要用 `Applications\Tools\ActivationTool` 激活目标版本。
+- 授权：加密狗或授权码的型号决定能用哪些模块类别和几路相机。不带后缀 4 路，SE 2 路，PRO、6210、7210 不限。方案超出授权时会在加载阶段报模块加载失败，对应 `OnModelLoadWarnEvent`。
+- 像素格式：Mono8 = 17301505，RGB24 = 35127316（手册 p.319；指南 FAQ「获取数据结果」）。
+
+### 14.3 仍需上机确认
+
+| 项 | 怎么验 |
 |---|---|
-| 相机模式下 `VmProcedure.Run()` 是否同步完成"触发采图 + 计算" | 方式 B 软触发能否一问一答 |
-| 能否列出方案中全部流程 | `GetAvailableProcedures` / `DescribeSolution` |
-| 能否从方案读出所用相机的序列号、相机连接状态 | 相机归属自动检查、健康检查 |
-| 执行后能否读到图像源模块"这次取图是否成功"（模块状态码或结果字段） | 方式 B 相机取图失败报警、失败类型区分 |
-| `POINT` / `pointset` 输出的取值接口 | 标定找点 |
-| 全局相机参数（曝光、增益）的读写接口 | 以后程序改曝光 |
-| 流程连续运行、结果回调的接口 | 第三期硬触发 |
-| 同一台机器同时运行多个 worker 时 VisionMasterServer 是否有连接数或授权限制 | 管理服务是否要限制实例数量、页面能否临时多开 |
+| 相机取图超时时 `GetModuErrorInfoList()` 里的错误码 | 拔掉相机网线执行一次，记下图像源模块的错误码，固化分类规则 |
+| `OnServerStatusEvent` / `OnProxyCrashEvent` 在现场版本是否触发 | 现场是否为单进程版本未知；用任务管理器结束 VisionMaster 服务进程，看事件是否触发 |
+| `ClearHistoryResultData()` 之后取图失败时，输出是否为空 | 同"拔网线"那次一起验 |
+| 4.4.3 Lite 与完整版在 SDK 上的差别 | 手册与指南都没提 Lite 的限制，联系海康确认或上机对照 |
+| `OnCameraConnectStatusCallBackEvent` 的 `nConnectStatus` 取值含义 | 文档没写。实现按"非 0 = 在线"处理，worker 日志记原始值；拔插相机各看一次，必要时改 `VisionMasterHost` 里的判定 |
+| `GetIsExecuteNormal()` 的返回值 | 指南写"1 正常 / 0 异常"，实现按 `== 1` 为正常；正常执行一次，确认日志里没有误报的 `AlgorithmFailed` |
+| `ImageSourceResult.ErrorCode` / `GetCameraFailCount` 在取图失败时是否变化 | 实现把"相机模式图像源结果带错误码或取图失败次数增加"也判为取图失败；拔网线那次一起看 |
+| 本机通道与方案加载 | 用一个真实方案走一遍：预加载 → 程序传图（SDK 模式、本地图像模式各一个流程）→ 相机模式软触发 → `ListModules` / `ListOutputs` → 正常退出后 VisionMasterServer 无 0xE0000700 |
+
+---
+
+## 16. 第一期实现记录（2026-12-09）
+
+### 16.1 与本稿不同的地方
+
+| 项 | 本稿 | 实现 | 原因 |
+|---|---|---|---|
+| 配置存储 | `IParamService` POCO | JSON 文件 + `AtomicFile`（§5.5） | 参数实体在 PF.Data，本包不该依赖它；系统参数表还会清理"不在项目默认参数集里"的行，每个项目都得记得登记，漏了就是保存后重启丢失 |
+| 目标框架 | net8.0-windows | net8.0 | 不需要 WPF；与 PF.Vision.Halcon、PF.Infrastructure 一致 |
+| 单实例规则 | 整机一个方案实例 | 整机最多一个**非仿真**实例，仿真实例不限 | 仿真实例不启动 worker，不受 SDK 限制 |
+| SDK 事件 | `OnServerStatusCallBack` 等 | 订阅 `OnXxxEvent` 版本（`OnServerStatusEvent`、`OnProxyCrashEvent`、`OnSolutionLoadProgressEvent`、`OnModelLoadWarnEvent`、`OnDongleEvent`、`OnCameraConnectStatusCallBackEvent`） | `OnXxxCallBack` 版本的委托类型在 `Apps.UIHelper.dll` 里，worker 不引用它；`OnXxxEvent` 的委托在 VM.PlatformSDKCS |
+| 相机序列号来源 | 枚举 `GlobalCameraModuleTool` | 只用相机上下线事件里的 SN（加载期间收集）+ 配置的 `CameraSerials` | 手头没有 `GlobalCameraModuleCs.dll`，不加第四个引用；上机后如发现事件不可靠再补 |
+| 喂图像素格式 | 整数格式码 | `ImageBaseData(..., VMPixelFormat.VM_PIXEL_MONO_08 / VM_PIXEL_RGB24_C3)` | SDK 有类型化重载，避开 1/2 与 17301505/35127316 两套数字的歧义 |
+| 流程输入传图（`SetInputImage_V2`）、`ControlInputs` | 方式 A 的另一种约定 | 未做；`ControlInputs` 记 Warn 后忽略 | 第一期不需要 |
+| `LoadTimeoutMs` 与主控超时比较的 Warn | 建议做 | 未做 | 需要框架公开主控的超时值，放到第二期一起做 |
+
+### 16.2 实现中补的细节
+
+- worker 的 `Main` 不碰任何 VisionMaster 类型：本机没装运行时时，加载 VM.Core 的失败被接住，写进 worker 日志并以退出码 3 退出，主程序报 `VM_WORKER_001` 并写明"本机未安装 VisionMaster 运行时或版本不符"。
+- 超时与意外断开的顺序：先认领在途请求、报警、排后台重启、结束 worker，**最后**才让调用方拿到 `Timeout` / `NotReady`。否则工站拿到失败结果立刻复位时报警还没出现，复位直接返回成功（验证时实际出现过）。
+- 取消只是不再等应答；那条请求的超时照样由看门狗判定，期间后续请求排队，不会读到错位应答。
+- 管道名、共享内存名每次启动都带新 GUID，旧 worker 还没完全退出时不会撞名。
+
+### 16.3 已做的验证（本机无 VisionMaster 运行时）
+
+- Release 编译：worker、库、Demo Shell 均 0 错误 0 警告；Shell 输出目录有 `VisionWorker\`；nupkg 含 `tools\VisionWorker\`、`build\` / `buildTransitive\` targets，依赖里没有 worker。
+- 临时控制台程序（不进仓库）55 项，连跑 3 次全过：仿真（取图校验、输出、`ToRecords`）、单实例规则、无运行时时启动失败不挂起且报警、复位失败保留报警；用一个只说协议的假 worker 验证共享内存传图、请求校验、8 路并发、取图失败分类与只清报警的复位、执行超时报警 + 复位等重启完成、取消、处理中崩溃 → 报警 → 自动重启 → 自动消警、协议版本不一致、正常关闭。
+- 未做：Demo Shell 仿真启动走一遍；真机全部（§14.3）。
 
 ---
 

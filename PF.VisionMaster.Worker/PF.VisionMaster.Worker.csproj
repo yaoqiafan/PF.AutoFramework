@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    VisionMaster worker：独立进程（net48 x64）。VisionMaster SDK 只支持 .NET Framework、且重度 native interop，
+    放在独立进程里隔离崩溃。主程序（PF.Vision.VisionMaster，net8.0）经命名管道 + 共享内存与它通信。
+    协议源码只有一份（PF.Vision.VisionMaster\Protocol\），这里以链接方式编进来。
+    编译产物由 PF.Vision.VisionMaster 带进输出目录的 VisionWorker\ 与 nupkg 的 tools\VisionWorker\；本项目自己不打包。
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- VisionMaster 算法模块只有 x64 -->
+    <PlatformTarget>x64</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <AssemblyName>PF.VisionMaster.Worker</AssemblyName>
+    <RootNamespace>PF.VisionMaster.Worker</RootNamespace>
+    <Version>1.0.0</Version>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- 固定输出目录（PF.Vision.VisionMaster.csproj 的 PFVisionWorkerOutputDir 指向这里） -->
+    <OutputPath>bin\$(Configuration)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\PF.Vision.VisionMaster\Protocol\*.cs" Link="Protocol\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" />
+    <!-- net48 框架程序集：本地图像模式喂图时把像素写成临时 BMP -->
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <!--
+    只引用这三个 VisionMaster 库：方案 / 流程用 VM.Core，基础类型用 VM.PlatformSDKCS，喂图用 ImageSourceModuleCs。
+    新增算法只改方案文件，不加引用（按 VmIO.TypeName 通用取值）。
+    Private=False：运行时从目标机 VisionMaster 安装（GAC）加载，必须与现场版本一致；仓库里的副本是 4.4.3，只用于编译。
+  -->
+  <ItemGroup>
+    <Reference Include="VM.Core">
+      <HintPath>..\DLL\VisionMaster\VM.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="VM.PlatformSDKCS">
+      <HintPath>..\DLL\VisionMaster\VM.PlatformSDKCS.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="ImageSourceModuleCs">
+      <HintPath>..\DLL\VisionMaster\ImageSourceModuleCs.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

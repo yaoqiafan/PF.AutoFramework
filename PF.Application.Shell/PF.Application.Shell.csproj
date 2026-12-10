@@ -28,6 +28,8 @@
 	  <ProjectReference Include="..\PF.CommonTools\PF.CommonTools.csproj" />
 	  <!-- 视觉服务层：Shell 编译期需要 AddVisionServices 扩展方法 -->
 	  <ProjectReference Include="..\PF.Vision.Halcon\PF.Vision.Halcon.csproj" />
+  <!-- VisionMaster：编译时把 worker 复制到输出目录 VisionWorker\ -->
+  <ProjectReference Include="..\PF.Vision.VisionMaster\PF.Vision.VisionMaster.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

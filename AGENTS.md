@@ -53,7 +53,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerf
 /01. Foundation       — PF.Core（73 个公开接口，零外部依赖）/ PF.Infrastructure（硬件/模组/工站基类）
 /02. UI               — PF.UI.Controls / PF.UI.Infrastructure / PF.UI.Resources / PF.UI.Shared
 /03. Data             — PF.Data（EF Core + Repository）/ PF.SecsGem.DataBase
-/04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）
+/04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）/ PF.Vision.Halcon / PF.Vision.VisionMaster（+ net48 独立进程 PF.VisionMaster.Worker）
 /05. Modules          — Alarm / Debug / Identity / Logging / Parameter / ProductionRecord / SecsGem
 /06. Application      — PF.Application.Shell（WPF 入口，全量 DI 注册）
 /07. Workstation      — PF.WorkStation.AutoOcr + AutoOcr.UI（完整 Demo）
@@ -190,6 +190,7 @@ ReinitializationRequired    → ReinitializeRequiredEvent
 | **StationSyncService** | 命名信号量跨工站协同：`WaitAsync(name, token)` / `Release(name)` / `ResetSingleSignal(name, initialCount)` |
 | **SpeechService**（PF.CommonTools） | System.Speech（SAPI5，离线）；`Speak(text, priority, source)` 入队立即返回、`SpeakAsync` 等这一句结束，全局串行，`High` 插队并打断当前普通播报；`source` 由调用方显式传入（工站名等），只进播报记录（内存 200 条 + `RecordUpdated`）；`SaveToWaveFileAsync` 用独立合成器出 WAV，不占扬声器；无语音包时 `IsAvailable=false` 全部空操作；语音/音量/语速/静音/常用语存 `speech_config.json`（防抖 500ms），调试页「语音播报调试」仅超级用户。实测打断时 System.Speech 把 `OperationCanceledException` 放进 `e.Error` 而不置 `Cancelled` |
 | **ProductionDataService** | 泛型 `RecordAsync<TData>()` POCO → JSON 非阻塞写入；`DataRecorded` 事件实时订阅；支持 Excel（NPOI）/ CSV 导出 |
+| **VisionMaster**（PF.Vision.VisionMaster，可选包，不进 Meta） | Shell `RegisterVisionServices` 里 `containerRegistry.AddVisionMaster(默认配置)` 注册 `IVisionMasterManager` 并后台预加载；`Get(name)` 得到 `IVisionMasterService`（= `IVisionService` + `IMonitoredResource`）。一个方案 = 一个 net48 x64 worker 进程（命名管道 + 共享内存传图），**整机最多一个非仿真实例**（SDK 限制）。两种取图：程序传图（图像源保存为 SDK / 本地图像模式）/ VisionMaster 自己取图（相机模式软触发），每次执行按保存模式校验。结果带 `FailureKind`（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法），只有取图失败、超时报警，算法失败交给工站。`EnsureStartedAsync` 幂等；执行请求从不顺带启动；只有查询类请求自动重试一次。worker 意外退出后台重启并自动消警；复位按报警原因恢复，需重启的会等方案重新加载完。配置 `{ConfigPath}\VisionMaster\VisionMasterSettings.json`，每实例单独仿真（不跟硬件全局仿真）。设计稿 `DOC/VisionMaster集成设计稿.md` |
 
 ---
 
@@ -311,6 +312,11 @@ D:\PFConfig\PFAutoFrameWork\
 | 机构初始化取不到设备 | 构造函数调用了 `GetDevice` | 在 `InternalInitializeAsync` 延迟解析 |
 | 外部进程 / 服务出故障，报警列表里没有 | 资源既没 `RegisterResource` 到模组、也没在 `IMonitoredResourceRegistry` 登记，报警只写日志 | 工站离不开它就挂模组，否则全局登记；两处都挂会报两条 |
 | 带视觉方案等慢资源的工站复位 / 初始化报超时 | 资源有报警时 `ResetAsync` 要等恢复完成，超过主控 `ResetTimeout`（默认 30 s，单工站复位同样用它）/ `InitializeTimeout`（120 s） | 在主控子类重写这两个超时，按资源实际恢复时间留余量 |
+| VisionMaster 出故障（worker 崩溃、相机离线、执行超时）报警列表里没有 | 方案实例既没在模组里 `RegisterResource`，也没在 `IMonitoredResourceRegistry` 登记，报警只写日志 | 用到它的模组 `InternalInitializeAsync` 里 `RegisterResource(instance)` + `await instance.EnsureStartedAsync(token)`（示例见 Demo `WSDetectionModule`） |
+| VisionMaster 第二个方案实例取不到（"整机只能运行一个 worker"） | SDK 限制：同一时间只能有一个程序 / 进程使用 VisionMaster SDK，配置里第二个非仿真实例被拒绝 | 把流程合并进同一个方案；仿真实例不受限 |
+| VisionMaster 启动报 VM_WORKER_001"无法加载 VisionMaster SDK" | 本机没装 VisionMaster 运行时，或版本 / 位数与 worker 编译所用（仓库 `DLL\VisionMaster\`，4.4.3）不一致 | 装对应版本运行时；现场版本不同时用现场的三个 VM 库重新编译 worker。worker 日志在 `D:\PF_Logs\Vision\VisionMasterWorker\` |
+| VisionMaster 执行一直返回 InvalidRequest"需要程序传图 / 不能传图" | 请求带不带图与方案里图像源**保存时**的取图方式不符（SDK / 本地图像模式要传图，相机模式不能传图） | 改请求，或在 VisionMaster 里改图像源模式后重新保存方案，再点「重启实例」（worker 里已加载的方案不会跟着磁盘文件变） |
+| 发布 / 安装包里缺 `VisionWorker\` 目录 | worker 由 `PF.Vision.VisionMaster` 包的 targets 在编译 / 发布时复制，手工拷 exe 时漏了 | 整个输出目录一起发布；`dotnet publish` 也会带上 |
 | 设备掉线/限位不报警 | 机构 `InitializeAsync` 会抑制其设备的健康监控，成功后保持抑制，等工站回零后 `ResumeHealthMonitoring()` | 工站流程回零完成后调用 `ResumeHealthMonitoring()`；重写 `GetMechanisms()` 后 `ExecuteInitializeAsync` 结束时框架会兜底恢复。调试页手动初始化模组用 `InitializeStandaloneAsync()` |
 | 自定义 POCO 参数保存成功、重启后没了 | 没 `RegisterParamType` 注册，落到系统参数表，且不在项目默认参数集里，启动清理删掉了（日志有"参数类型…未注册"和"[参数清理]"） | `RegisterParamType<实体, 模型>()` 注册到合适的表，或把它写进 `GetSystemDefaults()` |
 | 工站在空跑/某模式下一启动就报"业务循环意外结束" | 该模式的 `ProcessXxxLoopAsync` 直接 `return` 了 | 实现循环；暂不支持的模式也要 `await Task.Delay(Timeout.Infinite, token)` 等待取消，而不是返回 |

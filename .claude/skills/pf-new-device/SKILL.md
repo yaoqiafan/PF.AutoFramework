@@ -18,6 +18,7 @@ argument-hint: "[设备型号 / 通讯方式]"
    - 工站离不开它 → 用它的模组 `RegisterResource(resource)`（工站停下、复位时恢复，见 `pf-new-station`）；
    - 不属于工站、只需提示 → `IMonitoredResourceRegistry.Register(resource)`（只报警不停线，报警 Source = `ResourceId`，人工清除后调它的 `ResetAsync`）。两种只选一种。
    - `ResetAsync` 约定：**没报警时立即返回 true**；有报警时等真正恢复才返回。健康检查只在就绪状态做（`IsHealthCheckActive`），启动中不查；启动失败用返回值让模组初始化失败。
+   - 现成的例子：海康 VisionMaster 已做成这类资源（包 `PF.Vision.VisionMaster`，`IVisionMasterManager` / `IVisionMasterService`），**不要再写 VisionMaster 设备类**。VisionMaster 方案里用到的相机由 VisionMaster 打开，不要再在硬件表里配同一台相机（序列号重复会报 `VM_CAM_001`）。
 
 ## 1. 框架已有实现类（工厂 key = Config.xlsx「硬件设备」表「实现类」）
 运动卡 `LTDMCMotionCard`；轴 `EtherCatAxis`；IO `EtherCatIO`；辅助编码器 `EtherCatAuxEncoder`；模拟量 `EtherCatAnalogIO`；扫码 `HKBarcodeScan` / `MvCodeReaderBarcodeScan` / `KeyenceBarcodeScan`；智能相机 `KeyenceIntelligentCamera`；网络摄像机 `HikNetworkCamera`；光源 `CTS_LightController` / `HikComLightController`；采集卡 `HikFrameGrabberCard`；线阵相机 `HikLineScanCamera`。

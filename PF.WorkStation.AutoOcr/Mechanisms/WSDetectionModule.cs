@@ -12,6 +12,7 @@ using PF.Core.Interfaces.Logging;
 using PF.Core.Models;
 using PF.Infrastructure.Mechanisms;
 using PF.Services.Hardware;
+using PF.Vision.VisionMaster;
 using PF.Workstation.AutoOcr.CostParam;
 using PF.WorkStation.AutoOcr.CostParam;
 using System;
@@ -93,6 +94,10 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
         /// <summary>获取相机实例</summary>
         public IIntelligentCamera Camera => _camera;
 
+        private IVisionMasterService _vision;
+        /// <summary>VisionMaster 方案实例（示例；未配置时为 null）</summary>
+        public IVisionMasterService Vision => _vision;
+
         /// <inheritdoc/>
         public override bool IsInSafePosition
             => IsAxisAtPoint(_xAxis, nameof(XAxisPoint.待机位))
@@ -167,6 +172,20 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
             RegisterHardwareDevice(_yAxis as IHardwareDevice);
             RegisterHardwareDevice(_zAxis as IHardwareDevice);
             RegisterHardwareDevice(_camera as IHardwareDevice);
+
+            // VisionMaster 示例（受监控资源）：实例出故障时本工站进报警，人工复位时自动恢复。
+            // Demo 的「主方案」是仿真实例；项目没注册 VisionMaster 或没配这个实例时跳过。
+            if (Provider.IsRegistered<IVisionMasterManager>()
+                && Provider.Resolve<IVisionMasterManager>().TryGet("主方案", out var vision))
+            {
+                _vision = vision;
+                RegisterResource(vision);
+                if (!await vision.EnsureStartedAsync(token))
+                {
+                    _logger.Error($"[{MechanismName}] VisionMaster 实例「{vision.Name}」启动失败（{vision.State}），原因见报警列表");
+                    return false;
+                }
+            }
 
             await ConfirmEunmPoints();
 

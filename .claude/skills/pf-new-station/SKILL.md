@@ -39,6 +39,7 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 1. 构造函数签名 `(…, IHardwareManagerService, IParamService, ILogService)` 传给 `base(name, …)`；**构造函数里禁止 `GetDevice`**，一律在 `InternalInitializeAsync` 里解析，解析不到 `_logger.Error` 后 `return false`。
 2. 每个设备 `RegisterHardwareDevice(device)`（报警聚合 + 批量复位）；有轴就 `EnsurePointsExist<TPointEnum>(axis)`，有模拟量就 `await EnsureAnalogChannelsAsync<TIn,TOut>(dev)`。
    模组离不开的**非硬件资源**（外部视觉进程、服务、通讯链路等实现了 `IMonitoredResource` 的对象）用 `RegisterResource(resource)`：报警同样冒泡到工站、复位时一并恢复、初始化期间同样被抑制。同一资源不要再在 `IMonitoredResourceRegistry` 全局登记（会报两条）。恢复慢的资源（复位要等几分钟）须在主控重写 `ResetTimeout` / `InitializeTimeout` 留出余量，否则复位、初始化会报超时。
+   典型例子是 VisionMaster 方案实例（包 `PF.Vision.VisionMaster`）：`_vision = manager.Get("方案名"); RegisterResource(_vision); if (!await _vision.EnsureStartedAsync(token)) return false;`（`IVisionMasterManager` 构造注入；框架 Demo 的 `WSDetectionModule` 有示例）。执行结果看 `FailureKind`：`AlgorithmFailed` 由工站自己处理（不报警），取图失败、超时已经报警。
 3. 对外动作方法返回 `MechResult` / `MechResult<T>`，入口 `token.ThrowIfCancellationRequested(); CheckReady();`；`catch (OperationCanceledException) { throw; }` 必须在通用 catch 之前，不能把取消吞成失败。
 4. 轴运动用基类 `MoveToPointAndWaitAsync` / `MoveMultiAxesToPointsAsync` / `WaitHomeDoneAsync`（自带到位校验与暂停感知），不要自己写轮询。
 5. `InternalStopAsync` 停所有运动；有 AO 的显式 `await 模拟量设备.ApplySafeOutputsAsync()`（`IAnalogIOController`，框架不自动写安全值）。

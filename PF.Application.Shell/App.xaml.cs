@@ -34,6 +34,8 @@ using PF.Modules.Production;
 using PF.Modules.SecsGem;
 using PF.UI.Infrastructure.Dialog.Basic;
 using PF.Vision.Halcon.Extensions;
+using PF.Vision.VisionMaster.Extensions;
+using PF.Vision.VisionMaster.Settings;
 using PF.Workstation.AutoOcr.CostParam;
 using PF.WorkStation.AutoOcr.CostParam;
 using PF.WorkStation.AutoOcr.Mechanisms;
@@ -668,12 +670,37 @@ namespace PF.Application.Shell
 
         #region 视觉服务
 
-        /// <summary>注册 Halcon 视觉引擎服务（AddVisionServices 扩展，含三模式引擎管理器）。</summary>
+        /// <summary>
+        /// 注册视觉服务：Halcon（AddVisionServices，含三模式引擎管理器）+ VisionMaster（AddVisionMaster）。
+        /// <para>VisionMaster 示例实例「主方案」默认仿真，开发电脑不需要 VisionMaster 运行时；现场改
+        /// {配置目录}\VisionMaster\VisionMasterSettings.json 里的 IsSimulated / SolutionPath。</para>
+        /// </summary>
         protected override void RegisterVisionServices(IContainerRegistry containerRegistry)
         {
             containerRegistry.AddVisionServices(
                 procedureDirectory: ConstGlobalParam.VisionProceduresPath,
                 pipelineDirectory: ConstGlobalParam.VisionWorkflowsPath);
+
+            containerRegistry.AddVisionMaster(() => new VisionMasterSettings
+            {
+                Instances =
+                {
+                    new VisionMasterInstanceSettings
+                    {
+                        Name = "主方案",
+                        SolutionPath = "主方案.sol",   // 相对 {配置目录}\Vision\VisionMaster\
+                        IsSimulated = true,
+                        SimulatedProcedures =
+                        {
+                            ["读码"] = new SimulatedProcedureResult
+                            {
+                                DelayMs = 50,
+                                StringOutputs = { ["条码识别1.CodeStr"] = new[] { "SIM-0001" } },
+                            },
+                        },
+                    },
+                },
+            });
         }
 
         #endregion

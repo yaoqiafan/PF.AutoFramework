@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Common.props" Condition="Exists('..\Common.props')" />
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <Version>1.0.0</Version>
+    <PackageReleaseNotes>
+v1.0.0 — 首发：海康 VisionMaster 视觉引擎接入（服务 + 受监控资源）
+
+[新增]
+- IVisionMasterManager（DI 单例）/ IVisionMasterService（继承 IVisionService 与 IMonitoredResource）：
+  一个方案 = 一个独立 worker 进程（net48 x64，PF.VisionMaster.Worker.exe），命名管道一问一答 + 共享内存传图。
+- 两种取图方式：程序传图（图像源保存为 SDK / 本地图像模式）；VisionMaster 自己取图（相机模式，软触发）。
+  每次执行按方案里图像源保存的模式校验请求带不带图。
+- 程序启动后后台预加载方案；EnsureStartedAsync 幂等；worker 意外退出后自动重启并重新加载方案；
+  执行超时、取图失败、相机离线、加密狗异常、VisionMaster 服务崩溃等均报警（报警码 VM_*，编号 492xx）。
+- 执行结果带失败类型（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法）与模块错误列表；输出采集新增 POINT / pointset。
+- 每个实例可单独仿真（不需要 VisionMaster 运行时）。
+
+[升级须知 / 部署要求]
+- 目标机须安装 VisionMaster 运行时并完成授权（含 VisionMasterServer 服务），安装包不负责。
+- worker 按 VisionMaster 4.4.3 的 SDK 编译；现场版本不同时，用现场安装目录的 VM.Core / VM.PlatformSDKCS / ImageSourceModuleCs 重新编译 worker。
+- 整机只能运行一个 worker（同一时间只能有一个程序使用 VisionMaster SDK），配置里第二个非仿真实例会被拒绝。
+- 用 VisionMaster 的项目要按方案实际加载时间调大主控 ResetTimeout / InitializeTimeout（复位时会等方案重新加载完成）。
+    </PackageReleaseNotes>
+    <Description>海康 VisionMaster 视觉引擎服务（Layer 04）：独立 worker 进程封装 VisionMaster SDK，实现 IVisionService，并作为受监控资源接入报警与复位；零 WPF 依赖。worker 随包分发，编译时复制到输出目录的 VisionWorker\。</Description>
+    <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+    <!-- worker 编译产物目录（见 PF.VisionMaster.Worker.csproj 的 OutputPath） -->
+    <PFVisionWorkerOutputDir>$(MSBuildThisFileDirectory)..\PF.VisionMaster.Worker\bin\$(Configuration)\</PFVisionWorkerOutputDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Core" />
+    <!-- 主程序侧解码 JPEG / 图片文件（Windows 专用，CA1416 已全局抑制） -->
+    <PackageReference Include="System.Drawing.Common" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PF.Core\PF.Core.csproj" />
+    <ProjectReference Include="..\PF.Infrastructure\PF.Infrastructure.csproj" />
+    <!-- 只为保证构建顺序（worker 先编译），不引用其程序集：worker 是 net48 独立进程 -->
+    <ProjectReference Include="..\PF.VisionMaster.Worker\PF.VisionMaster.Worker.csproj"
+                      ReferenceOutputAssembly="false"
+                      SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 包内：build\ 与 buildTransitive\ 各放一份 targets，业务项目编译 / 发布时把 tools\VisionWorker\ 复制到输出目录 VisionWorker\ -->
+    <None Include="build\PF.Vision.VisionMaster.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <!--
+    仓库内（项目引用方式）：把 worker 编译产物作为本项目的"复制到输出目录"项，引用本项目的 Shell 会一并复制到 VisionWorker\。
+    同时打进 nupkg 的 tools\VisionWorker\。必须在 Target 里通配：求值阶段 worker 还没编译，目录可能是空的。
+    VisionMaster 自己的库（VM.*）不在其中：worker 引用时 Private=False，目标机从 VisionMaster 安装目录 / GAC 加载。
+  -->
+  <Target Name="PFIncludeVisionWorkerFiles" BeforeTargets="AssignTargetPaths;_GetPackageFiles">
+    <ItemGroup>
+      <_PFVisionWorkerFile Include="$(PFVisionWorkerOutputDir)**\*" Exclude="$(PFVisionWorkerOutputDir)**\*.pdb;$(PFVisionWorkerOutputDir)**\*.xml" />
+      <None Include="@(_PFVisionWorkerFile)"
+            Link="VisionWorker\%(RecursiveDir)%(Filename)%(Extension)"
+            CopyToOutputDirectory="PreserveNewest"
+            CopyToPublishDirectory="PreserveNewest"
+            Pack="true"
+            PackagePath="tools\VisionWorker\%(RecursiveDir)"
+            Visible="false" />
+    </ItemGroup>
+    <Warning Condition="'@(_PFVisionWorkerFile)' == ''"
+             Text="未找到 VisionMaster worker 编译产物（$(PFVisionWorkerOutputDir)），输出目录将缺少 VisionWorker\。" />
+  </Target>
+
+</Project>
