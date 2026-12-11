@@ -19,8 +19,6 @@
       "bash(Get-Content:*)",
       "bash(Get-Item:*)",
       "bash(Get-Process:*)",
-      "bash(node DOC/validate-alarms.js:*)",
-      "bash(node DOC/generate-alarm-table.js:*)",
       "bash(cmd /c publish-only.bat:*)",
       "bash(cmd /c push-only.bat:*)",
       "bash(powershell -NoProfile -ExecutionPolicy Bypass -File:*)",
