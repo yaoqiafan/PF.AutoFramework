@@ -20,6 +20,15 @@ public interface IMonitoredResource
     /// <summary>当前是否处于报警状态。</summary>
     bool HasAlarm { get; }
 
+    /// <summary>当前状态文字（界面显示用，如"就绪""重新加载中"）。null = 界面只按 <see cref="HasAlarm"/> 显示"正常 / 报警"。</summary>
+    string? StatusText => null;
+
+    /// <summary>最近一次报警（报警消除后仍保留，供界面显示"最近一次"）；从未报警为 null。</summary>
+    ResourceAlarmEventArgs? LastAlarm => null;
+
+    /// <summary><see cref="LastAlarm"/> 发生的时间。</summary>
+    DateTime? LastAlarmTime => null;
+
     /// <summary>资源发生故障时触发。</summary>
     event EventHandler<ResourceAlarmEventArgs> AlarmRaised;
 

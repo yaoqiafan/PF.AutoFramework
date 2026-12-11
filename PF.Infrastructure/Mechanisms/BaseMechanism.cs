@@ -406,6 +406,12 @@ namespace PF.Infrastructure.Mechanisms
             resource.AlarmAutoCleared += OnResourceAlarmAutoCleared;
         }
 
+        /// <inheritdoc/>
+        public IReadOnlyList<IHardwareDevice> RegisteredDevices => SnapshotHardwares();
+
+        /// <inheritdoc/>
+        public IReadOnlyList<IMonitoredResource> RegisteredResources => SnapshotResources();
+
         /// <summary>锁内复制内部硬件列表快照，供含 await 的遍历在锁外安全迭代。</summary>
         private List<IHardwareDevice> SnapshotHardwares()
         {

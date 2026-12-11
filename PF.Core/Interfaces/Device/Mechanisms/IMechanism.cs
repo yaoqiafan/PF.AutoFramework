@@ -51,5 +51,19 @@ namespace PF.Core.Interfaces.Device.Mechanisms
         /// 紧急停止该模组内的所有动作（所有轴减速停，所有危险输出IO关闭）
         /// </summary>
         Task StopAsync();
+
+        /// <summary>
+        /// 已注册到本模组的硬件设备（快照，供界面观察；<c>BaseMechanism.RegisterHardwareDevice</c> 注册）。
+        /// 默认空：自行实现本接口的模组不用改。
+        /// </summary>
+        IReadOnlyList<PF.Core.Interfaces.Device.Hardware.IHardwareDevice> RegisteredDevices
+            => Array.Empty<PF.Core.Interfaces.Device.Hardware.IHardwareDevice>();
+
+        /// <summary>
+        /// 已注册到本模组的受监控资源（快照，供界面观察；<c>BaseMechanism.RegisterResource</c> 注册）。
+        /// 默认空：自行实现本接口的模组不用改。
+        /// </summary>
+        IReadOnlyList<PF.Core.Interfaces.Monitoring.IMonitoredResource> RegisteredResources
+            => Array.Empty<PF.Core.Interfaces.Monitoring.IMonitoredResource>();
     }
 }

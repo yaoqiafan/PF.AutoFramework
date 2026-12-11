@@ -32,6 +32,7 @@ using PF.Modules.Logging;
 using PF.Modules.Parameter;
 using PF.Modules.Production;
 using PF.Modules.SecsGem;
+using PF.Modules.VisionMaster;
 using PF.UI.Infrastructure.Dialog.Basic;
 using PF.Vision.Halcon.Extensions;
 using PF.Vision.VisionMaster.Extensions;
@@ -666,6 +667,8 @@ namespace PF.Application.Shell
             }
             moduleCatalog.AddModule<AutoOcrUIModule>();
             moduleCatalog.AddModule<HalconModule>();
+            // VisionMaster 调试页（可选模块，配合 RegisterVisionServices 里的 AddVisionMaster）
+            moduleCatalog.AddModule<VisionMasterModule>();
         }
 
         #endregion

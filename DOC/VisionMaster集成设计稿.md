@@ -381,6 +381,8 @@ HALCON 和 VisionMaster 共用一套标定。原则：**标定的数据、计算
 
 ## 11. 调试页 `PF.Modules.VisionMaster`
 
+> **已被 `DOC/调试观察页设计稿.md` §6 取代**（2026-12-10，已实现）。下面是原稿，保留作记录；"临时创建实例试其它方案"与单 worker 限制冲突，已取消。
+
 把 WinForms 的 `VisionFrm` 改写成 WPF 页面，作为侧边栏功能页（`[ModuleNavigation]`，按 `pf-ui-page` 注册页面权限，工程师及以上）：
 
 - 实例配置：增删实例、编辑 §5.5 的字段、"全部实例仿真"开关；保存后只重启改动了的实例。

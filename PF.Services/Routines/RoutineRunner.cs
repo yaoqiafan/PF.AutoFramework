@@ -38,10 +38,60 @@ public sealed class RoutineRunner : IRoutineRunner
     /// <inheritdoc/>
     public event EventHandler<string?>? CurrentRoutineChanged;
 
+    /// <summary>执行记录最多保留条数。</summary>
+    private const int MaxRecentResults = 50;
+
+    private readonly LinkedList<RoutineRunResult> _recent = new();
+    private readonly object _recentLock = new();
+    private RoutineProgress? _currentProgress;
+    private DateTime? _currentStartedAt;
+    private bool _currentRequiresDoorLock;
+
+    /// <inheritdoc/>
+    public RoutineProgress? CurrentProgress => Volatile.Read(ref _currentProgress);
+
+    /// <inheritdoc/>
+    public DateTime? CurrentStartedAt { get { lock (_recentLock) return _currentStartedAt; } }
+
+    /// <inheritdoc/>
+    public bool CurrentRequiresDoorLock => Volatile.Read(ref _currentRequiresDoorLock);
+
+    /// <inheritdoc/>
+    public event EventHandler<RoutineProgress>? ProgressChanged;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<RoutineRunResult> RecentResults { get { lock (_recentLock) return [.. _recent]; } }
+
+    /// <inheritdoc/>
+    public event EventHandler<RoutineRunResult>? RunCompleted;
+
     /// <inheritdoc/>
     public async Task<RoutineRunResult> RunAsync(IMachineRoutine routine, IProgress<RoutineProgress>? progress = null, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(routine);
+        var startedAt = DateTime.Now;
+        var r = await RunCoreAsync(routine, progress, token).ConfigureAwait(false);
+        var result = new RoutineRunResult
+        {
+            RoutineName = r.RoutineName, Outcome = r.Outcome, ErrorCode = r.ErrorCode, Message = r.Message,
+            Elapsed = r.Elapsed, StartedAt = startedAt,
+        };
+        lock (_recentLock)
+        {
+            _recent.AddFirst(result);
+            while (_recent.Count > MaxRecentResults) _recent.RemoveLast();
+        }
+        var handler = RunCompleted;
+        if (handler != null)
+        {
+            try { handler(this, result); }
+            catch (Exception ex) { _logger?.Error($"[例程] RunCompleted 订阅者异常：{ex.Message}", LogCategories.System); }
+        }
+        return result;
+    }
+
+    private async Task<RoutineRunResult> RunCoreAsync(IMachineRoutine routine, IProgress<RoutineProgress>? progress, CancellationToken token)
+    {
         var name = string.IsNullOrWhiteSpace(routine.Name) ? routine.GetType().Name : routine.Name;
 
         if (!await _gate.WaitAsync(0).ConfigureAwait(false))
@@ -70,10 +120,13 @@ public sealed class RoutineRunner : IRoutineRunner
             linked = CancellationTokenSource.CreateLinkedTokenSource(token, occupancy.AbortToken);
             Volatile.Write(ref _abortReason, null);
             Volatile.Write(ref _runCts, linked);
+            Volatile.Write(ref _currentProgress, null);
+            Volatile.Write(ref _currentRequiresDoorLock, routine.RequiresDoorLock);
+            lock (_recentLock) _currentStartedAt = DateTime.Now;
             SetCurrent(name);
             Log($"例程「{name}」开始（安全门{(occupancy.HoldsDoorLock ? "已上锁" : "不上锁")}）");
 
-            var context = new RoutineContext(name, progress, _logger);
+            var context = new RoutineContext(name, progress, _logger, OnProgress);
             RoutineRunResult result;
             try
             {
@@ -113,7 +166,13 @@ public sealed class RoutineRunner : IRoutineRunner
             try { occupancy?.Dispose(); }
             catch (Exception ex) { _logger?.Error($"[例程] 「{name}」释放主控占用异常：{ex.Message}", LogCategories.System); }
             linked?.Dispose();
-            if (occupancy != null) SetCurrent(null);
+            if (occupancy != null)
+            {
+                Volatile.Write(ref _currentProgress, null);
+                Volatile.Write(ref _currentRequiresDoorLock, false);
+                lock (_recentLock) _currentStartedAt = null;
+                SetCurrent(null);
+            }
             _gate.Release();
         }
     }
@@ -164,18 +223,29 @@ public sealed class RoutineRunner : IRoutineRunner
 
     private void Log(string text) => _logger?.Info("[例程] " + text, LogCategories.System);
 
+    private void OnProgress(RoutineProgress p)
+    {
+        Volatile.Write(ref _currentProgress, p);
+        var handler = ProgressChanged;
+        if (handler == null) return;
+        try { handler(this, p); }
+        catch (Exception ex) { _logger?.Warn($"[例程] ProgressChanged 订阅者异常：{ex.Message}", LogCategories.System); }
+    }
+
     private sealed class RoutineContext : IRoutineContext
     {
         private readonly IProgress<RoutineProgress>? _progress;
         private readonly ILogService? _logger;
+        private readonly Action<RoutineProgress> _broadcast;
         private string? _status;
         private int _current, _total;
 
-        public RoutineContext(string name, IProgress<RoutineProgress>? progress, ILogService? logger)
+        public RoutineContext(string name, IProgress<RoutineProgress>? progress, ILogService? logger, Action<RoutineProgress> broadcast)
         {
             RoutineName = name;
             _progress = progress;
             _logger = logger;
+            _broadcast = broadcast;
         }
 
         public string RoutineName { get; }
@@ -196,7 +266,9 @@ public sealed class RoutineRunner : IRoutineRunner
 
         private void Report()
         {
-            try { _progress?.Report(new RoutineProgress(RoutineName, _status, _current, _total)); }
+            var p = new RoutineProgress(RoutineName, _status, _current, _total);
+            _broadcast(p);
+            try { _progress?.Report(p); }
             catch (Exception ex) { _logger?.Warn($"[例程] 进度回调异常：{ex.Message}", LogCategories.System); }
         }
     }

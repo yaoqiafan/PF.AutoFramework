@@ -34,6 +34,9 @@ namespace PF.Modules.Debug
 
             // 语音播报调试页改的是全局语音设置（直接影响运行中的工站播报并落盘），只给超级用户
             DefaultPermissions.RegisterViews(UserLevel.SuperUser, NavigationConstants.Views.SpeechDebugView);
+
+            // 资源与例程页只观察；唯一的操作「中止例程」往安全方向走，不登记运行中锁定
+            DefaultPermissions.RegisterViews(UserLevel.Engineer, NavigationConstants.Views.ResourceRoutineDebugView);
         }
 
         /// <summary>注册调试模块的视图和对话框</summary>
@@ -96,6 +99,9 @@ namespace PF.Modules.Debug
 
             // 语音播报调试（ISpeechService 由 PF.Application.Base 注册）
             containerRegistry.RegisterForNavigation<SpeechDebugView, SpeechDebugViewModel>(NavigationConstants.Views.SpeechDebugView);
+
+            // 资源与例程（受监控资源总览 + 例程观察 / 中止）
+            containerRegistry.RegisterForNavigation<ResourceRoutineDebugView, ResourceRoutineDebugViewModel>(NavigationConstants.Views.ResourceRoutineDebugView);
 
             // 6. 注册三个通讯实例参数修改对话框
             containerRegistry.RegisterDialog<TcpServerParamDialog, TcpServerParamDialogViewModel>(nameof(TcpServerParamDialog));

@@ -142,6 +142,9 @@ namespace PF.Core.Constants
             /// <summary>语音播报调试视图（ISpeechService 的设置、试播、生成 WAV、播报记录）</summary>
             public const string SpeechDebugView = nameof(SpeechDebugView);
 
+            /// <summary>资源与例程视图（受监控资源总览 + 例程运行观察）</summary>
+            public const string ResourceRoutineDebugView = nameof(ResourceRoutineDebugView);
+
             #endregion
 
             #region 主界面

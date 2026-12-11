@@ -47,6 +47,7 @@
 	  <ProjectReference Include="..\PF.Modules.SecsGem\PF.Modules.SecsGem.csproj" />
 	  <ProjectReference Include="..\PF.WorkStation.AutoOcr.UI\PF.WorkStation.AutoOcr.UI.csproj" />
 	  <ProjectReference Include="..\PF.Modules.Halcon\PF.Modules.Halcon.csproj" />
+	  <ProjectReference Include="..\PF.Modules.VisionMaster\PF.Modules.VisionMaster.csproj" />
 	</ItemGroup>
 
 </Project>

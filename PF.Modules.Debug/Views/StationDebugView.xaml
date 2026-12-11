@@ -84,7 +84,7 @@
 
                     <Separator
                         Margin="8,10"
-                        Background="{DynamicResource BorderColorBrush}"
+                        Background="{DynamicResource BorderBrush}"
                         DockPanel.Dock="Top" />
 
                     <!--  控制指令  -->
@@ -142,7 +142,7 @@
 
                     <Separator
                         Margin="8,6"
-                        Background="{DynamicResource BorderColorBrush}"
+                        Background="{DynamicResource BorderBrush}"
                         DockPanel.Dock="Top" />
 
                     <!--  工站列表标题  -->
@@ -169,7 +169,7 @@
                             <DataTemplate DataType="{x:Type vm:StationNavItem}">
                                 <Border
                                     Padding="10,8"
-                                    Background="{DynamicResource ThirdlyRegionColorBrush}"
+                                    Background="Transparent"
                                     CornerRadius="4">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -192,11 +192,11 @@
                                             <TextBlock
                                                 FontSize="12"
                                                 FontWeight="Medium"
-                                                Foreground="{DynamicResource PrimaryTextColorBrush}"
+                                                Foreground="{DynamicResource PrimaryTextBrush}"
                                                 Text="{Binding Title}" />
                                             <TextBlock
                                                 FontSize="10"
-                                                Foreground="{DynamicResource SecondaryTextColorBrush}"
+                                                Foreground="{DynamicResource SecondaryTextBrush}"
                                                 Text="{Binding StepDescription}"
                                                 TextTrimming="CharacterEllipsis" />
                                         </StackPanel>
@@ -252,7 +252,7 @@
                                     Padding="2,3"
                                     FontSize="11"
                                     FontWeight="SemiBold"
-                                    Foreground="{DynamicResource SecondaryTextColorBrush}"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="{Binding ScopeName}" />
                             </HierarchicalDataTemplate>
 

@@ -100,6 +100,19 @@ public interface IVisionMasterManager
     /// <summary>配置文件路径。</summary>
     string SettingsFilePath { get; }
 
+    /// <summary>实例列表变化（<see cref="ApplySettingsAsync"/> 新增 / 删除 / 重启实例后）时触发，可能在后台线程。</summary>
+    event EventHandler? InstancesChanged;
+
+    /// <summary>读取配置文件当前内容（界面编辑用；含启动时被拒绝的实例）。</summary>
+    Settings.VisionMasterSettings LoadSettings();
+
+    /// <summary>
+    /// 保存并立即应用新配置：新增的创建、删除的关闭、字段有变化的同名实例就地重启（实例对象不变，模组手里的引用继续有效）、没变化的不动。
+    /// 校验不通过（名称为空 / 重复、非仿真实例多于一个、非仿真没填方案路径）时返回失败，配置文件不写、实例不动。
+    /// <para>不判机台状态：调用方（VisionMaster 页）只在整机未运行、无例程占用时调用。改名 = 删旧建新，按旧名取过实例的模组要重新初始化。</para>
+    /// </summary>
+    Task<VisionMasterApplyResult> ApplySettingsAsync(Settings.VisionMasterSettings settings, CancellationToken token = default);
+
     /// <summary>关闭全部实例（先让 worker 释放 VisionMaster 方案再退出）。程序退出时会自动调用。</summary>
     Task ShutdownAsync();
 }

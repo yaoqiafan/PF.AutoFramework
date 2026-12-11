@@ -60,6 +60,19 @@ public abstract class MonitoredResourceBase : IMonitoredResource, IDisposable
     /// <summary>当前报警码（无报警时为 null）。</summary>
     public string? ActiveAlarmCode { get { lock (_alarmLock) return _activeAlarmCode; } }
 
+    private ResourceAlarmEventArgs? _lastAlarm;
+    private DateTime? _lastAlarmTime;
+
+    /// <inheritdoc/>
+    public ResourceAlarmEventArgs? LastAlarm { get { lock (_alarmLock) return _lastAlarm; } }
+
+    /// <inheritdoc/>
+    public DateTime? LastAlarmTime { get { lock (_alarmLock) return _lastAlarmTime; } }
+
+    /// <inheritdoc/>
+    /// <remarks>子类重写给出更细的状态（如"启动中""就绪"）；默认 null，界面按 <see cref="HasAlarm"/> 显示。</remarks>
+    public virtual string? StatusText => null;
+
     /// <inheritdoc/>
     public event EventHandler<ResourceAlarmEventArgs>? AlarmRaised;
 
@@ -104,9 +117,15 @@ public abstract class MonitoredResourceBase : IMonitoredResource, IDisposable
         }
 
         _logger?.Error($"[资源 {DisplayName}] 报警 [{errorCode}]：{message}", exception: exception);
+        var args = new ResourceAlarmEventArgs { ErrorCode = errorCode, Message = message, Exception = exception };
+        lock (_alarmLock)
+        {
+            _lastAlarm = args;
+            _lastAlarmTime = DateTime.Now;
+        }
         try
         {
-            AlarmRaised?.Invoke(this, new ResourceAlarmEventArgs { ErrorCode = errorCode, Message = message, Exception = exception });
+            AlarmRaised?.Invoke(this, args);
         }
         catch (Exception ex)
         {

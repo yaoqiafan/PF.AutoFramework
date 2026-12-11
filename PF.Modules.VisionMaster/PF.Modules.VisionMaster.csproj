@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\Common.Desktop.props" Condition="Exists('..\Common.Desktop.props')" />
+
+  <PropertyGroup>
+    <IsModuleProject>true</IsModuleProject>
+    <IsPackable>true</IsPackable>
+    <Version>1.0.0</Version>
+    <PackageReleaseNotes>
+v1.0.0 — 首发：VisionMaster 调试页（可选模块，不进 Meta）
+
+[新增]
+- 侧边栏「系统调试 → VisionMaster 调试」（工程师及以上，运行 / 初始化 / 复位期间对非超级用户锁定）：
+  选实例、启动、重启实例、加载进度；编辑全部实例配置（保存后立即生效，只重启有改动的实例）；
+  选流程、勾选采集模块与取回图像；导入本地图片（bmp / png / jpg，可按文件夹逐张）执行或相机模式软触发；
+  结果表格（成功 / 失败类型 / 分段耗时 / 模块错误 / 控制量），矩形、点、点集、圆、直线、圆环叠加在图上；连续执行看节拍。
+
+[升级须知]
+- 依赖 PF.Vision.VisionMaster：Shell 里 AddVisionMaster 注册管理服务，并在 ConfigureModuleCatalog 里 AddModule&lt;VisionMasterModule&gt;()。
+    </PackageReleaseNotes>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Description>VisionMaster 调试 Prism 模块（Layer 05）：实例状态与配置、流程执行、本地图片传图、结果表格与叠加显示；依赖 PF.Vision.VisionMaster 服务层，不依赖 VisionMaster 控件。</Description>
+    <GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Prism.Wpf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PF.Vision.VisionMaster\PF.Vision.VisionMaster.csproj" />
+    <ProjectReference Include="..\PF.UI.Infrastructure\PF.UI.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

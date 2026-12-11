@@ -27,7 +27,7 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
 {
     private static readonly TimeSpan ShutdownWait = TimeSpan.FromSeconds(5);
 
-    private readonly VisionMasterInstanceSettings _settings;
+    private VisionMasterInstanceSettings _settings;   // ApplySettingsAsync 就地替换（实例对象不变，模组手里的引用继续有效）
     private readonly IHardwareManagerService? _hardware;
     private readonly string _tag;
 
@@ -72,7 +72,29 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
     public string Name { get; }
 
     /// <inheritdoc/>
-    public string SolutionPath { get; }
+    public string SolutionPath { get; private set; }
+
+    /// <summary>当前生效的配置（副本，界面编辑用）。</summary>
+    internal VisionMasterInstanceSettings Settings => _settings;
+
+    /// <inheritdoc/>
+    public override string? StatusText
+    {
+        get
+        {
+            if (IsSimulated) return "仿真";
+            return State switch
+            {
+                VisionMasterInstanceState.Stopped => "未启动",
+                VisionMasterInstanceState.Starting => _lastLoadPercent is > 0 and < 100 ? $"启动中 {_lastLoadPercent}%" : "启动中",
+                VisionMasterInstanceState.Ready => "就绪",
+                VisionMasterInstanceState.Faulted => "故障",
+                _ => null,
+            };
+        }
+    }
+
+    private volatile int _lastLoadPercent;
 
     /// <inheritdoc/>
     public bool IsSimulated => _settings.IsSimulated;
@@ -205,6 +227,7 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
     {
         if (_disposed) return false;
         var sw = Stopwatch.StartNew();
+        _lastLoadPercent = 0;
         SetState(VisionMasterInstanceState.Starting);
         _logger?.Info($"[{_tag}] {trigger}：启动 worker 并加载方案 {SolutionPath}", LogCategories.Vision);
 
@@ -489,7 +512,8 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
             {
                 var e = WorkerJson.Deserialize<LoadProgressEvent>(msg.PayloadJson);
                 if (e == null) return;
-                try { LoadProgressChanged?.Invoke(this, (int)Math.Min(100, e.Percent)); } catch { }
+                _lastLoadPercent = (int)Math.Min(100, e.Percent);
+                try { LoadProgressChanged?.Invoke(this, _lastLoadPercent); } catch { }
                 break;
             }
         }
@@ -1025,6 +1049,60 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
     public Task<IVisionResult> ExecutePipelineAsync(VisionPipelineDefinition pipeline, Dictionary<string, object?>? externalInputs = null,
         CancellationToken cancellationToken = default)
         => throw new NotSupportedException("VisionMaster 的流程在方案里编排，不支持 ExecutePipelineAsync；请用 ExecuteAsync / RunAsync 执行方案里的流程。");
+
+    // ── 应用新配置（VisionMaster 页「保存」） ──────────────────────────────
+
+    /// <summary>
+    /// 就地换成新配置：等正在进行的启动结束 → 按规矩关闭 worker → 换配置 → 清报警 →
+    /// 仿真直接就绪；非仿真且 <c>PreloadOnStartup</c> 时后台重新加载，否则停在"未启动"等 <see cref="EnsureStartedAsync"/>。
+    /// 实例对象、<see cref="Name"/>、ResourceId 不变。
+    /// </summary>
+    internal async Task ApplySettingsAsync(VisionMasterInstanceSettings next)
+    {
+        if (_disposed) return;
+        Task<bool>? pending;
+        lock (_sync) pending = _startTask;
+        if (pending != null)
+        {
+            try { await pending.ConfigureAwait(false); } catch { /* 旧配置的启动结果无关紧要 */ }
+        }
+
+        await StopHealthMonitorAsync().ConfigureAwait(false);
+        WorkerClient? client;
+        lock (_sync)
+        {
+            client = _client;
+            _client = null;
+            _workerInfo = null;
+            _startTask = null;
+        }
+        if (client != null)
+        {
+            client.EventReceived -= OnWorkerEvent;
+            client.Disconnected -= OnWorkerDisconnected;
+            client.RequestTimedOut -= OnWorkerRequestTimedOut;
+            await client.ShutdownAsync(ShutdownWait).ConfigureAwait(false);
+            client.Dispose();
+        }
+
+        lock (_sync)
+        {
+            _settings = next;
+            SolutionPath = VisionMasterSettingsStore.ResolveSolutionPath(next.SolutionPath);
+            _solution = next.IsSimulated ? BuildSimulatedSolution() : null;
+            _cameraCheckedWithHardware = false;
+        }
+        lock (_cameraLock)
+        {
+            _offlineCameras.Clear();
+            _seenCameras.Clear();
+        }
+        ClearAlarmAutomatically();
+        SetState(next.IsSimulated ? VisionMasterInstanceState.Ready : VisionMasterInstanceState.Stopped);
+        _logger?.Info($"[{_tag}] 已应用新配置：{(next.IsSimulated ? "仿真" : SolutionPath)}", LogCategories.Vision);
+
+        if (!next.IsSimulated && next.PreloadOnStartup) StartPreload();
+    }
 
     // ── 关闭 ────────────────────────────────────────────────────────────────
 

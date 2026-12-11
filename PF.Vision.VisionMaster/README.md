@@ -81,6 +81,18 @@ else
 
 实例 `IsSimulated = true`：不启动 worker，不需要运行时；执行返回 `SimulatedProcedures` 里该流程的配置（`RequiresImage` 可模拟取图方式，用来暴露传错图的调用）。不跟随硬件全局仿真开关。
 
+## 运行中改配置
+
+`IVisionMasterManager.LoadSettings()` 读当前配置文件，`ApplySettingsAsync(settings)` 保存并立即生效（调试页 `PF.Modules.VisionMaster` 的「配置…」就是调它）：
+
+- 先校验（名称为空 / 重复、超过一个非仿真实例、非仿真没填方案路径），不通过不写文件、返回失败原因。
+- 没改动的实例不动；改动的**同名实例就地重启**，对象不变，模组手里拿着的引用继续有效；新增的创建，删掉的关闭。
+- 改名按"删旧建新"处理：按旧名取过实例的模组拿到的是已关闭的旧对象。
+- 先关删除的、再应用改成仿真的、最后才是非仿真的，同一时刻不会有两个 worker。
+- 完成后发 `InstancesChanged`。调用方自己负责判断整机状态（调试页只在待机 / 未初始化 / 报警且无例程时允许保存）。
+
+`IMonitoredResource.StatusText` 返回"仿真 / 未启动 / 启动中 N% / 就绪 / 故障"，「资源与例程」页与模组调试页状态栏显示它。
+
 ## 排查
 
 - worker 日志：`D:\PF_Logs\Vision\VisionMasterWorker\yyyyMMdd_HH.log`（每次执行的分段耗时 FrameMs / FeedMs / ClearMs / RunMs / CheckMs / CollectMs，RunMs 对照 VisionMaster 软件里的耗时）。

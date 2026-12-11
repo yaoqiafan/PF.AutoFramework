@@ -46,7 +46,7 @@ argument-hint: "[工站/模组名与职责，如：新增工位3上下料工站�
 6. 重写 `IsInSafePosition`（主控/防撞判断依赖它）。
 - 模组之间**不为了协同动作互相引用**（如上料模组直接调拉料模组的运动方法）：跨模组的动作放在工站里编排，或写成生产之外的**例程**。只读数据、调用数据模组 / SECS 模组这类服务型模组不在此限。现有代码不强制改。
 - **例程**（标定走点、样本采集、换型、维护动作等生产之外的跨模组流程）：继承 `PF.Infrastructure.Routines.MachineRoutine`，构造函数传入用到的模组，重写 `Name`、`ExecuteAsync(context, token)`（每步把 token 传下去，`context.ReportStatus / ReportProgress` 报进度，取消异常不要吞）、`OnAbortAsync()`（停掉用到的模组：`StopAsync()`）；确定不动轴才把 `RequiresDoorLock` 重写为 false。
-  调试页注入 `PF.Core.Interfaces.Routines.IRoutineRunner`，`await runner.RunAsync(new XxxRoutine(...), new Progress<RoutineProgress>(...))`，按 `result.Outcome` 提示；**不要自己检查整机状态**，执行器向主控申请占用时已在状态锁内判断，运行期间主控拒绝初始化 / 启动 / 复位，停止 / 暂停 / 急停 / 开门会中止例程。两工位镜像模组没有公共接口时，把要用的动作包成委托传进同一个例程类。框架 Demo 示例：`PF.WorkStation.AutoOcr\Routines\DetectionStandbyCheckRoutine.cs` 与检测模组调试页的「检测龙门待机位自检」。
+  调试页注入 `PF.Core.Interfaces.Routines.IRoutineRunner`，`await runner.RunAsync(new XxxRoutine(...), new Progress<RoutineProgress>(...))`，按 `result.Outcome` 提示；**不要自己检查整机状态**，执行器向主控申请占用时已在状态锁内判断，运行期间主控拒绝初始化 / 启动 / 复位，停止 / 暂停 / 急停 / 开门会中止例程。两工位镜像模组没有公共接口时，把要用的动作包成委托传进同一个例程类。框架 Demo 示例：`PF.WorkStation.AutoOcr\Routines\DetectionStandbyCheckRoutine.cs` 与检测模组调试页的「检测龙门待机位自检」。例程运行观察不用自己做：侧边栏「系统调试 → 资源与例程」（工程师）显示当前例程、进度、门锁、最近 50 条执行记录并可中止；该页左列和「设备模组调试」页顶部状态栏还会列出模组 `RegisterHardwareDevice` / `RegisterResource` 注册的设备与资源。
 
 **工站（StationBase）**
 7. **重写钩子 `OnInitializeAsync` / `OnResetAsync`，不要重写 `ExecuteInitializeAsync` / `ExecuteResetAsync`，钩子里不调 `Fire` / `RaiseAlarm` / `TriggerAlarm`**。失败直接 `throw`（基类按 `StationInitFailed` / `StationResetFailed` 带异常消息上报，具体原因写进消息）。在钩子里调 `RaiseAlarm` 会先把状态打进报警、基类再兜底时报警快照留在槽里，下一次无关报警会带出错误的码。

@@ -1,0 +1,371 @@
+<UserControl
+    x:Class="PF.Modules.VisionMaster.Views.VisionMasterDebugView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
+    xmlns:opkeys="clr-namespace:PF.Modules.VisionMaster"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
+    d:DesignHeight="900"
+    d:DesignWidth="1600"
+    oplog:OperationLog.PageName="VisionMasterDebugView"
+    mc:Ignorable="d">
+
+    <!--
+        布局：一行紧凑顶栏（实例 / 状态 / 操作）+ 左（方案与执行）/ 中（图像）/ 右（结果）三列。
+        颜色一律取主题画刷，文字字号取主题字号资源；状态色由 ViewModel 给，图上叠加图形用固定亮绿 / 亮黄。
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <Style x:Key="Card" BasedOn="{StaticResource BorderRegion}" TargetType="Border">
+            <Setter Property="Padding" Value="14,12" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style x:Key="SectionBar" TargetType="Border">
+            <Setter Property="Width" Value="4" />
+            <Setter Property="Margin" Value="0,2,8,2" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style x:Key="SectionTitle" BasedOn="{StaticResource TextBlockSubTitleBold}" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="Body" BasedOn="{StaticResource TextBlockDefault}" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Hint" BasedOn="{StaticResource TextBlockDefaultSecLight}" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Small}" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Label" BasedOn="{StaticResource TextBlockDefaultSecLight}" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
+            <Setter Property="Margin" Value="0,12,0,6" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="ToolButton" BasedOn="{StaticResource ButtonDefault}" TargetType="Button">
+            <Setter Property="Padding" Value="14,5" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+        <Style x:Key="ListFrame" TargetType="Border">
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style x:Key="Check" BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
+        </Style>
+    </UserControl.Resources>
+
+    <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
+        <Grid Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  ══════════ 顶栏：一行 ══════════  -->
+            <Border Grid.Row="0" Padding="14,8" Style="{StaticResource Card}">
+                <DockPanel>
+                    <!--  右：操作按钮  -->
+                    <StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Command="{Binding StartCommand}" Content="启动" Style="{StaticResource ToolButton}"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Start}" />
+                        <Button Command="{Binding RestartCommand}" Content="重启实例" Style="{StaticResource ToolButton}"
+                                ToolTip="在 VisionMaster 软件里改完方案、保存后点它重新加载"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Restart}" />
+                        <Button Command="{Binding RefreshSolutionCommand}" Content="刷新方案" Style="{StaticResource ToolButton}"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.RefreshSolution}" />
+                        <Button Command="{Binding SettingsCommand}" Content="配置…" Style="{StaticResource ToolButton}"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Settings}" />
+                    </StackPanel>
+
+                    <!--  左：图标 + 标题 + 实例 + 状态  -->
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center"
+                            FontSize="{DynamicResource FontSize.H2.Title}"
+                            Text="👁" />
+                        <TextBlock
+                            Margin="0,0,24,0"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource TextBlockTitleBold}"
+                            Text="VisionMaster 调试" />
+                        <TextBlock Margin="0,0,8,0" VerticalAlignment="Center" Style="{StaticResource Label}" Text="实例" />
+                        <ComboBox
+                            MinWidth="160"
+                            VerticalAlignment="Center"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{Binding Instances}"
+                            SelectedItem="{Binding SelectedInstance, Mode=TwoWay}"
+                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Instance}" />
+                        <Grid Margin="16,0,0,0" VerticalAlignment="Center" ToolTip="{Binding InstanceInfo}">
+                            <Border Background="{Binding StateBrush}" CornerRadius="12" Opacity="0.15" />
+                            <StackPanel Margin="10,4" Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{Binding StateBrush}" />
+                                <TextBlock FontSize="{DynamicResource FontSize.Body.Standard}" FontWeight="SemiBold" Foreground="{Binding StateBrush}" Style="{StaticResource TextBlockDefault}" Text="{Binding StateText}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!--  ══════════ 提示条（有报警 / 未注册服务时才出现） ══════════  -->
+            <StackPanel Grid.Row="1">
+                <Border Margin="0,8,0,0" Style="{StaticResource BorderTipDanger}" Visibility="{Binding HasAlarm, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Style="{StaticResource Body}" Text="{Binding AlarmText, StringFormat=报警：{0}}" />
+                </Border>
+                <Border Margin="0,8,0,0" Style="{StaticResource BorderTipWarning}" Visibility="{Binding NoManager, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Style="{StaticResource Body}" Text="没有注册 VisionMaster 管理服务：在 Shell 的 RegisterVisionServices 里调用 containerRegistry.AddVisionMaster(...)。" />
+                </Border>
+            </StackPanel>
+
+            <!--  ══════════ 主体：左 方案与执行 / 中 图像 / 右 结果 ══════════  -->
+            <Grid Grid.Row="2" Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="330" MinWidth="260" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" MinWidth="300" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="400" MinWidth="280" />
+                </Grid.ColumnDefinitions>
+
+                <!--  ── 左：方案与执行 ──  -->
+                <Border Grid.Column="0" Padding="14,12,4,12" Style="{StaticResource Card}">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="0,0,10,0">
+                            <DockPanel>
+                                <Border Style="{StaticResource SectionBar}" />
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="方案" />
+                            </DockPanel>
+                            <TextBlock Margin="12,4,0,0" Style="{StaticResource Hint}" Text="{Binding InstanceInfo}" />
+
+                            <TextBlock Style="{StaticResource Label}" Text="流程" />
+                            <ComboBox
+                                DisplayMemberPath="Name"
+                                ItemsSource="{Binding Procedures}"
+                                SelectedItem="{Binding SelectedProcedure, Mode=TwoWay}"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Procedure}" />
+
+                            <TextBlock Style="{StaticResource Label}" Text="图像源（方案保存时的取图方式）" />
+                            <Border Style="{StaticResource ListFrame}">
+                                <TextBlock Margin="0,2" Style="{StaticResource Body}" Text="{Binding ImageSourceText}" />
+                            </Border>
+                            <StackPanel Visibility="{Binding HasMultipleImageSources, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource Label}" Text="传图给" />
+                                <ComboBox DisplayMemberPath="ModuleName" ItemsSource="{Binding ImageSources}" SelectedItem="{Binding SelectedImageSource, Mode=TwoWay}" />
+                            </StackPanel>
+
+                            <TextBlock Style="{StaticResource Label}" Text="采集模块（取回全部输出）" />
+                            <Border Style="{StaticResource ListFrame}">
+                                <StackPanel>
+                                    <TextBlock Margin="0,2" Style="{StaticResource Hint}" Text="{Binding ModulesHint}" />
+                                    <ItemsControl ItemsSource="{Binding Modules}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Style="{StaticResource Check}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Style="{StaticResource Label}" Text="取回图像（默认不取，一张几 MB）" />
+                            <Border Style="{StaticResource ListFrame}">
+                                <Grid>
+                                    <ItemsControl ItemsSource="{Binding ImageOutputs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChecked}" Style="{StaticResource Check}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Margin="0,2" Style="{StaticResource Hint}" Text="无图像输出" Visibility="{Binding NoImageOutputs, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                            </Border>
+
+                            <!--  图片（程序传图时）  -->
+                            <StackPanel Visibility="{Binding AcceptsImage, Converter={StaticResource BoolToVis}}">
+                                <DockPanel Margin="0,20,0,0">
+                                    <Border Style="{StaticResource SectionBar}" />
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="图片" />
+                                    <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Hint}" Text="bmp / png / jpg / tif" />
+                                </DockPanel>
+                                <UniformGrid Margin="0,10,0,0" Columns="2">
+                                    <Button Margin="0,0,4,8" Padding="0,5" HorizontalAlignment="Stretch" Command="{Binding OpenImageCommand}" Content="打开图片" Style="{StaticResource ButtonDefault}"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.OpenImage}" />
+                                    <Button Margin="4,0,0,8" Padding="0,5" HorizontalAlignment="Stretch" Command="{Binding OpenFolderCommand}" Content="打开文件夹" Style="{StaticResource ButtonDefault}"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.OpenFolder}" />
+                                    <Button Margin="0,0,4,8" Padding="0,5" HorizontalAlignment="Stretch" Command="{Binding PrevCommand}" Content="◀ 上一张" Style="{StaticResource ButtonDefault}"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Prev}" />
+                                    <Button Margin="4,0,0,8" Padding="0,5" HorizontalAlignment="Stretch" Command="{Binding NextCommand}" Content="下一张 ▶" Style="{StaticResource ButtonDefault}"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Next}" />
+                                </UniformGrid>
+                                <Border Style="{StaticResource ListFrame}">
+                                    <TextBlock Margin="0,2" Style="{StaticResource Body}" Text="{Binding ImageIndexText}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding ImageIndexText}" />
+                                </Border>
+                                <CheckBox Margin="0,10,0,0" Content="切换图片后自动执行" IsChecked="{Binding RunOnNext}" Style="{StaticResource Check}" />
+                            </StackPanel>
+                            <Border Margin="0,20,0,0" Style="{StaticResource BorderTipInfo}" Visibility="{Binding IsCameraMode, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource Body}" Text="这个流程由 VisionMaster 自己取图：执行 = 软触发相机。" />
+                            </Border>
+
+                            <!--  执行  -->
+                            <DockPanel Margin="0,20,0,0">
+                                <Border Style="{StaticResource SectionBar}" />
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="执行" />
+                            </DockPanel>
+                            <Grid Margin="0,4,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Label}" Text="超时 (ms)" />
+                                    <TextBox FontSize="{DynamicResource FontSize.Body.Standard}" Text="{Binding TimeoutMs, UpdateSourceTrigger=LostFocus}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource Label}" Text="连续间隔 (ms)" />
+                                    <TextBox FontSize="{DynamicResource FontSize.Body.Standard}" Text="{Binding IntervalMs, UpdateSourceTrigger=LostFocus}" />
+                                </StackPanel>
+                            </Grid>
+                            <UniformGrid Margin="0,14,0,0" Columns="2">
+                                <Button Margin="0,0,4,0" Padding="0,7" HorizontalAlignment="Stretch" Command="{Binding RunCommand}" Content="执行一次" Style="{StaticResource ButtonPrimary}"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.Run}" />
+                                <Button Margin="4,0,0,0" Padding="0,7" HorizontalAlignment="Stretch" Command="{Binding ContinuousCommand}" Content="{Binding ContinuousText}" Style="{StaticResource ButtonDefault}"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterDebugView.RunContinuous}" />
+                            </UniformGrid>
+                            <TextBlock Margin="0,10,0,0" Style="{StaticResource Hint}" Text="{Binding StatsText}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+                <!--  ── 中：图像 + 叠加（按原图像素坐标画，Viewbox 统一缩放） ──  -->
+                <Border
+                    Grid.Column="2"
+                    Background="{DynamicResource SecondaryRegionBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    ClipToBounds="True"
+                    CornerRadius="8">
+                    <Grid>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding NoDisplayImage, Converter={StaticResource BoolToVis}}">
+                            <TextBlock FontSize="40" Style="{StaticResource TextBlockDefaultThiLight}" Text="🖼" />
+                            <TextBlock Margin="0,10,0,0" FontSize="{DynamicResource FontSize.Body.Standard}" Style="{StaticResource TextBlockDefaultSecLight}" Text="打开图片后执行" />
+                            <TextBlock Margin="0,4,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Style="{StaticResource TextBlockDefaultThiLight}" Text="相机模式下勾选「取回图像」可显示取到的图" />
+                        </StackPanel>
+                        <Viewbox Margin="6" Stretch="Uniform" Visibility="{Binding HasDisplayImage, Converter={StaticResource BoolToVis}}">
+                            <Grid Width="{Binding ImageWidth}" Height="{Binding ImageHeight}">
+                                <Image RenderOptions.BitmapScalingMode="NearestNeighbor" Source="{Binding DisplayImage}" Stretch="Fill" />
+                                <ItemsControl ItemsSource="{Binding Overlays}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <Canvas />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Path Data="{Binding Geometry}" StrokeThickness="{Binding DataContext.OverlayStroke, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Stroke" Value="#FF00E676" />
+                                                        <Setter Property="Fill" Value="{x:Null}" />
+                                                        <Setter Property="Opacity" Value="1" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFilled}" Value="True">
+                                                                <Setter Property="Fill" Value="#FF00E676" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                                <Setter Property="Stroke" Value="#FFFFC400" />
+                                                            </DataTrigger>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsHighlighted}" Value="True" />
+                                                                    <Condition Binding="{Binding IsFilled}" Value="True" />
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Fill" Value="#FFFFC400" />
+                                                            </MultiDataTrigger>
+                                                            <DataTrigger Binding="{Binding IsDimmed}" Value="True">
+                                                                <Setter Property="Opacity" Value="0.25" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </Viewbox>
+                    </Grid>
+                </Border>
+
+                <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+                <!--  ── 右：结果 ──  -->
+                <Border Grid.Column="4" Style="{StaticResource Card}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <DockPanel>
+                                <Border Style="{StaticResource SectionBar}" />
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="结果" />
+                            </DockPanel>
+                            <Grid Margin="0,10,0,0" HorizontalAlignment="Left">
+                                <Border Background="{Binding ResultBrush}" CornerRadius="8" Opacity="0.15" />
+                                <TextBlock
+                                    Margin="12,6"
+                                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                                    FontWeight="SemiBold"
+                                    Foreground="{Binding ResultBrush}"
+                                    Style="{StaticResource TextBlockDefault}"
+                                    HorizontalAlignment="Left"
+                                    Text="{Binding ResultSummary}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Hint}" Text="{Binding SegmentText, StringFormat=分段耗时 (ms)：{0}}" />
+                            <Border Margin="0,8,0,0" Style="{StaticResource BorderTipDanger}" Visibility="{Binding HasModuleErrors, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Style="{StaticResource Body}" Text="{Binding ModuleErrorText, StringFormat=模块错误：{0}}" />
+                            </Border>
+                            <TextBlock Margin="0,8,0,8" Style="{StaticResource Hint}" Text="选中一行只高亮它的图形；IMAGE 行显示该图" />
+                        </StackPanel>
+                        <DataGrid
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            FontSize="{DynamicResource FontSize.Body.Standard}"
+                            HeadersVisibility="Column"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding Rows}"
+                            SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                            SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Width="*" Binding="{Binding Key}" Header="键" />
+                                <DataGridTextColumn Width="Auto" Binding="{Binding TypeName}" Header="类型" />
+                                <DataGridTextColumn Width="Auto" Binding="{Binding Count}" Header="个数" />
+                                <DataGridTemplateColumn Width="1.6*" Header="值">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Style="{StaticResource Body}" Text="{Binding ValueText}" ToolTip="{Binding ValueText}" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </pf:TransitioningContentControl>
+</UserControl>

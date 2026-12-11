@@ -31,6 +31,26 @@ namespace PF.Core.Interfaces.Routines
         /// <summary>中止正在运行的例程（没有则什么都不做）。只发出取消，不等待结束。</summary>
         /// <param name="reason">原因，写进日志和结果。</param>
         void AbortCurrent(string reason);
+
+        // ── 观察（界面用）。带默认实现：自行实现本接口的项目不用改 ──────────────
+
+        /// <summary>当前例程最近一次上报的进度；没有例程或尚未上报时为 null。</summary>
+        RoutineProgress? CurrentProgress => null;
+
+        /// <summary>当前例程的开始时间；没有例程时为 null。</summary>
+        DateTime? CurrentStartedAt => null;
+
+        /// <summary>当前例程是否声明了需要门锁（<see cref="IMachineRoutine.RequiresDoorLock"/>）。</summary>
+        bool CurrentRequiresDoorLock => false;
+
+        /// <summary>当前例程上报进度时触发（与传给 <see cref="RunAsync"/> 的 progress 同时收到）。可能在后台线程触发。</summary>
+        event EventHandler<RoutineProgress>? ProgressChanged { add { } remove { } }
+
+        /// <summary>最近的执行结果（新的在前，最多 50 条，只存内存；被拒绝的也记）。</summary>
+        IReadOnlyList<RoutineRunResult> RecentResults => Array.Empty<RoutineRunResult>();
+
+        /// <summary>一次执行结束（含被拒绝）时触发。可能在后台线程触发。</summary>
+        event EventHandler<RoutineRunResult>? RunCompleted { add { } remove { } }
     }
 
     /// <summary>例程执行结果分类。</summary>
@@ -68,6 +88,9 @@ namespace PF.Core.Interfaces.Routines
 
         /// <summary>耗时（拒绝时为 0）。</summary>
         public TimeSpan Elapsed { get; init; }
+
+        /// <summary>开始时间（申请占用的时刻）。</summary>
+        public DateTime StartedAt { get; init; }
 
         /// <inheritdoc/>
         public override string ToString() => $"{RoutineName}：{Outcome}" + (string.IsNullOrEmpty(Message) ? string.Empty : $"（{Message}）");

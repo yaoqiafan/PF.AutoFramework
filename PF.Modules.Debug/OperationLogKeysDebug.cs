@@ -768,5 +768,14 @@ namespace PF.Modules.Debug
             [Description("清空播报记录")]
             public const string ClearRecords = nameof(ClearRecords);
         }
+
+        /// <summary>资源与例程视图</summary>
+        public static class ResourceRoutineDebugView
+        {
+            [Description("刷新")]
+            public const string Refresh = nameof(Refresh);
+            [Description("中止例程"), OperationLogCritical]
+            public const string AbortRoutine = nameof(AbortRoutine);
+        }
     }
 }

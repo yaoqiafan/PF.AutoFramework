@@ -54,7 +54,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerf
 /02. UI               — PF.UI.Controls / PF.UI.Infrastructure / PF.UI.Resources / PF.UI.Shared
 /03. Data             — PF.Data（EF Core + Repository）/ PF.SecsGem.DataBase
 /04. Tools/Services   — PF.CommonTools / PF.Services（8 个服务实现）/ PF.Vision.Halcon / PF.Vision.VisionMaster（+ net48 独立进程 PF.VisionMaster.Worker）
-/05. Modules          — Alarm / Debug / Identity / Logging / Parameter / ProductionRecord / SecsGem
+/05. Modules          — Alarm / Debug / Identity / Logging / Parameter / ProductionRecord / SecsGem（可选：Halcon / VisionMaster 调试页）
 /06. Application      — PF.Application.Shell（WPF 入口，全量 DI 注册）
 /07. Workstation      — PF.WorkStation.AutoOcr + AutoOcr.UI（完整 Demo）
 /08. External         — PF.SecsGem.Service（Windows 后台服务）
@@ -84,7 +84,7 @@ CardAnalogIODevice← 模拟量（AI/AO），父设备类型 IAnalogCarrier（�
 - **BaseDevice**：3 次重试连接（间隔 2s），`ConnectAsync` / `DisconnectAsync` 互斥（连接中重复调用等前一次结束，不并发进 `InternalConnectAsync`），健康监控循环（默认 1000ms，仿真模式 ×5），抽象钩子 `InternalConnectAsync` / `InternalDisconnectAsync` / `InternalResetAsync`
 - **受监控资源**（`IMonitoredResource` / `MonitoredResourceBase`，`PF.Infrastructure.Monitoring`）：非硬件（外部进程、服务、通讯链路）也能报警、参与复位，语义与 `BaseDevice` 对齐（抑制只拦轮询、`UpdateAutoClearableHealth` 防抖消警）。两种接入只选一种：模组 `RegisterResource()`（随工站停、复位时恢复）或 `IMonitoredResourceRegistry` 全局登记（只报警不停线，Source = `ResourceId`，人工清除后调资源 `ResetAsync`，桥接在 `PFApplicationBase` 的 `HardwareResetRequestedEvent` 订阅里）。`ResetAsync` 约定：无报警立即返回 true，有报警等恢复完成。设计稿 `DOC/受监控资源与跨模组编排设计稿.md`
 - **BaseMechanism**：聚合多硬件与资源，`RegisterHardwareDevice()` / `RegisterResource()` 自动订阅报警聚合 + 批量复位，内置 `WaitAxisMoveDoneAsync`（50ms 轮询，30s 超时）/ `EnsurePointsExist<TEnum>(IAxis)`（点表自动补全 + 持久化）/ `EnsureAnalogChannelsAsync<TIn,TOut>(IAnalogIOController)`（模拟量通道表按枚举补全 + 持久化）/ `CheckReady()`（防呆保护）
-- **例程**（`MachineRoutine` / `IRoutineRunner`，`PF.Infrastructure.Routines` / `PF.Services.Routines`）：生产之外、多个模组配合动作的流程（标定、样本采集、换型、维护动作）。例程是编排层，可以引用多个模组；模组之间不为协同动作互相引用。`IRoutineRunner.RunAsync` 同一时刻只跑一个，执行前向主控 `TryAcquireOccupancyAsync` 申请占用（只允许 Idle / Uninitialized / InitAlarm，判断在主控状态锁内）：占用期间主控拒绝初始化 / 启动 / 恢复 / 复位（含人工清除报警的单工站复位）；停止、暂停、急停、安全门 / 光栅、主控进入报警时收回占用（例程收到取消，执行器调 `OnAbortAsync` 停轴）。`RequiresDoorLock`（默认 true）走与启动相同的"先锁后验"，结束后等轴停稳再解锁。调试页调执行器即可，不要自己判整机状态。示例 Demo `DetectionStandbyCheckRoutine`。设计稿 `DOC/受监控资源与跨模组编排设计稿.md` §5
+- **例程**（`MachineRoutine` / `IRoutineRunner`，`PF.Infrastructure.Routines` / `PF.Services.Routines`）：生产之外、多个模组配合动作的流程（标定、样本采集、换型、维护动作）。例程是编排层，可以引用多个模组；模组之间不为协同动作互相引用。`IRoutineRunner.RunAsync` 同一时刻只跑一个，执行前向主控 `TryAcquireOccupancyAsync` 申请占用（只允许 Idle / Uninitialized / InitAlarm，判断在主控状态锁内）：占用期间主控拒绝初始化 / 启动 / 恢复 / 复位（含人工清除报警的单工站复位）；停止、暂停、急停、安全门 / 光栅、主控进入报警时收回占用（例程收到取消，执行器调 `OnAbortAsync` 停轴）。`RequiresDoorLock`（默认 true）走与启动相同的"先锁后验"，结束后等轴停稳再解锁。调试页调执行器即可，不要自己判整机状态，也不用自己做进度界面：「系统调试 → 资源与例程」页（工程师）显示当前例程、进度、门锁、最近 50 条执行记录（只存内存）并可中止，左列列出全部受监控资源（模组上挂的 + 全局登记的），「设备模组调试」页顶部状态栏显示当前模组的设备与资源。示例 Demo `DetectionStandbyCheckRoutine`。设计稿 `DOC/受监控资源与跨模组编排设计稿.md` §5、`DOC/调试观察页设计稿.md`
 - **StationBase\<T\>**：8 状态机（Stateless）+ `SemaphoreSlim(1,1)` 状态锁 + `CancellationTokenSource _runCts` 取消式暂停，子类实现 `ProcessNormalLoopAsync` / `ProcessDryRunLoopAsync`
 - **BaseMasterController**：编排所有 `IStation`，并行初始化（最大并发度 4），初始化超时 120s，复位超时 30s，防撕裂守卫（子站意外跌落 Uninitialized 时全局报警）
 
@@ -197,7 +197,7 @@ ReinitializationRequired    → ReinitializeRequiredEvent
 | **StationSyncService** | 命名信号量跨工站协同：`WaitAsync(name, token)` / `Release(name)` / `ResetSingleSignal(name, initialCount)` |
 | **SpeechService**（PF.CommonTools） | System.Speech（SAPI5，离线）；`Speak(text, priority, source)` 入队立即返回、`SpeakAsync` 等这一句结束，全局串行，`High` 插队并打断当前普通播报；`source` 由调用方显式传入（工站名等），只进播报记录（内存 200 条 + `RecordUpdated`）；`SaveToWaveFileAsync` 用独立合成器出 WAV，不占扬声器；无语音包时 `IsAvailable=false` 全部空操作；语音/音量/语速/静音/常用语存 `speech_config.json`（防抖 500ms），调试页「语音播报调试」仅超级用户。实测打断时 System.Speech 把 `OperationCanceledException` 放进 `e.Error` 而不置 `Cancelled` |
 | **ProductionDataService** | 泛型 `RecordAsync<TData>()` POCO → JSON 非阻塞写入；`DataRecorded` 事件实时订阅；支持 Excel（NPOI）/ CSV 导出 |
-| **VisionMaster**（PF.Vision.VisionMaster，可选包，不进 Meta） | Shell `RegisterVisionServices` 里 `containerRegistry.AddVisionMaster(默认配置)` 注册 `IVisionMasterManager` 并后台预加载；`Get(name)` 得到 `IVisionMasterService`（= `IVisionService` + `IMonitoredResource`）。一个方案 = 一个 net48 x64 worker 进程（命名管道 + 共享内存传图），**整机最多一个非仿真实例**（SDK 限制）。两种取图：程序传图（图像源保存为 SDK / 本地图像模式）/ VisionMaster 自己取图（相机模式软触发），每次执行按保存模式校验。结果带 `FailureKind`（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法），只有取图失败、超时报警，算法失败交给工站。`EnsureStartedAsync` 幂等；执行请求从不顺带启动；只有查询类请求自动重试一次。worker 意外退出后台重启并自动消警；复位按报警原因恢复，需重启的会等方案重新加载完。配置 `{ConfigPath}\VisionMaster\VisionMasterSettings.json`，每实例单独仿真（不跟硬件全局仿真）。设计稿 `DOC/VisionMaster集成设计稿.md` |
+| **VisionMaster**（PF.Vision.VisionMaster，可选包，不进 Meta） | Shell `RegisterVisionServices` 里 `containerRegistry.AddVisionMaster(默认配置)` 注册 `IVisionMasterManager` 并后台预加载；`Get(name)` 得到 `IVisionMasterService`（= `IVisionService` + `IMonitoredResource`）。一个方案 = 一个 net48 x64 worker 进程（命名管道 + 共享内存传图），**整机最多一个非仿真实例**（SDK 限制）。两种取图：程序传图（图像源保存为 SDK / 本地图像模式）/ VisionMaster 自己取图（相机模式软触发），每次执行按保存模式校验。结果带 `FailureKind`（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法），只有取图失败、超时报警，算法失败交给工站。`EnsureStartedAsync` 幂等；执行请求从不顺带启动；只有查询类请求自动重试一次。worker 意外退出后台重启并自动消警；复位按报警原因恢复，需重启的会等方案重新加载完。配置 `{ConfigPath}\VisionMaster\VisionMasterSettings.json`，每实例单独仿真（不跟硬件全局仿真）。调试页在可选模块 `PF.Modules.VisionMaster`（Shell `AddModule<VisionMasterModule>()`，「系统调试 → VisionMaster 调试」，工程师 + 运行中锁定）：启动 / 重启实例、编辑配置（`ApplySettingsAsync` 保存即生效，同名实例就地重启、对象不变）、本地图片传图或软触发执行、结果表格与图形叠加。设计稿 `DOC/VisionMaster集成设计稿.md`、`DOC/调试观察页设计稿.md` §6 |
 
 ---
 
@@ -324,7 +324,9 @@ D:\PFConfig\PFAutoFrameWork\
 | VisionMaster 启动报 VM_WORKER_001"无法加载 VisionMaster SDK" | 本机没装 VisionMaster 运行时，或版本 / 位数与 worker 编译所用（仓库 `DLL\VisionMaster\`，4.4.3）不一致 | 装对应版本运行时；现场版本不同时用现场的三个 VM 库重新编译 worker。worker 日志在 `D:\PF_Logs\Vision\VisionMasterWorker\` |
 | VisionMaster 执行一直返回 InvalidRequest"需要程序传图 / 不能传图" | 请求带不带图与方案里图像源**保存时**的取图方式不符（SDK / 本地图像模式要传图，相机模式不能传图） | 改请求，或在 VisionMaster 里改图像源模式后重新保存方案，再点「重启实例」（worker 里已加载的方案不会跟着磁盘文件变） |
 | 发布 / 安装包里缺 `VisionWorker\` 目录 | worker 由 `PF.Vision.VisionMaster` 包的 targets 在编译 / 发布时复制，手工拷 exe 时漏了 | 整个输出目录一起发布；`dotnet publish` 也会带上 |
-| 点初始化 / 启动 / 复位没反应，日志"例程「…」正在运行，拒绝…" | 有例程占用着主控（标定、采样等调试流程） | 等例程结束，或在发起例程的页面点中止 / 按停止、急停（这些永远放行并收回占用） |
+| 点初始化 / 启动 / 复位没反应，日志"例程「…」正在运行，拒绝…" | 有例程占用着主控（标定、采样等调试流程） | 等例程结束，或在「系统调试 → 资源与例程」/ 发起例程的页面点中止，或按停止、急停（这些永远放行并收回占用） |
+| 「资源与例程」页 / 模组状态栏里看不到某个资源 | 资源没 `RegisterResource` 到模组、也没在 `IMonitoredResourceRegistry` 登记；或模组还没初始化（资源在 `InternalInitializeAsync` 里才注册） | 按"受监控资源"两种接入选一种；先初始化模组 |
+| VisionMaster 调试页「配置…」打开后只能看不能保存 | 整机在运行 / 初始化 / 复位中，或有例程占用 | 停机（待机 / 未初始化 / 报警）且无例程时再改；保存后有改动的实例立即重启、重新加载方案 |
 | 例程被停止 / 开门后轴还在动，或例程结束后还在跑 | 例程把 `OperationCanceledException` 吞掉了，或模组方法没把 token 传下去；`OnAbortAsync` 没停轴 | 例程与模组里 `catch (OperationCanceledException) { throw; }`；`OnAbortAsync` 里调用到的模组 `StopAsync()` |
 | 调试页跨模组流程运行中有人点了初始化 / 启动，两边抢轴 | 流程写在调试页 / 静态类里，自己检查一次整机状态就开跑，期间没有占用主控 | 改成继承 `MachineRoutine`，经 `IRoutineRunner.RunAsync` 执行 |
 | 设备掉线/限位不报警 | 机构 `InitializeAsync` 会抑制其设备的健康监控，成功后保持抑制，等工站回零后 `ResumeHealthMonitoring()` | 工站流程回零完成后调用 `ResumeHealthMonitoring()`；重写 `GetMechanisms()` 后 `ExecuteInitializeAsync` 结束时框架会兜底恢复。调试页手动初始化模组用 `InitializeStandaloneAsync()` |
@@ -357,6 +359,7 @@ D:\PFConfig\PFAutoFrameWork\
 | 锁定监控型门永远拒绝启动 | 没配门锁输出，信号永远不可信 | `SignalValidOnlyWhenLocked` 必须配 `LockOutputPorts`（ConfigGen 校验会拦） |
 | 屏蔽输入线一断，绑定的安全门全部不检测 | 屏蔽输入配成常闭生效（`activeWhenOn: false`，信号 OFF 即屏蔽） | 改常开生效；确需常闭的现场知悉风险（启动日志有 Warn，ConfigGen 生成代码带警告注释） |
 | 配了安全钥匙但拧了不屏蔽 | 名称对不上 / 端口与安全门信号点重复 / 绑在非 Safety 组，监控按"不绑定"处理 | 看启动日志的 Error；ConfigGen 会在生成前拦下这几类错误 |
+| 安全门的门锁 / 锁定监控 / 屏蔽源参数配不进去，或配了不生效 | 项目 `PanelIoConfig.cs` 里还留着老的本地 `HardwareInputConfig` 实现类，没有框架后来加的构造参数，接口默认值恒为 null / false | 删掉本地类，用 PF.Core 的 `HardwareInputConfig`（构造参数相同）；ConfigGen 项目用新版扩展重新生成 |
 | 仿真模式下门禁检查/门锁不生效 | Monitor 在仿真下跳过 Safety 扫描与门禁检查 | 属预期，门锁行为需在真机验证 |
 | 仿真下初始化总在"气缸到位 / 料盒到位"这类读输入的地方超时 | 仿真 IO 没配联动规则 / 仿真默认值的输入恒为 false | 在 Config.xlsx「IO点位」填 联动输出 / 仿真默认 后重新生成 `IoSignalConfig.cs`，并确认 App 里注册了 `IIOSignalConfig`；临时可在 IO 调试页点输入手动切换 |
 | 真机某个感应器读数不对 / 一直亮，但线路正常 | 该输入被屏蔽了（重启后保留），报警列表有 `HW_IO_OVR_001`，启动日志逐条列出 | IO 调试页红框端口右键「恢复正常」，或点「全部恢复」 |

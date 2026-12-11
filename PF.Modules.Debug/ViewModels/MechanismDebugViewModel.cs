@@ -27,10 +27,26 @@ namespace PF.Modules.Debug.ViewModels
             {
                 if (SetProperty(ref _selectedItem, value))
                 {
+                    RebuildParts();
                     NavigateToSelectedMechanism();
                 }
             }
         }
+
+        /// <summary>当前模组注册的设备（顶部状态栏）。</summary>
+        public ObservableCollection<MechanismPartItem> Devices { get; } = new ObservableCollection<MechanismPartItem>();
+
+        /// <summary>当前模组注册的受监控资源（顶部状态栏）。</summary>
+        public ObservableCollection<MechanismPartItem> PartResources { get; } = new ObservableCollection<MechanismPartItem>();
+
+        /// <summary>是否显示状态栏（已选中模组）。</summary>
+        public bool HasSelection => _selectedItem != null;
+
+        /// <summary>当前模组没有注册设备（显示"无"）。</summary>
+        public bool NoDevices => Devices.Count == 0;
+
+        /// <summary>当前模组没有注册资源（显示"无"）。</summary>
+        public bool NoPartResources => PartResources.Count == 0;
 
         /// <summary>初始化模组调试 ViewModel</summary>
         public MechanismDebugViewModel(IEnumerable<IMechanism> mechanisms, IRegionManager regionManager)
@@ -106,6 +122,52 @@ namespace PF.Modules.Debug.ViewModels
             {
                 item.Refresh();
             }
+
+            // 设备 / 资源列表在模组初始化时才注册，变了就重建；状态点每 1 s 刷新（与模组列表同一定时器，隔 5 拍）
+            if (_selectedItem != null && ++_partTick % 5 == 0)
+            {
+                if (!SameParts()) RebuildParts();
+                foreach (var p in Devices) p.Refresh();
+                foreach (var p in PartResources) p.Refresh();
+            }
+        }
+
+        private int _partTick;
+
+        private bool SameParts()
+        {
+            var mech = _selectedItem?.Mechanism;
+            if (mech == null) return Devices.Count == 0 && PartResources.Count == 0;
+            try
+            {
+                var devs = mech.RegisteredDevices;
+                var res = mech.RegisteredResources;
+                return devs.Count == Devices.Count && res.Count == PartResources.Count
+                    && devs.Select((d, i) => ReferenceEquals(d, Devices[i].Source)).All(b => b)
+                    && res.Select((r, i) => ReferenceEquals(r, PartResources[i].Source)).All(b => b);
+            }
+            catch { return true; }
+        }
+
+        private void RebuildParts()
+        {
+            Devices.Clear();
+            PartResources.Clear();
+            var mech = _selectedItem?.Mechanism;
+            if (mech != null)
+            {
+                try
+                {
+                    foreach (var d in mech.RegisteredDevices) Devices.Add(new MechanismPartItem(d));
+                    foreach (var r in mech.RegisteredResources) PartResources.Add(new MechanismPartItem(r));
+                }
+                catch { /* 自定义模组实现抛异常时不显示 */ }
+            }
+            foreach (var p in Devices) p.Refresh();
+            foreach (var p in PartResources) p.Refresh();
+            RaisePropertyChanged(nameof(HasSelection));
+            RaisePropertyChanged(nameof(NoDevices));
+            RaisePropertyChanged(nameof(NoPartResources));
         }
 
         /// <summary>
