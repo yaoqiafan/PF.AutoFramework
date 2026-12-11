@@ -5,69 +5,7 @@ using System.Collections.Generic;
 
 namespace PF.WorkStation.AutoOcr.CostParam
 {
-    /// <summary>
-    /// 单个硬件输入点的配置实现。
-    /// </summary>
-    public class HardwareInputConfig : IHardwareInputConfig
-    {
-        /// <summary>获取输入类型</summary>
-        public string InputType { get; }
-        /// <summary>获取端口号</summary>
-        public int Port { get; }
-        /// <summary>获取防抖时间(ms)</summary>
-        public int DebounceMs { get; }
-        /// <summary>获取输入名称</summary>
-        public string Name { get; }
-        /// <summary>获取扫描分组</summary>
-        public InputScanGroup ScanGroup { get; }
-        /// <summary>获取或设置是否静默</summary>
-        public bool IsMuted { get; set; } = false;
-        /// <summary>接线方式：false=常闭NC（默认），true=常开NO</summary>
-        public bool NormallyOpen { get; }
-        /// <summary>运行时屏蔽参数键名（null=不支持动态屏蔽）</summary>
-        public string? MuteParamKey { get; }
-        /// <summary>门锁输出端口（null=无门锁）</summary>
-        public IReadOnlyList<int>? LockOutputPorts { get; }
-        /// <summary>门锁输出有效电平：true=输出ON上锁，false=输出OFF上锁</summary>
-        public bool LockOutputActiveHigh { get; }
-        /// <summary>信号仅上锁后有效（锁定监控型安全开关）</summary>
-        public bool SignalValidOnlyWhenLocked { get; }
-        /// <summary>上锁后信号稳定时间(ms)，0=框架默认</summary>
-        public int LockSettleMs { get; }
-        /// <summary>绑定的屏蔽输入源名称（null=不绑定），见 PanelIoConfig.SafetyBypassInputs</summary>
-        public string? BypassInputName { get; }
-
-        /// <summary>
-        /// 初始化硬件输入配置
-        /// </summary>
-        public HardwareInputConfig(
-            string inputType,
-            int port,
-            int debounceMs,
-            string name,
-            InputScanGroup scanGroup,
-            bool normallyOpen = false,
-            string? muteParamKey = null,
-            IReadOnlyList<int>? lockOutputPorts = null,
-            bool lockOutputActiveHigh = true,
-            bool signalValidOnlyWhenLocked = false,
-            int lockSettleMs = 0,
-            string? bypassInputName = null)
-        {
-            BypassInputName      = bypassInputName;
-            InputType    = inputType;
-            Port         = port;
-            DebounceMs   = debounceMs;
-            Name         = name;
-            ScanGroup    = scanGroup;
-            NormallyOpen = normallyOpen;
-            MuteParamKey = muteParamKey;
-            LockOutputPorts      = lockOutputPorts;
-            LockOutputActiveHigh = lockOutputActiveHigh;
-            SignalValidOnlyWhenLocked = signalValidOnlyWhenLocked;
-            LockSettleMs         = lockSettleMs;
-        }
-    }
+    // 输入点用框架的 PF.Core.Interfaces.Device.Hardware.HardwareInputConfig，项目里不再复制实现类
 
     /// <summary>
     /// AutoOcr 工站实体面板的 IO 监控配置。

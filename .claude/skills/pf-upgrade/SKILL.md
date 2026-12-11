@@ -45,6 +45,7 @@ argument-hint: "[目标版本，如 Meta 2.3.0]"
 | `.gitattributes` | 要有 `*.bat text eol=crlf` |
 | `.gitignore` / `Directory.Build.targets` / `AGENTS.md` / `CLAUDE.md`（升到 Meta 2.3.0 起） | 规范同步：git 仓库根的 `.gitignore` 加 `**/.claude/skills/pf-*/`（解决方案在仓库子目录时规范同步在子目录下，必须带 `**/`）；`Directory.Build.targets` 末尾加联合库调试时导入 `$(PFRoot)PF.AutoFramework.AgentSkills\buildTransitive\PF.AutoFramework.AgentSkills.targets` 的 `Import`；根目录没有 `AGENTS.md` / `CLAUDE.md` 的从模板拷入，已有的把模板里的规范入口表合并进去 |
 | 老项目里的 `PF.SecsGem.Service` 副本 | 2.x 起删除，改装 PF SecsGem 托盘；`installer.conf` 设 `SERVICE_COUNT=0` |
+| `CostParam\PanelIoConfig.cs` 里的本地 `HardwareInputConfig` 类（PF.Core 带 `HardwareInputConfig` 的版本起） | 删掉本地类，改用 PF.Core 的 `PF.Core.Interfaces.Device.Hardware.HardwareInputConfig`（构造参数完全相同，调用处不用改）。用 ConfigGen 的项目用新版 VS 扩展重新生成即可。不删也能编译，但框架以后新增的输入参数配不进去；别的文件若同时 `using` 两边命名空间会报 CS0104 |
 助手手里没有最新模板时，列出需要对齐的文件请用户提供，不凭记忆改。
 
 ## 5. 编译与修复
