@@ -60,7 +60,7 @@ else
     switch (r.FailureKind) { /* AlgorithmFailed 由工站处理；ImageAcquireFailed / Timeout 已报警 */ }
 ```
 
-输出键为 `模块名.输出名`，值一律是数组：int / float / string / `VisionRect`（ROIBOX、RECT）/ `VisionPoint`（POINT）/ `VisionPoint[][]`（pointset）；图像只取 `OutputImages` 点名的。FIXTURE 等其它类型暂不采集。
+输出键为 `模块名.输出名`，值一律是数组：int / float / string / `VisionRect`（ROIBOX、RECT）/ `VisionPoint`（POINT）/ `VisionPoint[][]`（pointset）/ `VisionCircle`（CIRCLE，圆心 + 半径）/ `VisionLine`（LINE，起止点）/ `VisionAnnulus`（ROIANNULUS）；图像只取 `OutputImages` 点名的。FIXTURE、ELLIPSE 等其它类型暂不采集。
 
 ## 报警（`VisionMasterAlarmCodes`，编号 492xx）
 

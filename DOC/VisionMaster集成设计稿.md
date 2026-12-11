@@ -1,6 +1,6 @@
 # VisionMaster 视觉引擎集成设计稿
 
-> 状态：第二稿（2026-12-08）。**第一期已实现（2026-12-09，未提交、未上机）**，实现时与本稿不同的地方见 §16。第二稿把整体结构从"引擎池 + 设备外壳"改为"服务 + 受监控资源"（§5），
+> 状态：第二稿（2026-12-08）。**第一期已实现（2026-12-09 提交）；2026-12-10 开发机上机（无相机）通过，补了 CIRCLE / LINE / ROIANNULUS 输出**，实现时与本稿不同的地方和上机结果见 §16。第二稿把整体结构从"引擎池 + 设备外壳"改为"服务 + 受监控资源"（§5），
 > 依赖框架新增的受监控资源与例程，见 `DOC/受监控资源与跨模组编排设计稿.md`。
 > 来源：WinForms 仓库 `PF.AutoFramework_Winform` 的 `PFAutoFramework.Vision.VisionMaster` / `PFAutoFramework.Vision.Contracts` / `PF.VisionWorker`（v1.2.32），
 > 那边已在现场使用，本稿是把它按 WPF 框架的约定移植过来。
@@ -489,8 +489,32 @@ HALCON 和 VisionMaster 共用一套标定。原则：**标定的数据、计算
 - 临时控制台程序（不进仓库）55 项，连跑 3 次全过：仿真（取图校验、输出、`ToRecords`）、单实例规则、无运行时时启动失败不挂起且报警、复位失败保留报警；用一个只说协议的假 worker 验证共享内存传图、请求校验、8 路并发、取图失败分类与只清报警的复位、执行超时报警 + 复位等重启完成、取消、处理中崩溃 → 报警 → 自动重启 → 自动消警、协议版本不一致、正常关闭。
 - 未做：Demo Shell 仿真启动走一遍；真机全部（§14.3）。
 
+### 16.4 上机结果（2026-12-10，开发机，无相机）
+
+本机安装 VisionMaster「4.4.0」安装包，但 `Applications\myLibs\VM.Core.dll` / `PublicFile\x64\VM.PlatformSDKCS.dll` / `ImageSourceModuleCs.dll` 与仓库 `DLL\VisionMaster\` 逐个版本、大小一致（4.4.3.1823991 / 4.4.3.1821696），worker 不用重编。安装目录里也有 `GlobalCameraModuleCs.dll`（`Development\V4.x\ComControls\Assembly\`）。
+
+用安装目录自带示例 `CircleFind.sol`、`GetResultSample.sol`（复制到临时目录）+ 临时控制台程序，真实 worker：
+
+| 项 | 结果 |
+|---|---|
+| 启动 + 加载 | 通过。首次 `EnsureStarted` 9.1 s（方案加载 2.1 s，其余为 SDK 初始化），同一开机内第二次 2.0 s；加载进度事件 30→100% 正常转发；`ModuleLoadWarnings` 为空 |
+| 方案概况 | 通过。流程名、图像源模式（两个示例都是本地图像模式 → `LocalImage`）读取正确 |
+| `ListModules` / `ListOutputs` | 通过 |
+| 程序传图（本地图像模式） | 通过。合成 640×480 Mono8 圆图，找圆轮廓点到圆心距离 ≈ 99.5（实际半径 100）；首次 155~198 ms，之后 23~29 ms（RunMs 11~18 ms） |
+| `GetIsExecuteNormal()` 按 `== 1` | 正常执行没有误报 `AlgorithmFailed` |
+| 取图方式不符 | 不带图 → `InvalidRequest`，文案正确 |
+| 正常退出 | 释放方案 1.2~4.6 s 后 worker 退出，无残留进程；Application 事件日志无错误，未见 0xE0000700 |
+| 发现的缺口（已补） | 输出类型 CIRCLE / LINE / ROIANNULUS 原先不采集，已补（§15 第 2 条）。补后：找圆 `OutputCircle` = 圆心 (320, 240)、R 99.5~100；找直线 `OutputLine` 起止点正确 |
+| 程序传图（**SDK 模式**） | 通过。方案用临时工具经 SDK 把图像源改为 SDK 模式后 `VmSolution.SaveAs` 另存（`ImageSourceType` 设置后另存能持久化，重新加载读回 `Sdk`）。之后每次 8~9 ms（RunMs ≈ 2 ms），比本地图像模式快约 3 倍——现场程序传图优先用 SDK 模式 |
+| 相机模式、**未接相机** | 不传图执行 → `ImageAcquireFailed`，报 `VM_CAM_002` 一次（连续 3 次不重复报）。模块错误：图像源 `0xE0000309`，后级找圆 / 找直线 `0xE0000510`；执行前清空历史后输出全为空数组（§14.3 第 3 条在"无相机"场景成立）。带图 → `InvalidRequest` |
+
+注意：`0xE0000309` 不在指南所说的相机错误码号段 `0x8000xxxx` 里，这次是靠"模块错误来自图像源模块"这条判为取图失败的。接真相机拔网线时的错误码还要再看。
+
+仍未验证（需要相机）：相机模式软触发取图成功、拔网线时的错误码与相机连接状态值、`OnServerStatusEvent` / `OnProxyCrashEvent`、执行超时与 worker 崩溃的真机表现。
+
 ---
 
 ## 15. 待定问题
 
 1. ~~仿真是否跟随硬件全局仿真开关~~：**各管各的**（2026-12-08 已定）。VisionMaster 只用自己页面上的仿真开关，框架硬件管理不改。
+2. ~~CIRCLE / LINE / ROIANNULUS 输出要不要采集~~：**已补**（2026-12-10）。新增 `VisionCircle` / `VisionLine` / `VisionAnnulus`，协议版本 1 → 2（按协议文件头的约定，消息结构变了就升；包尚未发布，无兼容负担）。FIXTURE、ELLIPSE 仍不采集。

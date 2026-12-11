@@ -13,7 +13,7 @@ namespace PF.Vision.VisionMaster.Protocol
         /// <summary>
         /// 协议版本。连接后 Ping 时比对，不一致就拒绝使用该 worker 并报警（worker 与主程序版本不一致）。
         /// </summary>
-        public const int Version = 1;
+        public const int Version = 2;   // 2：结果增加 CIRCLE / LINE / ROIANNULUS
 
         /// <summary>命名管道与共享内存名前缀（与 WinForms 版的 "PF.Vision." 区分开）。</summary>
         public const string NamePrefix = "PF.VisionMaster.";
@@ -245,6 +245,9 @@ namespace PF.Vision.VisionMaster.Protocol
         public Dictionary<string, WireRect[]> RectValues { get; set; } = new Dictionary<string, WireRect[]>();
         public Dictionary<string, WirePoint[]> PointValues { get; set; } = new Dictionary<string, WirePoint[]>();
         public Dictionary<string, WirePoint[][]> PointSetValues { get; set; } = new Dictionary<string, WirePoint[][]>();
+        public Dictionary<string, WireCircle[]> CircleValues { get; set; } = new Dictionary<string, WireCircle[]>();
+        public Dictionary<string, WireLine[]> LineValues { get; set; } = new Dictionary<string, WireLine[]>();
+        public Dictionary<string, WireAnnulus[]> AnnulusValues { get; set; } = new Dictionary<string, WireAnnulus[]>();
         public Dictionary<string, WireImage> ImageValues { get; set; } = new Dictionary<string, WireImage>();
 
         /// <summary>分段耗时（毫秒）：FrameMs / FeedMs / ClearMs / RunMs / CheckMs / CollectMs / ParseMs。</summary>
@@ -271,6 +274,31 @@ namespace PF.Vision.VisionMaster.Protocol
     {
         public float X { get; set; }
         public float Y { get; set; }
+    }
+
+    internal sealed class WireCircle
+    {
+        public float CenterX { get; set; }
+        public float CenterY { get; set; }
+        public float Radius { get; set; }
+    }
+
+    internal sealed class WireLine
+    {
+        public float StartX { get; set; }
+        public float StartY { get; set; }
+        public float EndX { get; set; }
+        public float EndY { get; set; }
+    }
+
+    internal sealed class WireAnnulus
+    {
+        public float CenterX { get; set; }
+        public float CenterY { get; set; }
+        public float InnerRadius { get; set; }
+        public float OuterRadius { get; set; }
+        public float StartAngle { get; set; }
+        public float AngleExtend { get; set; }
     }
 
     // ── 事件 ───────────────────────────────────────────────────────────────

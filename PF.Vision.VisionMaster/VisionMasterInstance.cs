@@ -781,6 +781,16 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
             control[kv.Key] = kv.Value.Select(p => new VisionPoint { X = p.X, Y = p.Y }).ToArray();
         foreach (var kv in run.PointSetValues)
             control[kv.Key] = kv.Value.Select(set => set.Select(p => new VisionPoint { X = p.X, Y = p.Y }).ToArray()).ToArray();
+        foreach (var kv in run.CircleValues)
+            control[kv.Key] = kv.Value.Select(c => new VisionCircle { CenterX = c.CenterX, CenterY = c.CenterY, Radius = c.Radius }).ToArray();
+        foreach (var kv in run.LineValues)
+            control[kv.Key] = kv.Value.Select(l => new VisionLine { StartX = l.StartX, StartY = l.StartY, EndX = l.EndX, EndY = l.EndY }).ToArray();
+        foreach (var kv in run.AnnulusValues)
+            control[kv.Key] = kv.Value.Select(a => new VisionAnnulus
+            {
+                CenterX = a.CenterX, CenterY = a.CenterY, InnerRadius = a.InnerRadius, OuterRadius = a.OuterRadius,
+                StartAngle = a.StartAngle, AngleExtend = a.AngleExtend,
+            }).ToArray();
 
         var iconic = new Dictionary<string, object?>();
         foreach (var kv in run.ImageValues) iconic[kv.Key] = WireImageConverter.ToVisionImage(kv.Value);

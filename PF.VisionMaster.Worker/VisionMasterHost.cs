@@ -431,7 +431,7 @@ namespace PF.VisionMaster.Worker
         }
 
         /// <summary>
-        /// 采集模块全部输出，按 VmIO.TypeName 分派。不认识的类型（FIXTURE、POLYGON、DEBUG 等）跳过不报错，
+        /// 采集模块全部输出，按 VmIO.TypeName 分派。不认识的类型（FIXTURE、ELLIPSE、POLYGON、DEBUG 等）跳过不报错，
         /// 个别输出取不到值（未跑到的分支）也只记日志——采集一个输出出问题不该让整次识别失败。
         /// </summary>
         private static void CollectModuleOutputs(VmModule node, string moduleName, RunResultPayload result, HashSet<string> wantedImages)
@@ -496,6 +496,46 @@ namespace PF.VisionMaster.Worker
                                     .Where(lp => lp?.Point != null)
                                     .Select(lp => new WirePoint { X = lp.Point.X, Y = lp.Point.Y })
                                     .ToArray()).ToArray();
+                            break;
+                        }
+                        case "CIRCLE":
+                        {
+                            var circles = node.GetVmIOCircleValue(io.Name);
+                            if (circles != null)
+                                result.CircleValues[key] = circles.Where(c => c != null).Select(c => new WireCircle
+                                {
+                                    CenterX = c.CenterPoint?.X ?? 0,
+                                    CenterY = c.CenterPoint?.Y ?? 0,
+                                    Radius = c.Radius,
+                                }).ToArray();
+                            break;
+                        }
+                        case "LINE":
+                        {
+                            var lines = node.GetVmIOLineValue(io.Name);
+                            if (lines != null)
+                                result.LineValues[key] = lines.Where(l => l != null).Select(l => new WireLine
+                                {
+                                    StartX = l.StartPoint?.X ?? 0,
+                                    StartY = l.StartPoint?.Y ?? 0,
+                                    EndX = l.EndPoint?.X ?? 0,
+                                    EndY = l.EndPoint?.Y ?? 0,
+                                }).ToArray();
+                            break;
+                        }
+                        case "ROIANNULUS":
+                        {
+                            var rings = node.GetVmIOROIAnnulusValue(io.Name);
+                            if (rings != null)
+                                result.AnnulusValues[key] = rings.Where(a => a != null).Select(a => new WireAnnulus
+                                {
+                                    CenterX = a.CenterPoint?.X ?? 0,
+                                    CenterY = a.CenterPoint?.Y ?? 0,
+                                    InnerRadius = a.InnerRadius,
+                                    OuterRadius = a.OuterRadius,
+                                    StartAngle = a.StartAngle,
+                                    AngleExtend = a.AngleExtend,
+                                }).ToArray();
                             break;
                         }
                         case "IMAGE":
