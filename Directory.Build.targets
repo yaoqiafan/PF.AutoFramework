@@ -25,6 +25,8 @@
   -->
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <PackageIcon>nuget-icon.png</PackageIcon>
+    <!-- 专有许可：nupkg 携带根目录 LICENSE（版权所有，未经书面许可不得使用），不再声明 MIT -->
+    <PackageLicenseFile>LICENSE</PackageLicenseFile>
   </PropertyGroup>
   <!-- 仅当项目目录内确实存在 README.md 时才声明，避免 NU5039 -->
   <PropertyGroup Condition="'$(IsPackable)' == 'true' AND Exists('$(MSBuildProjectDirectory)\README.md')">
@@ -37,6 +39,11 @@
   -->
   <ItemGroup Condition="'$(IsPackable)' == 'true' AND Exists('$(MSBuildThisFileDirectory)nuget-icon.png')">
     <None Include="$(MSBuildThisFileDirectory)nuget-icon.png"
+          Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)LICENSE"
           Pack="true" PackagePath="\" />
   </ItemGroup>
 
