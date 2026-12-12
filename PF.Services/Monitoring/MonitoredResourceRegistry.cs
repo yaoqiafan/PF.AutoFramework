@@ -1,6 +1,7 @@
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Monitoring;
+using PF.Core.Models;
 using System.Collections.Concurrent;
 
 namespace PF.Services.Monitoring;
@@ -8,6 +9,9 @@ namespace PF.Services.Monitoring;
 /// <summary>
 /// 受监控资源全局登记表（见 <see cref="IMonitoredResourceRegistry"/>）：资源报警直接进报警服务（Source = ResourceId），
 /// 只报警、不停线；人工清除后在后台调用资源复位，复位失败则以原报警码重新报警。
+/// <para>整机复位成功时主控会 <c>ClearAllActiveAlarms</c>，这条路径不发复位请求；登记表监听报警清除事件，
+/// 资源的报警被清掉而资源仍处于报警状态时同样调用一次复位——否则资源自己还认为在报警、之后同码报警被去重，
+/// 故障在报警列表里"消失"且不会再出现。</para>
 /// </summary>
 public sealed class MonitoredResourceRegistry : IMonitoredResourceRegistry
 {
@@ -23,6 +27,7 @@ public sealed class MonitoredResourceRegistry : IMonitoredResourceRegistry
     {
         _alarmService = alarmService ?? throw new ArgumentNullException(nameof(alarmService));
         _logger = logger;
+        _alarmService.AlarmCleared += OnAlarmServiceCleared;
     }
 
     /// <inheritdoc/>
@@ -72,29 +77,54 @@ public sealed class MonitoredResourceRegistry : IMonitoredResourceRegistry
     {
         if (string.IsNullOrWhiteSpace(source) || !_entries.TryGetValue(source, out var entry)) return false;
 
-        _logger?.Info($"[资源监控] 报警已人工清除，复位资源 [{entry.Resource.DisplayName}]。", LogCategory);
+        StartReset(entry, "报警已人工清除");
+        return true;
+    }
+
+    /// <summary>
+    /// 报警服务里资源的报警被清除（含整机复位的 ClearAllActiveAlarms）：资源仍在报警时调用复位。
+    /// 人工清除时随后还会收到复位请求，由 <see cref="StartReset"/> 的进行中标记保证只复位一次。
+    /// </summary>
+    private void OnAlarmServiceCleared(object? sender, AlarmRecord record)
+    {
+        if (record == null || string.IsNullOrWhiteSpace(record.Source)) return;
+        if (!_entries.TryGetValue(record.Source, out var entry) || !entry.Resource.HasAlarm) return;
+        StartReset(entry, "报警已清除而资源仍在报警");
+    }
+
+    private void StartReset(Entry entry, string reason)
+    {
+        if (Interlocked.CompareExchange(ref entry.Resetting, 1, 0) != 0) return;   // 已在复位，不重复
+
+        _logger?.Info($"[资源监控] {reason}，复位资源 [{entry.Resource.DisplayName}]。", LogCategory);
         _ = Task.Run(async () =>
         {
-            bool ok;
             try
             {
-                ok = await entry.Resource.ResetAsync().ConfigureAwait(false);
+                bool ok;
+                try
+                {
+                    ok = await entry.Resource.ResetAsync().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger?.Error($"[资源监控] 资源 [{entry.Resource.DisplayName}] 复位异常：{ex.Message}", LogCategory, ex);
+                    ok = false;
+                }
+
+                if (ok || !entry.Resource.HasAlarm) return;
+
+                // 报警记录已被清除，但资源没恢复：以原报警码重新报警，避免故障"消失"
+                var last = entry.LastAlarm;
+                if (last == null) return;
+                _logger?.Warn($"[资源监控] 资源 [{entry.Resource.DisplayName}] 复位未成功，重新报警。", LogCategory);
+                _alarmService.TriggerAlarm(entry.Resource.ResourceId, last.ErrorCode, $"复位未成功：{last.Message}");
             }
-            catch (Exception ex)
+            finally
             {
-                _logger?.Error($"[资源监控] 资源 [{entry.Resource.DisplayName}] 复位异常：{ex.Message}", LogCategory, ex);
-                ok = false;
+                Interlocked.Exchange(ref entry.Resetting, 0);
             }
-
-            if (ok || !entry.Resource.HasAlarm) return;
-
-            // 报警记录已被人工清除，但资源没恢复：以原报警码重新报警，避免故障"消失"
-            var last = entry.LastAlarm;
-            if (last == null) return;
-            _logger?.Warn($"[资源监控] 资源 [{entry.Resource.DisplayName}] 复位未成功，重新报警。", LogCategory);
-            _alarmService.TriggerAlarm(entry.Resource.ResourceId, last.ErrorCode, $"复位未成功：{last.Message}");
         });
-        return true;
     }
 
     private void OnAlarmRaised(Entry entry, ResourceAlarmEventArgs e)
@@ -120,5 +150,7 @@ public sealed class MonitoredResourceRegistry : IMonitoredResourceRegistry
         public EventHandler<ResourceAlarmEventArgs>? OnAlarm { get; set; }
         public EventHandler? OnCleared { get; set; }
         public volatile ResourceAlarmEventArgs? LastAlarm;
+        /// <summary>1 = 复位进行中（人工清除时清除事件与复位请求各来一次，只复位一次）。</summary>
+        public int Resetting;
     }
 }
