@@ -3,8 +3,17 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.1</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-12-12) — 注册受监控资源登记表、例程运行器、IO 输入屏蔽服务（需 PF.Core 2.3.0、PF.Services 2.2.0）
+
+[新增]
+- 默认注册 IMonitoredResourceRegistry、IRoutineRunner、IIOSignalOverrideService。
+- 加载硬件前登记安全输入（安全门监控输入、安全钥匙不可屏蔽）、应用项目注册的 IIOSignalConfig（可选，没注册不影响）、加载已保存的输入屏蔽。
+
+[变更]
+- 人工清除报警的复位请求先交受监控资源登记表处理，非资源的报警再交主控（原行为）。
+
 v2.0.1 (2026-11-20) — 独立 SECS 服务不再做项目绑定校验（需 PF.Core 2.1.0）
 
 [变更]

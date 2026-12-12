@@ -12,8 +12,18 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <PackageReleaseNotes>
+v1.0.1 (2026-12-12) — 规范补充（配合框架 Meta 2.4.0）
+
+[变更]
+- pf-new-station：受监控资源 RegisterResource、模组之间动作不互相引用（跨模组流程写成例程）、例程与主控占用。
+- pf-new-device：非硬件对象（外部进程、服务、通讯链路）不做成设备，改用受监控资源；VisionMaster 接入；IO 仿真联动配置。
+- pf-add-alarm：受监控资源的报警方式与框架内置码号段（49xxx）。
+- pf-new-project：IO 仿真联动（IIOSignalConfig）。
+- pf-review：例程与主控占用的检查项；pf-troubleshoot：主控被例程占用、IO 输入屏蔽的排查项。
+- pf-upgrade：升级后删掉项目里的本地 HardwareInputConfig 类；老项目规范同步要对齐的模板文件，规范目录忽略规则改为 **/.claude/skills/pf-*/。
+
 v1.0.0 (2026-12-03) — 首个版本
 
 [新增]

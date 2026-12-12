@@ -519,7 +519,7 @@ namespace PF.Core.Constants
 
         // ─────────────────────────────────────────────────────────────────────
         // IO 输入屏蔽 (HW_IO_OVR_*) —— IIOSignalOverrideService 常驻提示
-        // 编号用 492xx（同上，不再往 500xx 追加）
+        // 编号用 493xx（同上，不再往 500xx 追加；492xx 是 PF.Vision.VisionMaster 的 VM_*）
         // ─────────────────────────────────────────────────────────────────────
         /// <summary>IO 输入屏蔽相关报警代码</summary>
         public static class IoOverride
@@ -529,7 +529,7 @@ namespace PF.Core.Constants
     "1. 报警详情列出被屏蔽的感应器;\n" +
                 "2. 传感器修好后到【硬件调试 → IO 调试】恢复正常;\n" +
                 "3. 屏蔽期间该感应器的真实信号不起作用，注意人工确认;",
-    49201, "Sensor input overridden")]
+    49301, "Sensor input overridden")]
             public const string InputOverridden = "HW_IO_OVR_001";
         }
     }

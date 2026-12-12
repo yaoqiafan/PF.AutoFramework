@@ -3,8 +3,35 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-12) — 受监控资源、例程与主控占用、IO 仿真镜像与输入屏蔽、HardwareInputConfig 标准实现
+
+[新增 — 受监控资源]
+- IMonitoredResource / IMonitoredResourceRegistry（PF.Core.Interfaces.Monitoring）：非硬件对象（外部进程、服务、通讯链路）
+  也能报警、参与复位；带状态文字与最近报警（默认实现）。实现基类见 PF.Infrastructure 2.2.0 的 MonitoredResourceBase。
+- 报警码 AlarmCodes.Resource.HealthCheckError（RES_001 / 49101）。框架新报警码改用 49xxx 号段（500xx 已与业务项目交错）。
+
+[新增 — 例程与主控占用]
+- IMachineRoutine / IRoutineContext / IRoutineRunner / RoutineRunResult（PF.Core.Interfaces.Routines）：跨模组流程（标定、采样、换型）
+  运行期间独占主控；IRoutineRunner 带当前进度、执行记录（内存 50 条）与事件。
+- IMasterOccupancy、MasterOccupancyErrors；IMasterController 新增 OccupiedBy / OccupancyChanged / TryAcquireOccupancyAsync，均带默认实现。
+
+[新增 — IO 仿真镜像与输入屏蔽]
+- IIOSignalOverrideService / IIOSignalHost / IIOSignalConfig / IIOSignalBuilder / IIODeviceSignalBuilder：
+  仿真下输入跟着输出联动（气缸到位跟着阀走），单个感应器可强制亮 / 灭 / 按输出推断。实现见 PF.Services 2.2.0。
+- 报警码 AlarmCodes.IoOverride.InputOverridden（HW_IO_OVR_001 / 49301，Warning）：有感应器处于屏蔽状态时常驻。
+
+[新增 — 其他]
+- HardwareInputConfig（PF.Core.Interfaces.Device.Hardware）：IHardwareInputConfig 的标准实现，构造参数与模板项目本地类一致。
+- VisionImage：与视觉库无关的图像（带 FromLineScanFrame），供 PF.Vision.VisionMaster 等使用；IVisionResult 注释修订。
+- IMechanism 公开已注册的设备 / 资源（默认实现），调试页状态栏用；NavigationConstants 新增「资源与例程」页。
+
+[升级须知]
+- 项目 PanelIoConfig.cs 里从模板复制的本地 HardwareInputConfig 类可以删掉，改用 PF.Core 的标准实现
+  （不删也能编译：项目命名空间里的同名类优先；Config.xlsx 生成模板同步后再删，免得重新生成又出来）。
+- 新增接口成员全部带默认实现，项目自己实现 IMasterController / IMechanism / IHardwareInputConfig 的无需改动。
+
 v2.2.0 (2026-11-30) — 安全门屏蔽输入（安全钥匙）
 
 [新增]

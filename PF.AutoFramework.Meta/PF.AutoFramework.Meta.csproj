@@ -3,8 +3,24 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <PackageReleaseNotes>
+v2.4.0 (2026-12-12) — 受监控资源、例程与主控占用、IO 仿真镜像与输入屏蔽、调试观察页
+
+[变更]
+- 依赖升级：PF.Core 2.3.0、PF.Infrastructure 2.2.0、PF.Services 2.2.0、PF.Application.Base 2.1.0、PF.Modules.Debug 2.2.0、
+  PF.AutoFramework.AgentSkills 1.0.1，其余同 2.3.0。
+  · 受监控资源：外部进程、服务、通讯链路等非硬件对象也能报警、参与复位（MonitoredResourceBase / BaseMechanism.RegisterResource）。
+  · 例程与主控占用：跨模组流程（标定、采样、换型）运行期间独占主控，停止 / 急停 / 开门时中止（MachineRoutine / IRoutineRunner）。
+  · IO 仿真镜像与输入屏蔽：仿真下输入跟着输出联动；IO 调试页可屏蔽单个感应器（重启后保留，有屏蔽时常驻 Warning 报警）。
+  · 调试观察页：「资源与例程」页、设备模组调试页状态栏。
+- 新的可选包（不进 Meta，按需单独引用）：PF.Vision.VisionMaster 2.0.0（海康 VisionMaster 视觉引擎）、PF.Modules.VisionMaster 2.0.0（调试页）。
+
+[升级须知]
+- 项目里从模板复制的本地 HardwareInputConfig 类可删掉，改用 PF.Core 的标准实现（见 PF.Core 2.3.0）。
+- 直接引用 PF.Core / PF.Infrastructure / PF.Services 的项目，Directory.Packages.props 里一并升到上面的版本。
+- ⚠ 仿真模式下 BaseIODevice.ReadOutput 改为读回写入值（见 PF.Infrastructure 2.2.0）；真机不受影响。
+
 v2.3.0 (2026-12-03) — 随包分发 AI 编码助手开发规范
 
 [变更]

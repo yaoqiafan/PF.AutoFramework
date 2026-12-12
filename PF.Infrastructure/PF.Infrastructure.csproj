@@ -71,8 +71,24 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.2</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-12) — 受监控资源基类、例程与主控占用、IO 仿真镜像接入（需 PF.Core 2.3.0）
+
+[新增 — 受监控资源]
+- MonitoredResourceBase：语义对齐 BaseDevice（抑制只拦轮询、UpdateAutoClearableHealth 防抖消警、复位排队且无报警时为空操作），带状态文字与最近报警。
+- BaseMechanism.RegisterResource：资源与设备同等参与报警聚合、初始化期间抑制、复位、自动消警；模组公开已注册的设备 / 资源。
+
+[新增 — 例程与主控占用]
+- MachineRoutine 基类。
+- BaseMasterController 主控占用（TryAcquireOccupancyAsync）：只允许 Idle / Uninitialized / InitAlarm 申请；占用期间拒绝初始化 / 启动 / 恢复 / 复位（含单工站复位）；
+  停止、暂停、急停、安全门 / 光栅、主控进入报警时收回；RequiresDoorLock 走先锁后验，持锁期间主控迁移不解锁，释放后等轴停稳再解锁。
+
+[行为变更]
+- BaseIODevice 读输入先问 IIOSignalOverrideService（屏蔽 / 仿真联动）；仿真模式下 ReadOutput 读回写入值，配了联动规则的端口 WaitInputAsync 真实轮询。
+  没注册该服务时行为不变（PF.Application.Base 2.1.0 起默认注册）。
+- 人工清除报警触发的单工站复位超时由写死 30 s 改用 BaseMasterController.ResetTimeout（默认仍 30 s）。
+
 v2.1.2 (2026-12-03) — Modbus RTU 帧间静默 + 失败日志限流 + 减速比换算修复
 
 [变更 — ModbusRtuMaster]

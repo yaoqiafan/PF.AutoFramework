@@ -3,9 +3,12 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Version>1.0.0</Version>
+    <Version>2.0.0</Version>
     <PackageReleaseNotes>
-v1.0.0 — 首发：海康 VisionMaster 视觉引擎接入（服务 + 受监控资源）
+v2.0.0 (2026-12-12) — 首发：海康 VisionMaster 视觉引擎接入（服务 + 受监控资源，需 PF.Core 2.3.0、PF.Infrastructure 2.2.0）
+
+[版本说明]
+- 首个发布版本直接用 2.0.0，与框架统一主版本（除 PF.Vendor.* 外框架包同一主版本）；不进 Meta，按需单独引用。
 
 [新增]
 - IVisionMasterManager（DI 单例）/ IVisionMasterService（继承 IVisionService 与 IMonitoredResource）：
@@ -13,8 +16,11 @@ v1.0.0 — 首发：海康 VisionMaster 视觉引擎接入（服务 + 受监控�
 - 两种取图方式：程序传图（图像源保存为 SDK / 本地图像模式）；VisionMaster 自己取图（相机模式，软触发）。
   每次执行按方案里图像源保存的模式校验请求带不带图。
 - 程序启动后后台预加载方案；EnsureStartedAsync 幂等；worker 意外退出后自动重启并重新加载方案；
-  执行超时、取图失败、相机离线、加密狗异常、VisionMaster 服务崩溃等均报警（报警码 VM_*，编号 492xx）。
-- 执行结果带失败类型（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法）与模块错误列表；输出采集新增 POINT / pointset。
+  执行超时、取图失败、相机离线、加密狗异常、VisionMaster 服务崩溃等均报警（报警码 VM_*，编号 49201–49211）。
+- 执行结果带失败类型（取图失败 / 算法失败 / 超时 / 未就绪 / 请求不合法）与模块错误列表；
+  输出采集 POINT / pointset、CIRCLE / LINE / ROIANNULUS（VisionCircle / VisionLine / VisionAnnulus），worker 协议版本 2。
+- 配置 {ConfigPath}\VisionMaster\VisionMasterSettings.json：ApplySettingsAsync 保存即生效（只重启有改动的实例）、LoadSettings、
+  InstancesChanged 事件、实例 StatusText；AddVisionMaster 注册扩展。
 - 每个实例可单独仿真（不需要 VisionMaster 运行时）。
 
 [升级须知 / 部署要求]

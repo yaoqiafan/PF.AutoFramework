@@ -200,7 +200,7 @@ public partial class IoSignalConfig : IIOSignalConfig
 ### 6.4 现场看得见
 
 - **常驻报警**：只要还有生效的覆盖，就挂一条 `Warning` 级报警「N 个感应器处于屏蔽状态：…」（列出端口名，过长截断）。覆盖数量变化时更新文案；全部恢复后用 `ClearAlarmAutomatically` 消除。`Warning` 级会弹一次提示框（`MainWindowViewModelBase.cs:236`）但不显示复位按钮，不停线。人工清除这条报警不会取消屏蔽，下一次检查又会报出来。
-  - 新报警码 `AlarmCodes.Hardware.IoInputOverridden` = `HW_IO_OVR_001`，编号 **49201**（框架新码不再用 500xx，见受监控资源稿）。
+  - 新报警码 `AlarmCodes.Hardware.IoInputOverridden` = `HW_IO_OVR_001`，编号 **49301**（框架新码不再用 500xx，见受监控资源稿）。
 - **启动日志**：加载后逐条写 Warn「输入 [设备/端口名] 处于屏蔽状态：强制亮（张三，2026-12-09 10:00）」。
 - **每次修改**：写 Warn 日志（谁、何时、哪个端口、旧方式 → 新方式），并经 IO 调试页的操作日志特性记入操作日志（新增 `OperationLogKeysDebug.IODebugView.SetInputOverride`，标 `[OperationLogCritical]`）。
 - **IO 调试页**：被覆盖的端口用醒目颜色 + 角标（"强制亮" / "强制灭" / "推断"）标出，页面顶部显示"当前 N 个输入处于屏蔽状态"，并提供"全部恢复"。
@@ -273,7 +273,7 @@ public interface IIODeviceSignalBuilder
 
 | 包 | 改动 | 等级 |
 |---|---|---|
-| PF.Core | 上面的枚举、记录、4 个接口（含 `IIOSignalConfig`）；报警码 `HW_IO_OVR_001`（49201） | 次版本 |
+| PF.Core | 上面的枚举、记录、4 个接口（含 `IIOSignalConfig`）；报警码 `HW_IO_OVR_001`（49301） | 次版本 |
 | PF.Infrastructure | `BaseIODevice`：挂载服务的入口；`ReadInput` / `ReadOutput` / `WriteOutput` / `WaitInputAsync` 按 §4 改；枚举重载改为转调 int 版 | 次版本；[行为变更] 仿真下 `ReadOutput` 读回写入值；仿真下有规则 / 默认值的端口 `WaitInputAsync` 改为真实轮询 |
 | PF.Services | `IOSignalOverrideService` 实现（持久化、规则计算、安全端口校验、常驻报警）；`HardwareManagerService` 创建 IO 设备后挂上服务 | 次版本 |
 | PF.Application.Base | 注册服务（单例）；硬件加载前若注册了 `IIOSignalConfig` 就执行它的 `Configure` | 次版本 |
@@ -350,7 +350,7 @@ public interface IIODeviceSignalBuilder
 
 **与本稿的差异**
 
-1. 报警码放在新类 `AlarmCodes.IoOverride.InputOverridden`（`HW_IO_OVR_001`，49201，Source「IO输入屏蔽」），没有并进 `AlarmCodes.Hardware`：49xxx 是框架新号段（受监控资源 491xx），500xx 已和 Demo 交错。
+1. 报警码放在新类 `AlarmCodes.IoOverride.InputOverridden`（`HW_IO_OVR_001`，49301，Source「IO输入屏蔽」），没有并进 `AlarmCodes.Hardware`：49xxx 是框架新号段（受监控资源 491xx），500xx 已和 Demo 交错。
 2. 屏蔽数量或内容变化时，报警先 `ClearAlarmAutomatically` 再重新 `TriggerAlarm`（报警服务按 Source + 码幂等，不重报就改不了文案），列表最多列 8 条。人工清除这条报警不取消屏蔽，下一次变化时重新报出。
 3. 服务挂到设备的方式：服务订阅 `IHardwareManagerService.DeviceAdded`，对实现 `IIOSignalHost` 的设备调用 `AttachSignalService`；`HardwareManagerService` 本身没改。
 4. 启动顺序在 `PFApplicationBase.PrepareIOSignals()`，位于 `LoadAndInitializeAsync` 之前：登记安全相关输入（有 `IPanelIoConfig` 时）→ 应用 `IIOSignalConfig`（有注册时）→ 加载屏蔽文件。注册了自定义实现的 `IIOSignalOverrideService` 时跳过这一步并写日志。

@@ -16,8 +16,17 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-12) — 受监控资源登记、例程运行、IO 输入屏蔽服务（需 PF.Core 2.3.0、PF.Infrastructure 2.2.0）
+
+[新增]
+- MonitoredResourceRegistry：全局登记受监控资源（只报警不停线，Source = ResourceId，复位失败按原码重新报警）。
+- RoutineRunner：同一时刻只跑一个例程；失败 / 取消 / 中止时调 OnAbortAsync，结束后释放主控占用；当前进度、执行记录（内存 50 条）与事件。
+- IOSignalOverrideService：IO 仿真联动与单点输入屏蔽（强制亮 / 灭 / 按输出推断）。状态按 DeviceId + 端口存在服务里（热重载不丢）；
+  屏蔽存 {ConfigPath}\IO\InputOverrides.json，重启后保留；安全门监控输入与安全钥匙拒绝屏蔽；有屏蔽时常驻 Warning 报警 HW_IO_OVR_001。
+  ⚠ 屏蔽重启后仍生效，真机上被屏蔽的感应器真实信号不起作用，交付前确认 IO 调试页里没有遗留屏蔽。
+
 v2.1.0 (2026-11-30) — 安全门屏蔽输入（安全钥匙，需 PF.Core 2.2.0）
 
 [新增]
