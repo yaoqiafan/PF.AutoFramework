@@ -50,4 +50,39 @@
     <PackageVersion Include="System.ServiceProcess.ServiceController" Version="$(PFRuntimePackageVersion)" />
     <PackageVersion Include="System.Speech" Version="$(PFRuntimePackageVersion)" />
   </ItemGroup>
+
+  <!-- ===== 漏洞修复：固定传递依赖版本（CentralPackageTransitivePinningEnabled 让这里的版本也作用于传递依赖） =====
+       只修同主版本线内有补丁的包；所有目标共用一个版本。查当前状态：
+       dotnet list PF.AutoFramework.slnx package vulnerable include-transitive（两个选项前都加 两个短横线）
+       · System.Security.Cryptography.Pkcs 8.0.1 / .Xml 8.0.2（NPOI 2.7.6 带入，High）→ 10.0.16
+       · System.Text.Json 10.0.10（net8 目标经 Microsoft.Extensions.* 带入，High；net10 用共享框架自带的）→ 10.0.16
+       · SQLitePCLRaw.* 2.1.10（net8 目标经 EF Core 9 Sqlite 带入，lib.e_sqlite3 High）→ 2.1.14，
+         与 net10 目标 EF Core 10.0.16 自带的版本相同，四个包一起固定保持配套 -->
+  <ItemGroup>
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+    <PackageVersion Include="SQLitePCLRaw.core" Version="2.1.14" />
+    <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
+    <PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="2.1.14" />
+  </ItemGroup>
+
+  <!-- ===== 已评估、暂不修复的漏洞：SixLabors.ImageSharp 2.1.11（NPOI 2.7.6 带入）（2026-12-20 评估） =====
+       2.x 无修复版，修复版只有 3.2.0 / 4.1.2：3.x 起改 Six Labors Split License（达到营收门槛的商用要付费），
+       且 NPOI 2.7.6 按 2.x 编译，强换 3.x 有运行时报错风险。框架 / Demo 不直接引用 ImageSharp，只有 NPOI 往 Excel
+       插本机相机 PNG（Demo 生产记录导出），触发条件都不满足：
+       · j9gm / jjfr（High）：TIFF CCITT Group3/4 编码器越界写 —— 不生成 TIFF
+       · j3p4（High）：HalfVector4 解码浮点 TIFF 后调 HistogramEqualization —— 不调用
+       · wmxv（Moderate）：Image.Load 特制 BigTIFF 死循环 —— 不读 TIFF
+       · gwg2（Moderate）：读特制 JPEG 的 ICC 元数据，约 115 MB 临时分配 —— 不读外部 JPEG 的 ICC
+       若要用 ImageSharp（或经 NPOI）处理外部来源的图片，尤其 TIFF，先撤掉这里的屏蔽重新评估。
+       只对本仓库生效，业务项目要在自己的 Directory.Packages.props 里加同样几行（VS 扩展模板同步）。 -->
+  <ItemGroup>
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j9gm-c75j-xc9q" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-jjfr-hcj7-qf5w" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-j3p4-wp97-rph4" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-wmxv-xphr-5c9g" />
+    <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-gwg2-r3hj-4w44" />
+  </ItemGroup>
 </Project>

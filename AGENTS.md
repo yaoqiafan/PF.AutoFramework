@@ -378,6 +378,7 @@ D:\PFConfig\PFAutoFrameWork\
 | AO 写出返回 false、硬件没动 | 值超出通道 `OutputMin/OutputMax`，按设计拒绝写出（不截断），日志有"已拒绝写出" | 调整业务计算或通道限幅 |
 | 停机后比例阀等 AO 仍保持输出 | 框架不自动写安全值 | 在机构 `InternalStopAsync` / 工站 `OnPhysicalStopAsync` 里显式 `await ApplySafeOutputsAsync()`；掉线保障在模块硬件上配置 |
 | 自己实现的模拟量设备卡 UI | 在同步读里做了网络/串口 I/O | 同步读契约上不得阻塞：通讯类设备用后台扫描维护缓存，同步读只读缓存 |
+| 想用 ImageSharp 处理图片，或让 NPOI 处理外部来源的图片（尤其 TIFF） | ImageSharp 2.1.11（NPOI 2.7.6 带入）有 5 条已知漏洞，2.x 无修复版；`Directory.Packages.props` 按"只插本机相机 PNG"的用法评估后用 `NuGetAuditSuppress` 屏蔽了告警 | 先撤掉屏蔽重新评估（理由逐条写在 `Directory.Packages.props`）；修复版 3.2+ 改用 Six Labors Split License，且 NPOI 2.7.6 按 2.x 编译 |
 | `dotnet publish` Shell / SecsGem 服务报"必须指定目标框架"（NETSDK1129） | 框架仓库的 exe 是 net8 + net10 双目标，带 `-r` 发布时不能自动选 | 加 `-p:PFDotNet=8` 或 `-p:PFDotNet=10`（安装包脚本已按 `APP_DOTNET_VERSION` 自动传） |
 | net10 下某个页面一打开就崩，`XamlParseException` 指向资源字典 | .NET 10 起 DynamicResource 资源类型用错（如要 `Color` 给了 `SolidColorBrush`）由记日志改为抛异常，net8 下同一处只是静默回退 | 改资源定义或引用处的类型；新页面要在 net10 下打开过一次 |
 | 自写硬件 ParamViewMapper 后担心冲掉其他连接参数 | Mapper 提取时只写自己视图里的键 | 无需处理：`CommonChangeParamDialogViewModel` 确认时统一补回"原来有、提取结果没有"的键（`AxisParam` / `Channels` 等）。Mapper 只要对自己编辑的键**总是写出**（空也写空串）即可 |
