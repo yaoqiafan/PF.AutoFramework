@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project>
 	<PropertyGroup>
-		<TargetFramework>net8.0</TargetFramework>
+		<!-- net8.0 / net10.0，由 Directory.Build.props 的 PFDotNet 决定 -->
+		<!-- 选了单个版本时写 TargetFramework：单值的 TargetFrameworks 仍算多目标，带 -r 发布会报 NETSDK1129 -->
+		<TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFTargetFrameworks)</TargetFrameworks>
+		<TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFTargetFrameworks)</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 	</PropertyGroup>

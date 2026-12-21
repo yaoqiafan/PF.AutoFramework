@@ -4,7 +4,7 @@
 
 ## 项目定位
 
-**PF.AutoFramework** 是面向工业自动化控制（半导体制造、多工位流水线 OCR 检测）的 .NET 8 WPF 企业框架。内置 Demo 工站 `PF.WorkStation.AutoOcr` 展示双工位五站流水线 + SECS/GEM 协议完整实现。
+**PF.AutoFramework** 是面向工业自动化控制（半导体制造、多工位流水线 OCR 检测）的 .NET 8 / .NET 10 双目标 WPF 企业框架。内置 Demo 工站 `PF.WorkStation.AutoOcr` 展示双工位五站流水线 + SECS/GEM 协议完整实现。
 
 ---
 
@@ -272,13 +272,21 @@ D:\PFConfig\PFAutoFrameWork\
 `PackageReleaseNotes` 只记录 2.0.0 起的变更；2.0.0 之前的记录在各项目目录下的 `历史版本记录.md`（不打进包）。
 之后某个包有改动只升它自己的补丁 / 次版本号；再做全框架不兼容升级时统一升主版本。Meta 元包每次子包升级后都要跟着重发。
 
-核心版本：Prism 9.0.537（其容器实现 `DryIoc.dll` 5.4.3 由 Prism.DryIoc 传递引入，无需显式声明）/ EF Core 9.0.18 / Stateless 5.20.1 / log4net 3.3.2 / NPOI 2.7.6 / Microsoft.Extensions.* 10.0.10 / System.Drawing.Common、System.IO.Ports、System.IO.Hashing、System.ServiceProcess.ServiceController 10.0.10
+核心版本：Prism 9.0.537（其容器实现 `DryIoc.dll` 5.4.3 由 Prism.DryIoc 传递引入，无需显式声明）/ EF Core 9.0.18（net8）· 10.0.16（net10）/ Stateless 5.20.1 / log4net 3.3.2 / NPOI 2.7.6 / Microsoft.Extensions.* 与 System.Drawing.Common、System.IO.Ports、System.IO.Hashing、System.ServiceProcess.ServiceController 10.0.10（net8）· 10.0.16（net10）。按目标框架分版本由 `Directory.Packages.props` 顶部的 `PFEfCoreVersion` / `PFRuntimePackageVersion` 两个属性控制
 
 两处版本天花板（升级时注意）：
-- **EF Core 停在 9.x**：10.0.x 起 lib 仅 `net10.0`，当前 `net8.0` 目标无法引用，要升 EF 10 必须先改 TFM。
+- **net8 目标的 EF Core 停在 9.x**：10.0.x 起 lib 仅 `net10.0`，只有 net10 目标用 EF 10。EF 10.0.16 要求 Microsoft.Extensions.* ≥ 10.0.16，所以 net10 一侧的运行时包一起升；net8 一侧保持原版本，nupkg 的 net8 依赖组不变，业务项目里固定的 10.0.10 不会触发 NU1109 降级错误。
 - **NPOI 停在 2.7.6**：2.8.0 起二进制包改用 OSMF EULA（年营收 ≥ 1 万美元的商业用户需按月付维护费，且须在 csproj 显式写 `AcceptNPOIOSMFLicense=true`），2.7.6 是最后的纯 Apache-2.0 稳定版。
 
-全局编译配置（`Directory.Build.props`）：`net8.0` / `Nullable=enable` / `ImplicitUsings=enable` / 抑制 ~30 个 CS8xxx + CA1416 告警。WPF 项目额外继承 `Common.Desktop.props`（`net8.0-windows` / `UseWPF=true`）。
+全局编译配置（`Directory.Build.props`）：`net8.0;net10.0` 双目标 / `Nullable=enable` / `ImplicitUsings=enable` / 抑制 ~30 个 CS8xxx + CA1416 告警。WPF 项目额外继承 `Common.Desktop.props`（`net8.0-windows;net10.0-windows` / `UseWPF=true`）。
+
+**目标框架选择**（`PFDotNet`，定义在 `Directory.Build.props`，取值校验在 `Directory.Build.targets`）：
+- `all`（默认）：两个目标都编译，`dotnet pack` 出的 nupkg 同时带 `lib\net8.0*` 与 `lib\net10.0*`，业务项目按自己的 TFM 自动选
+- `dotnet build -p:PFDotNet=8` / `-p:PFDotNet=10`：只编一个目标（日常调试省时间；多目标 exe 发布必须选一个）。先用单目标编过再编 `all` 时 `dotnet build` 会自动重新还原
+- 安装包脚本按 `installer.conf` 的 `APP_DOTNET_VERSION`（8 / 10）传 `-p:PFDotNet`，与安装时检查的运行时一致
+- 不跟随的项目：`PF.VisionMaster.Worker`（net48）、`PF.Vendor.*`（固定 `net8.0`：只搬运厂商 DLL 进 `lib\net8.0\`，net10 消费方照样选用；跟随双目标会多出一个不含 DLL 的空 `lib\net10.0\`）、`PF.AutoFramework.AgentSkills`（无代码）
+- 代码里两边行为不同的地方用 `#if NET10_0_OR_GREATER`（现有一处：`PFApplicationBase.ApplyConfiguration` 的 `ServicePointManager`，net10 起 SYSLIB0014）
+- 编译 net10 目标需要 .NET 10 SDK 以及支持它的 VS 版本（VS 2026）
 
 ---
 
@@ -370,4 +378,6 @@ D:\PFConfig\PFAutoFrameWork\
 | AO 写出返回 false、硬件没动 | 值超出通道 `OutputMin/OutputMax`，按设计拒绝写出（不截断），日志有"已拒绝写出" | 调整业务计算或通道限幅 |
 | 停机后比例阀等 AO 仍保持输出 | 框架不自动写安全值 | 在机构 `InternalStopAsync` / 工站 `OnPhysicalStopAsync` 里显式 `await ApplySafeOutputsAsync()`；掉线保障在模块硬件上配置 |
 | 自己实现的模拟量设备卡 UI | 在同步读里做了网络/串口 I/O | 同步读契约上不得阻塞：通讯类设备用后台扫描维护缓存，同步读只读缓存 |
+| `dotnet publish` Shell / SecsGem 服务报"必须指定目标框架"（NETSDK1129） | 框架仓库的 exe 是 net8 + net10 双目标，带 `-r` 发布时不能自动选 | 加 `-p:PFDotNet=8` 或 `-p:PFDotNet=10`（安装包脚本已按 `APP_DOTNET_VERSION` 自动传） |
+| net10 下某个页面一打开就崩，`XamlParseException` 指向资源字典 | .NET 10 起 DynamicResource 资源类型用错（如要 `Color` 给了 `SolidColorBrush`）由记日志改为抛异常，net8 下同一处只是静默回退 | 改资源定义或引用处的类型；新页面要在 net10 下打开过一次 |
 | 自写硬件 ParamViewMapper 后担心冲掉其他连接参数 | Mapper 提取时只写自己视图里的键 | 无需处理：`CommonChangeParamDialogViewModel` 确认时统一补回"原来有、提取结果没有"的键（`AxisParam` / `Channels` 等）。Mapper 只要对自己编辑的键**总是写出**（空也写空串）即可 |

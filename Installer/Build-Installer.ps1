@@ -380,6 +380,13 @@ Write-Host "================================================================"
 # PACKAGE_SOURCE (optional, installer.conf or environment): extra NuGet source folder/URL,
 # e.g. the framework's local nupkg\ folder when the private feed is unreachable.
 $packageModeArgs = @('-p:PFLocalDev=false')
+# The framework's own projects (and framework source pulled in by local-dev ProjectReferences)
+# target net8.0 and net10.0 at once; a multi-targeted exe cannot be published with -r alone.
+# PFDotNet narrows them to the runtime the installer checks for (APP_DOTNET_VERSION).
+# Projects that set their own single TargetFramework ignore it.
+if ($appDotNetMajor -eq 8 -or $appDotNetMajor -eq 10) {
+    $packageModeArgs += "-p:PFDotNet=$appDotNetMajor"
+}
 if ($env:PACKAGE_SOURCE) {
     $packageModeArgs += "-p:RestoreAdditionalProjectSources=$($env:PACKAGE_SOURCE)"
     Write-Host "  Extra package source: $($env:PACKAGE_SOURCE)"

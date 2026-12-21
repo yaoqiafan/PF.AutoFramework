@@ -22,7 +22,8 @@ v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
   <ItemGroup>
     <PackageReference Include="Prism.Wpf" />
-    <PackageReference Include="System.Drawing.Common" />
+    <!-- net10.0-windows 的 WindowsDesktop 共享框架已自带同版本线的 System.Drawing.Common，再引用包会报 NU1510 -->
+    <PackageReference Include="System.Drawing.Common" Condition="!$(TargetFramework.StartsWith('net10.0'))" />
   </ItemGroup>
 
   <!-- 通配引用 DLL\HALCON\ 目录下所有托管 DLL（含 HWindowControlWPF） -->

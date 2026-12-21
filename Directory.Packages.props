@@ -5,14 +5,34 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
+
+  <!-- ===== 按目标框架分版本（net8 / net10 双目标，见 Directory.Build.props 的 PFDotNet） =====
+       · EF Core：10.x 的 lib 只有 net10.0，net8.0 目标停在 9.x 最新补丁。
+       · Microsoft.Extensions.* / System.*（运行时同版本线）：EF Core 10.0.16 要求它们 ≥ 10.0.16（否则 NU1109 降级错误），
+         只在 net10 目标升；net8 目标保持 10.0.10，nupkg 的 net8 依赖组与双目标之前完全一致，
+         业务项目里固定的 10.0.10 不会被抬高。升级 net10 的 EF 时 net10 一侧的 PFRuntimePackageVersion 一起升。
+       · 判断条件：双目标时各内层构建的 TargetFramework 是全局属性，按前缀判断（库为 net10.0、桌面为 net10.0-windows）；
+         单目标（PFDotNet=10）时 TargetFramework 写在项目正文里，本文件求值时还读不到，所以同时看 PFDotNet。
+         多目标外层构建与 net48 worker 落到 net8 一侧，不影响结果。 -->
+  <PropertyGroup>
+    <PFUseNet10Packages Condition="'$(PFDotNet)' == '10' OR $(TargetFramework.StartsWith('net10.0'))">true</PFUseNet10Packages>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PFUseNet10Packages)' == 'true'">
+    <PFEfCoreVersion>10.0.16</PFEfCoreVersion>
+    <PFRuntimePackageVersion>10.0.16</PFRuntimePackageVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PFUseNet10Packages)' != 'true'">
+    <PFEfCoreVersion>9.0.18</PFEfCoreVersion>
+    <PFRuntimePackageVersion>10.0.10</PFRuntimePackageVersion>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageVersion Include="log4net" Version="3.3.2" />
-    <!-- EF Core 停留在 9.x 最新补丁：10.0.x 起 lib 仅 net10.0，当前 TFM(net8.0) 无法引用 -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.18" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.18" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.10" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(PFEfCoreVersion)" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(PFEfCoreVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(PFRuntimePackageVersion)" />
     <PackageVersion Include="PF.UI.Fonts.SourceHanSerif" Version="1.0.0" />
     <PackageVersion Include="PF.UI.Resources" Version="2.2.0" />
     <PackageVersion Include="Prism.Core" Version="9.0.537" />
@@ -24,10 +44,10 @@
     <!-- 仅 PF.VisionMaster.Worker（net48）使用：net48 没有内置 System.Text.Json -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageVersion Include="Stateless" Version="5.20.1" />
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.10" />
-    <PackageVersion Include="System.IO.Hashing" Version="10.0.10" />
-    <PackageVersion Include="System.IO.Ports" Version="10.0.10" />
-    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="10.0.10" />
-    <PackageVersion Include="System.Speech" Version="10.0.10" />
+    <PackageVersion Include="System.Drawing.Common" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="System.IO.Hashing" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="System.IO.Ports" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="System.ServiceProcess.ServiceController" Version="$(PFRuntimePackageVersion)" />
+    <PackageVersion Include="System.Speech" Version="$(PFRuntimePackageVersion)" />
   </ItemGroup>
 </Project>

@@ -49,6 +49,23 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!-- ===== 目标 .NET 版本（net8 / net10 双目标） =====
+       PFDotNet：all（默认，同时编译 net8.0 与 net10.0，打包时 nupkg 两套 lib 都有）/ 8 / 10。
+       命令行选择：dotnet build -p:PFDotNet=10；安装包脚本按 installer.conf 的 APP_DOTNET_VERSION 传入。
+       库项目经 Common.props / Common.Desktop.props 取 PFTargetFrameworks / PFDesktopTargetFrameworks，
+       自己写 TargetFramework 的项目（SecsGem.Service、Meta）直接引用这两个属性。
+       不受影响：PF.VisionMaster.Worker（net48）、PF.Vendor.*（只搬运 DLL，固定 lib\net8.0\，net10 照样能用）、
+       PF.AutoFramework.AgentSkills（无代码）。取值校验在 Directory.Build.targets。 -->
+  <PropertyGroup>
+    <PFDotNet Condition="'$(PFDotNet)' == ''">all</PFDotNet>
+    <PFTargetFrameworks Condition="'$(PFDotNet)' == '8'">net8.0</PFTargetFrameworks>
+    <PFTargetFrameworks Condition="'$(PFDotNet)' == '10'">net10.0</PFTargetFrameworks>
+    <PFTargetFrameworks Condition="'$(PFTargetFrameworks)' == ''">net8.0;net10.0</PFTargetFrameworks>
+    <PFDesktopTargetFrameworks Condition="'$(PFDotNet)' == '8'">net8.0-windows</PFDesktopTargetFrameworks>
+    <PFDesktopTargetFrameworks Condition="'$(PFDotNet)' == '10'">net10.0-windows</PFDesktopTargetFrameworks>
+    <PFDesktopTargetFrameworks Condition="'$(PFDesktopTargetFrameworks)' == ''">net8.0-windows;net10.0-windows</PFDesktopTargetFrameworks>
+  </PropertyGroup>
+
   <!-- ===== Halcon 本地 DLL 目录（修改此路径适配不同机器的 DLL 存放位置） ===== -->
   <PropertyGroup>
     <HalconDllDir>$(MSBuildThisFileDirectory)DLL\HALCON\</HalconDllDir>

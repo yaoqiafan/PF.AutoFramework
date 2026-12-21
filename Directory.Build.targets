@@ -23,6 +23,12 @@
     PackageIcon / PackageReadmeFile 在 .targets（csproj 之后求值）中设置，
     确保 IsPackable 已由 .csproj 赋值为 true，避免 .props 的求值顺序问题。
   -->
+  <!-- PFDotNet 取值校验（见 Directory.Build.props）：写错时直接失败，不静默回退为双目标 -->
+  <Target Name="PFValidateDotNet" BeforeTargets="Restore;_CheckForInvalidConfigurationAndPlatform"
+          Condition="'$(PFDotNet)' != 'all' AND '$(PFDotNet)' != '8' AND '$(PFDotNet)' != '10'">
+    <Error Text="PFDotNet 只能是 all / 8 / 10（当前：'$(PFDotNet)'）。示例：dotnet build -p:PFDotNet=10" />
+  </Target>
+
   <PropertyGroup Condition="'$(IsPackable)' == 'true'">
     <PackageIcon>nuget-icon.png</PackageIcon>
     <!-- 专有许可：nupkg 携带根目录 LICENSE（版权所有，未经书面许可不得使用），不再声明 MIT -->

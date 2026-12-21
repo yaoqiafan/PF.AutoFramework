@@ -9,6 +9,10 @@
 		<!-- NU5128：包里既有 lib 资产也有 runtimes 资产，但 lib 资产是第三方厂商程序集、不是本项目编译产物，
 		     NuGet 仍会按"本项目自己没有 lib 输出"发出该警告，属预期，压掉。 -->
 		<NoWarn>$(NoWarn);NU5128</NoWarn>
+		<!-- 固定单目标：厂商 DLL 只打进 lib\net8.0\（net10 消费方同样选用它）；跟随 PFDotNet 双目标会多出一个
+		     不含这些 DLL 的空 lib\net10.0\，net10 项目就拿不到厂商程序集 -->
+		<TargetFrameworks></TargetFrameworks>
+		<TargetFramework>net8.0</TargetFramework>
 	</PropertyGroup>
 
 	<ItemGroup>

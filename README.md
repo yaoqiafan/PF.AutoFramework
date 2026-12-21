@@ -1,12 +1,12 @@
 # PF.AutoFramework
 
-[![.NET](https://img.shields.io/badge/.NET-8.0-blue.svg)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%2010.0-blue.svg)](https://dotnet.microsoft.com/)
 [![WPF](https://img.shields.io/badge/UI-WPF-lightgrey.svg)]()
 [![Prism](https://img.shields.io/badge/Framework-Prism%209-yellow.svg)](https://prismlibrary.com/)
 [![EF Core](https://img.shields.io/badge/ORM-EF%20Core%209-green.svg)]()
 [![License](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
-**PF.AutoFramework** 是基于 **.NET 8 + WPF + Prism 9** 的工业自动化上位机框架，面向多工位设备控制与半导体设备（SECS/GEM）对接。新项目继承 `PFApplicationBase`、实现若干钩子，即可获得硬件管理、工站状态机、报警、参数、日志、权限、视觉和 SECS/GEM 等全套基础设施。
+**PF.AutoFramework** 是基于 **.NET 8 / .NET 10（双目标）+ WPF + Prism 9** 的工业自动化上位机框架，面向多工位设备控制与半导体设备（SECS/GEM）对接。新项目继承 `PFApplicationBase`、实现若干钩子，即可获得硬件管理、工站状态机、报警、参数、日志、权限、视觉和 SECS/GEM 等全套基础设施。
 
 仓库内置一个完整 Demo：`PF.WorkStation.AutoOcr`（双工位五站 OCR 检测流水线）。
 
@@ -100,13 +100,13 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器
 
 ## 🔧 技术栈
 
-.NET 8 · WPF · Prism 9.0.537（DryIoc）· EF Core 9.0.18 + SQLite · Stateless 5.20.1 · log4net 3.3.2 · NPOI 2.7.6 · Halcon HDevEngine · 海康 VisionMaster
+.NET 8 / .NET 10（`-p:PFDotNet=8|10` 选择，默认两个都编）· WPF · Prism 9.0.537（DryIoc）· EF Core 9.0.18（net8）/ 10.0.16（net10）+ SQLite · Stateless 5.20.1 · log4net 3.3.2 · NPOI 2.7.6 · Halcon HDevEngine · 海康 VisionMaster
 
 完整版本表见 [架构说明](DOC/架构说明.md#技术栈)。
 
 ## ⚠️ 使用前须知
 
-- 仅支持 Windows（`PF.Vision.Halcon` / `PF.Vision.VisionMaster` 目标 `net8.0`，不依赖 WPF）
+- 仅支持 Windows（`PF.Vision.Halcon` / `PF.Vision.VisionMaster` 目标 `net8.0` / `net10.0`，不依赖 WPF）
 - 同一台机器部署多个项目时，`ProjectName` 必须各不相同，否则参数会被互相清空
 - SECS/GEM 服务全机唯一（本机端口 6800），一机多项目时同一时刻只有一个项目的服务工作
 

@@ -1226,7 +1226,11 @@ namespace PF.Application.Base
             UpdateSkin(skinType.ToString());
             ConfigHelper.Instance.SetWindowDefaultStyle();
             ConfigHelper.Instance.SetNavigationWindowDefaultStyle();
+#if !NET10_0_OR_GREATER
+            // .NET 10 起 ServicePointManager 标记过时（SYSLIB0014）；它只影响已过时的 WebRequest 系列，
+            // 框架未使用，net10 目标不再设置。net8 保留原行为
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+#endif
         }
 
         #endregion

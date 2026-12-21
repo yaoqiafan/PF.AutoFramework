@@ -7,6 +7,10 @@
 		     HALCON 托管封装层。IncludeBuildOutput=false 避免空的 PF.Vendor.Halcon.dll 也塞进 nupkg。 -->
 		<IncludeBuildOutput>false</IncludeBuildOutput>
 		<NoWarn>$(NoWarn);NU5128</NoWarn>
+		<!-- 固定单目标：下面的 DLL 只打进 lib\net8.0\（net10 消费方同样选用它）；跟随 PFDotNet 双目标会多出一个
+		     不含这些 DLL 的空 lib\net10.0\，net10 项目就拿不到 HALCON 程序集 -->
+		<TargetFrameworks></TargetFrameworks>
+		<TargetFramework>net8.0</TargetFramework>
 	</PropertyGroup>
 
 	<ItemGroup>

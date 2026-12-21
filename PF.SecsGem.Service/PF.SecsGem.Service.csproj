@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- 多目标 exe：发布时需单一目标，用 -p:PFDotNet=8|10（安装包脚本按 APP_DOTNET_VERSION 传入） -->
+    <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFTargetFrameworks)</TargetFrameworks>
+    <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFTargetFrameworks)</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- 单文件发布：make the service deployable as a single .exe -->
