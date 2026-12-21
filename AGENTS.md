@@ -282,7 +282,7 @@ D:\PFConfig\PFAutoFrameWork\
 
 **目标框架选择**（`PFDotNet`，定义在 `Directory.Build.props`，取值校验在 `Directory.Build.targets`）：
 - `all`（默认）：两个目标都编译，`dotnet pack` 出的 nupkg 同时带 `lib\net8.0*` 与 `lib\net10.0*`，业务项目按自己的 TFM 自动选
-- `dotnet build -p:PFDotNet=8` / `-p:PFDotNet=10`：只编一个目标（日常调试省时间；多目标 exe 发布必须选一个）。先用单目标编过再编 `all` 时 `dotnet build` 会自动重新还原
+- `dotnet build -p:PFDotNet=8` / `-p:PFDotNet=10`：只编一个目标（日常调试省时间；多目标 exe 发布必须选一个）。先用单目标编过再编 `all` 时 `dotnet build` 会自动重新还原，**VS 不会**：VS 生成报 NETSDK1005"资产文件没有 net8.0 的目标"时，先在仓库根目录 `dotnet restore`（不带 PFDotNet）再生成
 - 安装包脚本按 `installer.conf` 的 `APP_DOTNET_VERSION`（8 / 10）传 `-p:PFDotNet`，与安装时检查的运行时一致
 - 不跟随的项目：`PF.VisionMaster.Worker`（net48）、`PF.Vendor.*`（固定 `net8.0`：只搬运厂商 DLL 进 `lib\net8.0\`，net10 消费方照样选用；跟随双目标会多出一个不含 DLL 的空 `lib\net10.0\`）、`PF.AutoFramework.AgentSkills`（无代码）
 - 代码里两边行为不同的地方用 `#if NET10_0_OR_GREATER`（现有一处：`PFApplicationBase.ApplyConfiguration` 的 `ServicePointManager`，net10 起 SYSLIB0014）
