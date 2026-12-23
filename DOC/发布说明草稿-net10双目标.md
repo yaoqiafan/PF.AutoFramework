@@ -12,7 +12,8 @@
 | PF.Core | 2.3.0 | 2.4.0 | 仅加目标框架 |
 | PF.Infrastructure | 2.2.0 | 2.3.0 | 同上 |
 | PF.Services | 2.2.0 | 2.3.0 | 同上 |
-| PF.CommonTools / PF.Data / PF.SecsGem.DataBase / PF.UI.Infrastructure | 2.0.0 | 2.1.0 | 同上 |
+| PF.CommonTools / PF.Data / PF.SecsGem.DataBase | 2.0.0 | 2.1.0 | 同上 |
+| PF.UI.Infrastructure | 2.0.0 | 2.1.0 | 另：界面库升到 3.0.0，菜单分组图标移入本包 |
 | PF.Modules.Alarm / Identity / Logging / Parameter / Production | 2.0.0 | 2.1.0 | 同上 |
 | PF.Modules.Debug | 2.2.0 | 2.3.0 | 同上 |
 | PF.Modules.SecsGem | 2.0.1 | 2.1.0 | 同上 |
@@ -23,7 +24,7 @@
 | PF.AutoFramework.Meta | 2.4.0 | 2.5.0 | 依赖全部更新，本身也双目标 |
 | PF.Vendor.Halcon / PF.Vendor.Infrastructure | — | **不升** | csproj 只是把目标框架固定为 net8.0，打出来的包内容不变 |
 
-`PF.UI.Controls` / `PF.UI.Resources` 等 nuget.org 上的界面包版本线独立，net8 的包 net10 项目照样能用，可以不随本次发。
+`PF.UI.Controls` / `PF.UI.Resources` / `PF.UI.Shared` 3.0.0 已在 nuget.org（同样 net8 / net10 双目标），框架已改为引用 `PF.UI.Resources` 3.0.0。
 
 ## 通用条目（每个升版本的代码包都写）
 
@@ -38,6 +39,27 @@
 ```
 
 ## 各包附加条目
+
+- **PF.UI.Infrastructure**
+  ```
+  [依赖]
+  - PF.UI.Resources 2.2.0 → 3.0.0（PF.UI.Controls / PF.UI.Shared 同为 3.0.0，必须一起升）。主题、按钮、输入框等外观有变化，见 PF.UI.Resources 3.0.0 发布说明。
+  [变更]
+  - 菜单分组图标 1.png～11.png 移到本包 Images/MenuGroup/（PF.UI.Resources 3.0.0 已删除）；项目 GroupIcon 写的旧地址自动转换，不用改。
+  [升级须知]
+  - 项目的 PF.UI.Resources 要与框架包一起升到 3.0.0。只升 PF.UI.Resources、不升框架，主窗口加载菜单图标会抛异常。
+  - 项目自己的 PropertyGrid 设了 ShowSortButton=False 的，搜索栏现在会显示出来，要隐藏另加 ShowSearchBar=False。
+  - 用了 DateTimeSelectorCardHorizontalStyle 的页面（含按 Demo 抄的生产记录页）：3.0.0 起最小宽度由约 563 px 变为约 681 px，
+    放在 600 px 固定列里会裁掉结束时间的日历按钮。把该列改为 Width="Auto"；放不下的改用 DateTimeSelectorLegacyCardHorizontalStyle（旧外观）。
+  - 用到 Chip / PopupWindow / pf:NotifyIcon / NullableToVisibilityConverter 等已删除内容的，按 PF.UI 发布说明替换。
+  ```
+- **PF.Application.Base**（主题切换）
+  ```
+  [变更]
+  - 主窗口切换主题改用控件库的 ThemeTransition / ThemeManager：只替换色板字典，不重载整套样式；系统关闭动画或远程桌面下直接切换。
+  - PFApplicationBase.UpdateSkin 签名不变；Violet 现在按浅色处理（控件库没有这套色板）。
+  ```
+- **PF.Modules.Debug / PF.Modules.Halcon / PF.Modules.Parameter**：参数网格补 ShowSearchBar=False，搜索栏保持隐藏。
 
 - **PF.Application.Base**
   ```

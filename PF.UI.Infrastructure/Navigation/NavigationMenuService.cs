@@ -43,7 +43,7 @@ namespace PF.UI.Infrastructure.Navigation
                         {
                             Title = groupName,
                             Order = attr.GroupOrder,
-                            Icon = attr.GroupIcon
+                            Icon = NormalizeIcon(attr.GroupIcon)
                         };
                         MenuItems.Add(group);
                     }
@@ -53,14 +53,14 @@ namespace PF.UI.Infrastructure.Navigation
                             group.Order = attr.GroupOrder;
 
                         if (string.IsNullOrEmpty(group.Icon) && !string.IsNullOrEmpty(attr.GroupIcon))
-                            group.Icon = attr.GroupIcon;
+                            group.Icon = NormalizeIcon(attr.GroupIcon);
                     }
 
                     group.Children.Add(new NavigationItem
                     {
                         Title = attr.Title,
                         ViewName = attr.ViewName,
-                        Icon = attr.Icon,
+                        Icon = NormalizeIcon(attr.Icon),
                         NavigationParameter = attr.NavigationParameter,
                         Order = attr.Order 
                     });
@@ -68,6 +68,26 @@ namespace PF.UI.Infrastructure.Navigation
             }
 
             SortMenu();
+        }
+
+        private const string LegacyMenuIconPrefix = "/PF.UI.Resources;component/Images/PNG/";
+        private const string MenuIconPrefix = "/PF.UI.Infrastructure;component/Images/MenuGroup/";
+
+        /// <summary>
+        /// 转换旧的菜单图标地址：PF.UI.Resources 3.0.0 起不再自带 1.png～11.png，图片移到本程序集。
+        /// 业务项目里写的旧地址在这里换成新地址，不用改代码（图片不存在时主窗口加载图标会抛异常）。
+        /// </summary>
+        private static string NormalizeIcon(string icon)
+        {
+            if (string.IsNullOrEmpty(icon)) return icon;
+
+            var index = icon.IndexOf(LegacyMenuIconPrefix, StringComparison.OrdinalIgnoreCase);
+            if (index < 0) return icon;
+
+            var fileName = icon.Substring(index + LegacyMenuIconPrefix.Length);
+            return int.TryParse(System.IO.Path.GetFileNameWithoutExtension(fileName), out var number) && number is >= 1 and <= 11
+                ? MenuIconPrefix + fileName
+                : icon;
         }
 
         private void SortMenu()

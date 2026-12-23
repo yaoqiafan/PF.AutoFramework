@@ -746,23 +746,15 @@ namespace PF.Application.Base
 
         #region 公共方法（供 MainWindow.xaml.cs 调用）
 
-        /// <summary>切换应用程序皮肤主题，同时刷新主题资源字典。</summary>
+        /// <summary>
+        /// 切换应用程序皮肤主题（"Dark" 为深色，其余为浅色）。
+        /// 由控件库 ThemeManager 原地替换色板字典，不重载整套控件样式。
+        /// </summary>
         public void UpdateSkin(string str = "Default")
         {
             if (!Enum.TryParse<SkinType>(str, out SkinType skin)) return;
 
-            var skins0 = Resources.MergedDictionaries[0];
-            skins0.MergedDictionaries.Clear();
-            skins0.MergedDictionaries.Add(ResourceHelper.GetSkin(skin));
-
-            var skins1 = Resources.MergedDictionaries[1];
-            skins1.MergedDictionaries.Clear();
-            skins1.MergedDictionaries.Add(new ResourceDictionary
-            {
-                Source = new Uri("pack://application:,,,/PF.UI.Resources;component/Themes/Default.xaml")
-            });
-
-            Current.MainWindow?.OnApplyTemplate();
+            ThemeManager.ApplyTheme(skin, Resources);
         }
 
         #endregion

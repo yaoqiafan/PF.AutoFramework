@@ -342,6 +342,7 @@ D:\PFConfig\PFAutoFrameWork\
 | 工站在空跑/某模式下一启动就报"业务循环意外结束" | 该模式的 `ProcessXxxLoopAsync` 直接 `return` 了 | 实现循环；暂不支持的模式也要 `await Task.Delay(Timeout.Infinite, token)` 等待取消，而不是返回 |
 | 写 JSON 配置/数据文件断电后损坏、被空数据覆盖 | 直接 `File.WriteAllText` 覆盖 | 用 `PF.Infrastructure.Persistence.AtomicFile.WriteAllText`；读失败先 `AtomicFile.BackupCorrupt` 再按默认值继续 |
 | 初始化/复位失败但报警列表为空 | 进报警时没带真实报警码（无码 Error 是 CascadeAlarm，被主控过滤） | 钩子里直接抛异常即可（基类按 `StationInitFailed`/`StationResetFailed` 带异常信息上报）；自行触发用 `RaiseAlarm(code, message)` |
+| 启动后主窗口加载菜单时抛异常，提示找不到资源 `images/png/N.png` | 只把 `PF.UI.Resources` 升到 3.0.0（已删除 1.png～11.png），框架包还是老版本 | 框架包一起升：图标已移到 `PF.UI.Infrastructure`，旧 `GroupIcon` 地址自动转换；新代码写 `/PF.UI.Infrastructure;component/Images/MenuGroup/N.png` |
 | View 导航失败 | key 不匹配 | 检查特性 ViewName 与 `RegisterForNavigation` key |
 | 仿真模式切换未生效 | 仅改配置未重载 | 切换后调用 `ReloadAllAsync()` |
 | 信号量死锁 | ResetAll 时线程未停 | 先 `StopAllAsync()` 再 `ResetAllAsync()` |

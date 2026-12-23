@@ -27,6 +27,8 @@
 	  <Resource Include="HardwareImage\相机.png" />
 	  <Resource Include="HardwareImage\运动控制卡.png" />
 	  <Resource Include="HardwareImage\驱动器.png" />
+	  <!-- 菜单分组图标：PF.UI.Resources 3.0.0 起不再自带 Images/PNG/1.png～11.png，移到这里；旧地址由 NavigationMenuService 转换 -->
+	  <Resource Include="Images\MenuGroup\*.png" />
 	</ItemGroup>
 
 	<PropertyGroup>

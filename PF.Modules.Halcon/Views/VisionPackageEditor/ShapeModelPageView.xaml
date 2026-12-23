@@ -59,7 +59,7 @@
                     TextWrapping="Wrap" />
 
                 <TextBlock Style="{StaticResource VpkSectionTitle}" Text="建模参数" />
-                <pf:PropertyGrid Margin="0,0,0,8" SelectedObject="{Binding Options}" ShowSortButton="False" />
+                <pf:PropertyGrid Margin="0,0,0,8" SelectedObject="{Binding Options}" ShowSearchBar="False" ShowSortButton="False" />
                 <Grid Margin="0,0,0,16">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -90,7 +90,7 @@
                 </Grid>
 
                 <TextBlock Style="{StaticResource VpkSectionTitle}" Text="试找参数" />
-                <pf:PropertyGrid Margin="0,0,0,8" SelectedObject="{Binding MatchOptions}" ShowSortButton="False" />
+                <pf:PropertyGrid Margin="0,0,0,8" SelectedObject="{Binding MatchOptions}" ShowSearchBar="False" ShowSortButton="False" />
                 <Button
                     Margin="0,0,0,8"
                     Padding="10,5"

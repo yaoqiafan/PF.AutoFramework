@@ -61,7 +61,7 @@
                         BorderThickness="0,0,0,1">
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="600" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
@@ -71,7 +71,7 @@
                                 Margin="0,0,10,0"
                                 VerticalAlignment="Center"
                                 Background="{DynamicResource BackgroundBrush}"
-                                BorderBrush="{StaticResource BorderBrush}"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CheckBoxHeight="30"
                                 EndTime="{Binding EndTime, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"

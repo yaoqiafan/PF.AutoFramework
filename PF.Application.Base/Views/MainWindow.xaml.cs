@@ -14,7 +14,6 @@ using PF.UI.Infrastructure.Navigation;
 using PF.UI.Infrastructure.PrismBase;
 using PF.UI.Shared.Data;
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -22,7 +21,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using SwWindow = System.Windows.Window;
 
 namespace PF.Application.Base.Views
 {
@@ -34,7 +32,6 @@ namespace PF.Application.Base.Views
         private readonly IEventAggregator _eventAggregator;
         private readonly IEnumerable<IMechanism> _mechanismsList;
         private readonly IContainerProvider _containerProvider;
-        private bool _isAnimating;
         private bool _isClosing; // Window_Closing 重入门：防确认对话框期间用户再次点关闭弹出第二个对话框
 
         /// <summary>注入依赖并完成窗口初始化，订阅用户变更事件与 Loaded 事件。</summary>
@@ -68,7 +65,7 @@ namespace PF.Application.Base.Views
                     Dispatcher.Invoke(() => RenderSideMenu(vm.MenuItems));
             }
 
-            ThemeIcon.Kind = _commonSettings.Skin == SkinType.Dark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+            UpdateThemeIcon();
         }
 
         private async void OnUserLogined(UserInfo? info)
@@ -378,60 +375,21 @@ namespace PF.Application.Base.Views
 
         private void ToggleThemeBtn_Click(object sender, RoutedEventArgs e)
         {
-            if (_isAnimating) return;
-            _isAnimating = true;
+            var skin = _commonSettings.Skin == SkinType.Dark ? SkinType.Default : SkinType.Dark;
+            _commonSettings.Skin = skin;
 
-            var win = GetWindow(this);
-            var w = (int)Math.Max(win.ActualWidth, 1);
-            var h = (int)Math.Max(win.ActualHeight, 1);
-
-            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
-            rtb.Render(win);
-
-            var btnPos = ThemeBtn.TransformToAncestor(win).Transform(new Point(0, 0));
-            var cx = btnPos.X + ThemeBtn.ActualWidth / 2;
-            var cy = btnPos.Y + ThemeBtn.ActualHeight / 2;
-
-            var overlayImg = new Image { Source = rtb, Width = w, Height = h, Stretch = Stretch.None };
-            var fullRect = new RectangleGeometry(new Rect(0, 0, w, h));
-            var hole = new EllipseGeometry { Center = new Point(cx, cy), RadiusX = 0, RadiusY = 0 };
-            overlayImg.Clip = new CombinedGeometry(GeometryCombineMode.Exclude, fullRect, hole);
-
-            var overlayWin = new SwWindow
+            // 新主题从按钮处以圆形扩散到整个窗口；系统关闭动画、远程桌面下直接切换
+            ThemeTransition.Run(ThemeBtn, () =>
             {
-                WindowStyle = WindowStyle.None, AllowsTransparency = true,
-                Background = Brushes.Transparent, Topmost = true, ShowInTaskbar = false,
-                ResizeMode = ResizeMode.NoResize, Width = w, Height = h,
-                Left = win.Left, Top = win.Top, Content = overlayImg, Focusable = false
-            };
-            overlayWin.Show();
+                ((PFApplicationBase)System.Windows.Application.Current).UpdateSkin(skin.ToString());
+                UpdateThemeIcon();
+            });
 
-            var name = _commonSettings.Skin == SkinType.Dark ? SkinType.Default.ToString() : SkinType.Dark.ToString();
-            _commonSettings.Skin = (SkinType)Enum.Parse(typeof(SkinType), name);
-            ((PFApplicationBase)System.Windows.Application.Current).UpdateSkin(name);
             _commonSettings.Save();
-            ThemeIcon.Kind = _commonSettings.Skin == SkinType.Dark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
-
-            var maxR = Math.Sqrt(w * w + h * h) + 20;
-            var sw = Stopwatch.StartNew();
-            const int durationMs = 600;
-
-            EventHandler renderHandler = null!;
-            renderHandler = (_, _) =>
-            {
-                var t = Math.Min(sw.ElapsedMilliseconds / (double)durationMs, 1.0);
-                double eased = t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
-                hole.RadiusX = maxR * eased;
-                hole.RadiusY = maxR * eased;
-                if (t >= 1.0)
-                {
-                    CompositionTarget.Rendering -= renderHandler;
-                    overlayWin.Close();
-                    _isAnimating = false;
-                }
-            };
-            CompositionTarget.Rendering += renderHandler;
         }
+
+        private void UpdateThemeIcon() =>
+            ThemeIcon.Kind = _commonSettings.Skin == SkinType.Dark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
 
         #endregion
 

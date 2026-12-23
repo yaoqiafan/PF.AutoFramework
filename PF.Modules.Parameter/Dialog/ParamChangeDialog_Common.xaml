@@ -109,6 +109,7 @@
             pf:TitleElement.TitleWidth="80"
             FontSize="{DynamicResource FontSize.H2.Title}"
             SelectedObject="{Binding ValueInstance}"
+            ShowSearchBar="False"
             ShowSortButton="False" />
 
 

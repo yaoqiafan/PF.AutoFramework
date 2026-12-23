@@ -37,6 +37,7 @@
                 <pf:PropertyGrid
                     pf:TitleElement.TitleWidth="120"
                     SelectedObject="{Binding ChannelParams}"
+                    ShowSearchBar="False"
                     ShowSortButton="False" />
             </DockPanel>
         </Border>
@@ -119,6 +120,7 @@
                     <pf:PropertyGrid
                         pf:TitleElement.TitleWidth="140"
                         SelectedObject="{Binding SelectedLane}"
+                        ShowSearchBar="False"
                         ShowSortButton="False" />
                 </DockPanel>
             </Border>

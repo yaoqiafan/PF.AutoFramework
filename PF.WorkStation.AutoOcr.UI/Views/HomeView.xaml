@@ -1121,7 +1121,7 @@
                                     Command="{Binding InitializeCommand}"
                                     Content="💠 初始化"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
-                                    Tag="{StaticResource InfoBrush}"
+                                    Tag="{DynamicResource InfoBrush}"
                                     Template="{StaticResource HoverButtonTemplate}" />
 
                                 <RadioButton
@@ -1131,7 +1131,7 @@
                                     Command="{Binding SmartStartCommand}"
                                     Content="{Binding SmartStartText}"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
-                                    Tag="{StaticResource PrimaryBrush}"
+                                    Tag="{DynamicResource PrimaryBrush}"
                                     Template="{StaticResource HoverButtonTemplate}" />
 
                                 <RadioButton
@@ -1141,7 +1141,7 @@
                                     Command="{Binding PauseCommand}"
                                     Content="⏸ 暂停"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
-                                    Tag="{StaticResource WarningBrush}"
+                                    Tag="{DynamicResource WarningBrush}"
                                     Template="{StaticResource HoverButtonTemplate}" />
 
                                 <RadioButton
@@ -1161,7 +1161,7 @@
                                     Command="{Binding StopCommand}"
                                     Content="⏹ 停止"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
-                                    Tag="{StaticResource DangerBrush}"
+                                    Tag="{DynamicResource DangerBrush}"
                                     Template="{StaticResource HoverButtonTemplate}" />
                             </pf:ButtonGroup>
                         </Grid>

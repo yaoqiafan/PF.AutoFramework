@@ -32,6 +32,7 @@
             MaxWidth="560"
             HorizontalAlignment="Left"
             SelectedObject="{Binding Data}"
+            ShowSearchBar="False"
             ShowSortButton="False" />
 
         <StackPanel Grid.Row="3" Margin="0,8,0,0" Orientation="Horizontal">

@@ -115,7 +115,7 @@
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="Center"
                                     Data="{StaticResource DownGeometry}"
-                                    Fill="{StaticResource TextIconBrush}"
+                                    Fill="{DynamicResource TextIconBrush}"
                                     Stretch="Uniform" />
                                 <ContentControl Grid.Row="0" Margin="5,0,0,0">
                                     <DockPanel

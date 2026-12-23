@@ -9,7 +9,7 @@ namespace PF.Application.Base.Views
     /// ProductImagePath / ProductDescription / UserManualPath 定制内容，无需重复实现页面。
     /// </summary>
     [ModuleNavigation(NavigationConstants.Views.MainView, "主显界面",
-        GroupIcon = "/PF.UI.Resources;component/Images/PNG/11.png",
+        GroupIcon = "/PF.UI.Infrastructure;component/Images/MenuGroup/11.png",
         GroupName = "开始", Order = 1, GroupOrder = 0,
         Icon = "MonitorDashboard")]
     public partial class MainView : System.Windows.Controls.UserControl

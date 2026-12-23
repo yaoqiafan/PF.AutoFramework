@@ -14,7 +14,7 @@ namespace PF.Modules.Alarm.Views
         GroupOrder = 80,
         Order = 10,
         Icon = "Pulse",
-        GroupIcon = "/PF.UI.Resources;component/Images/PNG/1.png")]
+        GroupIcon = "/PF.UI.Infrastructure;component/Images/MenuGroup/1.png")]
     public partial class AlarmCenterView : UserControl
     {
         /// <summary>初始化报警中心视图</summary>
