@@ -1,0 +1,71 @@
+# 发布说明草稿：net8 / net10 双目标
+
+> 分支 `feature/net10-multitarget`（579bd63、a7ac9f5、ef0328a 及之后的 pf-upgrade 规范修改）。发版时交给 `/pf-release`，逐包写进 `PackageReleaseNotes` 后删除本文件。
+> 私有源现状（2026-12-21 查）：Meta 2.4.0、PF.Core 2.3.0、PF.Services 2.2.0（已含 e417a0e 复位修复）、AgentSkills 1.0.1 均已发布，所以本次要升新版本号。
+
+## 建议版本号
+
+新增 `lib\net10.0*` 属于新增能力、net8 一侧依赖组不变 → 各包**升次版本**。
+
+| 包 | 当前 | 建议 | 说明 |
+|---|---|---|---|
+| PF.Core | 2.3.0 | 2.4.0 | 仅加目标框架 |
+| PF.Infrastructure | 2.2.0 | 2.3.0 | 同上 |
+| PF.Services | 2.2.0 | 2.3.0 | 同上 |
+| PF.CommonTools / PF.Data / PF.SecsGem.DataBase / PF.UI.Infrastructure | 2.0.0 | 2.1.0 | 同上 |
+| PF.Modules.Alarm / Identity / Logging / Parameter / Production | 2.0.0 | 2.1.0 | 同上 |
+| PF.Modules.Debug | 2.2.0 | 2.3.0 | 同上 |
+| PF.Modules.SecsGem | 2.0.1 | 2.1.0 | 同上 |
+| PF.Modules.Halcon | 2.0.0 | 2.1.0 | 另：System.Drawing.Common 只在 net8 依赖组 |
+| PF.Vision.Halcon / PF.Vision.VisionMaster / PF.Modules.VisionMaster | 2.0.0 | 2.1.0 | 同上（VisionMaster 两个不进 Meta，单独发） |
+| PF.Application.Base | 2.1.0 | 2.2.0 | 另：net10 不设 ServicePointManager |
+| PF.AutoFramework.AgentSkills | 1.0.1 | 1.0.2 | pf-upgrade 补"切到 .NET 10"一节 |
+| PF.AutoFramework.Meta | 2.4.0 | 2.5.0 | 依赖全部更新，本身也双目标 |
+| PF.Vendor.Halcon / PF.Vendor.Infrastructure | — | **不升** | csproj 只是把目标框架固定为 net8.0，打出来的包内容不变 |
+
+`PF.UI.Controls` / `PF.UI.Resources` 等 nuget.org 上的界面包版本线独立，net8 的包 net10 项目照样能用，可以不随本次发。
+
+## 通用条目（每个升版本的代码包都写）
+
+```
+[新增]
+- 同时提供 net8.0 与 net10.0（WPF 包为 net8.0-windows / net10.0-windows）两套程序集，业务项目按自己的目标框架自动选用。
+  net8 依赖组与上一版完全相同；net10 依赖组用 EF Core 10.0.16、Microsoft.Extensions.* 10.0.16。
+
+[升级须知]
+- .NET 8 项目只升版本号即可，不需要别的改动。
+- 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交。现场机器需装 .NET 10 桌面运行时。
+```
+
+## 各包附加条目
+
+- **PF.Application.Base**
+  ```
+  [行为变更]
+  - net10 目标不再设置 ServicePointManager.SecurityProtocol（.NET 10 起 SYSLIB0014 过时，只影响已过时的 WebRequest 系列，框架不用）。net8 行为不变。
+    项目若自己用 WebRequest / WebClient 访问 HTTPS，切 net10 时改用 HttpClient。
+  ```
+- **PF.Modules.Halcon**
+  ```
+  - net10 依赖组不再含 System.Drawing.Common（WindowsDesktop 共享框架已自带，重复引用报 NU1510）。
+  ```
+- **PF.AutoFramework.AgentSkills**
+  ```
+  v1.0.2 — 规范补充（配合框架 Meta 2.5.0）
+  [变更]
+  - pf-upgrade：新增"把项目从 .NET 8 切到 .NET 10"：前提、新老项目各改哪些文件、NETSDK1005 / NU1605 / SYSLIB0014 / XamlParseException 处理、验证与回滚。
+  ```
+- **PF.AutoFramework.Meta**
+  ```
+  v2.5.0 — net8 / net10 双目标
+  - 全部子包升到双目标版本（列出各子包版本）。net8 项目直接升级；切 net10 见 pf-upgrade 第 9 节。
+  - 已知漏洞告警：NPOI 2.7.6 带入的 SixLabors.ImageSharp 2.1.11 有 5 条公告，按框架用法评估后屏蔽（理由见框架仓库 Directory.Packages.props）；
+    项目若经 NPOI / ImageSharp 处理外部来源图片（尤其 TIFF），自行重新评估。
+  ```
+
+## 发版前还要做（⚠）
+
+- VS 扩展：向导实际新建 .NET 8 / .NET 10 项目各一个，编译 + 启动（模板里 Meta 版本要回写为 2.5.0：`Sync-TemplateVersions.bat`）。
+- 安装包：`APP_DOTNET_VERSION=10` 打一次包，在只装 .NET 10 桌面运行时的机器上安装运行。
+- 一个业务项目（MappingShift）本地联调切 net10 编译运行一遍，验证 pf-upgrade 第 9 节的步骤。
+- 分支合回 main 后再发。

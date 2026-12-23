@@ -1,6 +1,6 @@
 ---
 name: pf-upgrade
-description: 业务项目升级 PF.AutoFramework 框架版本的流程：查当前与目标版本、逐包读发布说明里的行为变更和升级须知、Directory.Packages.props 里哪些包要一起升、模板派生文件（安装脚本、SECS 模组基类、Setup-LocalDev.bat）对齐、本地联调、编译修复、仿真验证、现场配置备份与迁移、回滚。升级框架包、"更新到最新框架"、跨大版本迁移时加载。
+description: 业务项目升级 PF.AutoFramework 框架版本的流程：查当前与目标版本、逐包读发布说明里的行为变更和升级须知、Directory.Packages.props 里哪些包要一起升、模板派生文件（安装脚本、SECS 模组基类、Setup-LocalDev.bat）对齐、本地联调、编译修复、仿真验证、现场配置备份与迁移、回滚，以及把项目从 .NET 8 切到 .NET 10。升级框架包、"更新到最新框架"、跨大版本迁移、换 .NET 版本时加载。
 argument-hint: "[目标版本，如 Meta 2.3.0]"
 ---
 
@@ -71,3 +71,31 @@ argument-hint: "[目标版本，如 Meta 2.3.0]"
 ## 8. 收尾
 - 提交信息写明升级前后版本，如 `框架升级 Meta 2.2.0 → 2.3.0（PF.Core 2.2.0 / PF.Infrastructure 2.1.2）`，正文列项目侧改动。
 - 交给用户：现场验证项（⚠ 条目、门锁等真机项）、部署步骤、回滚方法。
+
+## 9. 把项目从 .NET 8 切到 .NET 10（可选）
+**和升框架版本分两次做、分两次提交**：先在 .NET 8 上把框架升到带 net10 的版本并验证通过，再单独切 .NET 版本，出了问题才分得清是哪一步引起的。不切也完全可以：框架包同时带 `lib\net8.0*` 与 `lib\net10.0*`，.NET 8 项目照常用。
+
+**前提**
+- 框架包已经是双目标版本（发布说明写明"net8 / net10 双目标"的那一版起；更早的包只有 net8，切了会还原失败）。
+- 开发机装 .NET 10 SDK 和支持它的 VS（VS 2026）；**现场每台机器装 .NET 10 桌面运行时**（Windows Desktop Runtime 10.x x64）。
+- 用到的 `PF.Vendor.*` 不用动：它们只有 `lib\net8.0\`，net10 项目照样能用。PF SecsGem 托盘是独立进程，不受主程序 .NET 版本影响。
+
+**新向导建的项目**（新建时能选 .NET 8 / .NET 10 的 VS 扩展版本，`Directory.Build.props` 里有 `PFDotNetVersion`）：只改两处，`Directory.Build.props` 的 `<PFDotNetVersion>` 和 `Installer\installer.conf` 的 `APP_DOTNET_VERSION`，都改成 `10`。目标框架、EF Core 与 `Microsoft.Extensions.*` 的版本都跟着前者走。
+
+**老项目**（`Common.props` 里还写死 `net8.0`）先按新模板改成同一个开关，再按上面改两处。对照最新 VS 扩展模板 `_SharedRoot\` 的同名文件：
+| 文件 | 改法 |
+|---|---|
+| `Directory.Build.props` | 加 `<PFDotNetVersion>8</PFDotNetVersion>`（先保持 8，编译通过再改 10） |
+| `Directory.Build.targets` | 加 `PFValidateDotNetVersion` 取值校验 target；`_ShellModulesDir` 里的 `net8.0-windows` 改成 `net$(PFDotNetVersion).0-windows`（不改的话模块 DLL 拷到旧目录，启动后菜单缺页） |
+| `Common.props` / `Common.Desktop.props` | `<TargetFramework>` 改成 `net$(PFDotNetVersion).0` / `net$(PFDotNetVersion).0-windows` |
+| `Directory.Packages.props` | EF Core 两个包与 `Microsoft.Extensions.DependencyInjection` / `Hosting` / `Hosting.WindowsServices`、`System.ServiceProcess.ServiceController` 的版本改用 `$(PFEfCoreVersion)` / `$(PFRuntimePackageVersion)`，文件末尾加按 `PFDotNetVersion` 取值的两个 `PropertyGroup`（数值以模板为准，框架升级时跟着框架仓库同名属性改） |
+| `Installer\Build-Installer.ps1` | 整份换成框架仓库 `Installer\` 的版本（按 `APP_DOTNET_VERSION` 传 `-p:PFDotNet`，联合库调试引用的框架源码才发布得出来） |
+| 项目里其他写死 `net8.0` 的地方 | `grep net8.0` 查 csproj / props / targets / bat / ps1 / launchSettings，路径类的改成跟 `PFDotNetVersion` 走 |
+
+**切完验证**
+1. 关掉 VS，删各项目 `bin\` `obj\`，在解决方案目录 `dotnet restore` 再编译。VS 报 NETSDK1005"资产文件没有 net10.0 的目标"就是没重新还原。
+2. 编译报 NU1605 包降级：项目直接引用的 `Microsoft.Extensions.*` 版本低于框架 net10 依赖组要求，按第 3 节对齐到 `$(PFRuntimePackageVersion)`。
+3. 新出现的过时 API 警告（如 SYSLIB0014 `ServicePointManager` / `WebRequest`）：项目自己的代码按提示改，或用 `#if NET10_0_OR_GREATER` 分开写。
+4. **每个界面页面都打开一次**：.NET 10 起 DynamicResource 类型用错（要 `Color` 给了 `SolidColorBrush` 等）会抛 `XamlParseException`，.NET 8 下同一处只是静默回退。
+5. 再按第 6 节仿真走一遍，用 `installer.conf` 的新值打一次安装包，在装了 .NET 10 运行时的机器上装起来试。
+6. 现场部署前确认运行时已装；回滚 = 装回 .NET 8 版安装包（配置目录与数据库格式不随 .NET 版本变化，不需要迁移）。
