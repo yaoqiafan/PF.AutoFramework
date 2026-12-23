@@ -29,7 +29,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -88,7 +88,7 @@
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -151,7 +151,7 @@
                             Grid.Column="8"
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.Body.Small}"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="{Binding ProgressText}" />
                     </Grid>
 
@@ -284,7 +284,7 @@
             <Border
                 Grid.Row="2"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>
@@ -294,6 +294,7 @@
                         FontWeight="SemiBold"
                         Text="各 Lane 状态" />
                     <DataGrid
+                        pf:Empty.ShowEmpty="True"
                         AutoGenerateColumns="False"
                         CanUserAddRows="False"
                         IsReadOnly="True"
@@ -336,7 +337,7 @@
             <Border
                 Grid.Row="4"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>
@@ -345,7 +346,7 @@
                         DockPanel.Dock="Top"
                         FontWeight="SemiBold"
                         Text="事件日志" />
-                    <ListBox FontFamily="Consolas" ItemsSource="{Binding LogEntries}" />
+                    <ListBox pf:Empty.ShowEmpty="True" FontFamily="Consolas" ItemsSource="{Binding LogEntries}" />
                 </DockPanel>
             </Border>
         </Grid>

@@ -70,6 +70,19 @@
   [变更]
   - 「启用加载界面详细日志」从系统参数移到该分组，配置键 EnableDetailedLog 不变，现场已保存的值照常生效。
   ```
+- **PF.Application.Base / PF.UI.Infrastructure / 各界面模块**（界面库 3.0 用法对齐）
+  ```
+  [新增]
+  - ScaledImage.Path 附加属性（PF.UI.Infrastructure）：大图后台解码、最宽 1920 像素、结果缓存。主显界面产品图、报警详情配图已使用，
+    点「主显界面」不再因大图解码卡顿。项目 ProductImagePath / 报警 ImagePath 的写法不变。
+  [变更]
+  - 状态栏的设备状态、报警状态与设备条目改用控件库 StatusCapsule 胶囊；DeviceStatusItem 用法不变，StatusBrush 仍决定圆点与文字颜色。
+  - 侧边菜单改用控件库 3.0 样式（圆角选中块、滑动色条），分组头保留展开箭头。
+  - 页面写死的颜色改为主题色，修正多处引用了不存在的颜色键；深色日志面板、实色按钮、状态灯保持原样。
+  - 表格、列表没有数据时显示"暂无数据"。
+  [修复]
+  - 主窗口没有标题，任务管理器里显示为无名程序；现取公共参数的软件名（项目自己设过 Title 的不覆盖）。
+  ```
 - **PF.Infrastructure / PF.Services / PF.Modules.Logging**：log4net 3.3.2 → 3.6.0，修复 8 条中危公告（NU1902），日志格式、文件名与滚动规则不变。
 - **PF.Modules.Debug / PF.Modules.Halcon / PF.Modules.Parameter**：参数网格补 ShowSearchBar=False，搜索栏保持隐藏。
 

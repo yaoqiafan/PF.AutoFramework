@@ -18,7 +18,7 @@
         <!--  卡片  -->
         <Style x:Key="SpeechCard" TargetType="Border">
             <Setter Property="Padding" Value="15,12" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
         </Style>
@@ -27,24 +27,24 @@
         <Style x:Key="CardTitle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#475569" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="CardHint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#888888" />
+            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#3D3D3D" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
             <Setter Property="Margin" Value="0,10,0,6" />
         </Style>
 
         <!--  标题栏的统计项：上灰色小字、下粗体值  -->
         <Style x:Key="StatKey" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12" />
-            <Setter Property="Foreground" Value="#888888" />
+            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
         </Style>
         <Style x:Key="StatValue" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
@@ -54,7 +54,7 @@
         </Style>
         <Style x:Key="StatCell" TargetType="Border">
             <Setter Property="Padding" Value="20,0" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1,0,0,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -120,10 +120,10 @@
                             <TextBlock Text="{Binding CurrentText}" ToolTip="{Binding CurrentText}">
                                 <TextBlock.Style>
                                     <Style BasedOn="{StaticResource StatValue}" TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#888888" />
+                                        <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsPlaying}" Value="True">
-                                                <Setter Property="Foreground" Value="#02AD8B" />
+                                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -160,7 +160,7 @@
                         <TextBlock
                             Margin="0,0,6,0"
                             VerticalAlignment="Center"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="引擎" />
                         <Border Padding="10,4" CornerRadius="4">
                             <Border.Style>
@@ -195,12 +195,12 @@
                 Grid.Row="1"
                 Margin="0,12,0,0"
                 Padding="12,8"
-                Background="#FFF8E0"
-                BorderBrush="#FFB900"
+                Background="{DynamicResource WarningTintBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
                 Visibility="{Binding IsUnavailable, Converter={StaticResource BoolToVis}}">
-                <TextBlock Foreground="#CC9400" Text="⚠ 未检测到可用的语音包，语音播报不可用。请在 Windows「设置 → 时间和语言 → 语音」中安装中文语音后重启软件；详见日志【语音播报】。" />
+                <TextBlock Foreground="{DynamicResource WarningTextBrush}" Text="⚠ 未检测到可用的语音包，语音播报不可用。请在 Windows「设置 → 时间和语言 → 语音」中安装中文语音后重启软件；详见日志【语音播报】。" />
             </Border>
 
             <!--  ══════════ 主体 ══════════  -->
@@ -270,7 +270,7 @@
                                 <TextBlock
                                     Margin="6,10,0,6"
                                     FontSize="12"
-                                    Foreground="#AAAAAA"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="（-10 慢 ~ 10 快）" />
                             </StackPanel>
                             <Grid>
@@ -301,13 +301,13 @@
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     FontSize="13"
-                                    Foreground="#3D3D3D"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                     Text="静音" />
                                 <TextBlock
                                     Margin="40,0,0,0"
                                     VerticalAlignment="Center"
                                     FontSize="12"
-                                    Foreground="#CC9400"
+                                    Foreground="{DynamicResource WarningTextBrush}"
                                     Text="静音中，播报请求将被丢弃"
                                     Visibility="{Binding IsMuted, Converter={StaticResource BoolToVis}}" />
                                 <ToggleButton
@@ -337,7 +337,7 @@
                             <TextBlock
                                 Margin="0,10,0,0"
                                 FontSize="12"
-                                Foreground="#02AD8B"
+                                Foreground="{DynamicResource AccentTextBrush}"
                                 Text="{Binding SavedText}" />
                         </StackPanel>
                     </Border>
@@ -365,7 +365,7 @@
                                         <DataTemplate>
                                             <Border
                                                 Height="38"
-                                                BorderBrush="#F0F0F0"
+                                                BorderBrush="{DynamicResource BorderBrush}"
                                                 BorderThickness="0,0,0,1">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
@@ -389,12 +389,12 @@
                                                         <Button.Style>
                                                             <Style BasedOn="{StaticResource ButtonDefault}" TargetType="Button">
                                                                 <Setter Property="Content" Value="普" />
-                                                                <Setter Property="Foreground" Value="#888888" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsHighPriority}" Value="True">
                                                                         <Setter Property="Content" Value="高" />
-                                                                        <Setter Property="Foreground" Value="#CC9400" />
-                                                                        <Setter Property="BorderBrush" Value="#FFB900" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -420,7 +420,7 @@
                                                         CommandParameter="{Binding}"
                                                         Content="▶"
                                                         FontSize="11"
-                                                        Foreground="#02AD8B"
+                                                        Foreground="{DynamicResource AccentTextBrush}"
                                                         Style="{DynamicResource ButtonDefault}"
                                                         ToolTip="播报" />
 
@@ -435,7 +435,7 @@
                                                         CommandParameter="{Binding}"
                                                         Content="✕"
                                                         FontSize="11"
-                                                        Foreground="#AAAAAA"
+                                                        Foreground="{DynamicResource ThirdlyTextBrush}"
                                                         Style="{DynamicResource ButtonDefault}"
                                                         ToolTip="删除" />
                                                 </Grid>
@@ -451,7 +451,7 @@
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Top"
                                 FontSize="12"
-                                Foreground="#AAAAAA"
+                                Foreground="{DynamicResource ThirdlyTextBrush}"
                                 Text="暂无常用语，在下方输入后添加">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -585,7 +585,7 @@
                                 <TextBlock
                                     Margin="0,0,0,6"
                                     FontSize="13"
-                                    Foreground="#3D3D3D"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                     Text="输出路径" />
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -613,7 +613,7 @@
                                 <TextBlock
                                     Margin="0,8,0,0"
                                     FontSize="12"
-                                    Foreground="#888888"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="使用「播报测试」框中的文字，沿用左侧语音 / 音量 / 语速，不经过扬声器。"
                                     TextWrapping="Wrap" />
                                 <UniformGrid Margin="0,10,0,0" Columns="2">
@@ -639,10 +639,10 @@
                                     TextWrapping="Wrap">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
-                                            <Setter Property="Foreground" Value="#02AD8B" />
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding WavResultOk}" Value="False">
-                                                    <Setter Property="Foreground" Value="#E81123" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -672,7 +672,7 @@
                                         Margin="0,0,6,0"
                                         VerticalAlignment="Center"
                                         FontSize="12"
-                                        Foreground="#3D3D3D"
+                                        Foreground="{DynamicResource PrimaryTextBrush}"
                                         Text="仅异常" />
                                     <ToggleButton
                                         VerticalAlignment="Center"
@@ -691,9 +691,10 @@
                             </Grid>
 
                             <DataGrid
+                                pf:Empty.ShowEmpty="True"
                                 Grid.Row="1"
                                 AutoGenerateColumns="False"
-                                BorderBrush="#E2E8F0"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CanUserAddRows="False"
                                 CanUserDeleteRows="False"
@@ -718,7 +719,7 @@
                                                         <Style TargetType="TextBlock">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsHigh}" Value="True">
-                                                                    <Setter Property="Foreground" Value="#CC9400" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
                                                                     <Setter Property="FontWeight" Value="SemiBold" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -750,25 +751,25 @@
                                                     ToolTip="{Binding ToolTipText}">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="#F0F0F0" />
+                                                            <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Queued">
-                                                                    <Setter Property="Background" Value="#E5F1FB" />
+                                                                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Playing">
-                                                                    <Setter Property="Background" Value="#E6F7F2" />
+                                                                    <Setter Property="Background" Value="{DynamicResource PrimaryTintBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                                    <Setter Property="Background" Value="#E3F4EA" />
+                                                                    <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Interrupted">
-                                                                    <Setter Property="Background" Value="#FFF8E0" />
+                                                                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Dropped">
-                                                                    <Setter Property="Background" Value="#FFF8E0" />
+                                                                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                    <Setter Property="Background" Value="#FDECEE" />
+                                                                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -776,26 +777,26 @@
                                                     <TextBlock FontSize="12" Text="{Binding StatusText}">
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
-                                                                <Setter Property="Foreground" Value="#888888" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Queued">
-                                                                        <Setter Property="Foreground" Value="#0078D4" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Playing">
-                                                                        <Setter Property="Foreground" Value="#02AD8B" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
                                                                         <Setter Property="FontWeight" Value="SemiBold" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Completed">
-                                                                        <Setter Property="Foreground" Value="#10893E" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Interrupted">
-                                                                        <Setter Property="Foreground" Value="#CC9400" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Dropped">
-                                                                        <Setter Property="Foreground" Value="#CC9400" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
                                                                     </DataTrigger>
                                                                     <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                        <Setter Property="Foreground" Value="#E81123" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>

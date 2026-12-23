@@ -36,6 +36,7 @@
                     <!--  通讯实例分类树：一级=Category，二级=Role（Server/Client，None时扁平挂在Category下），叶子=实例  -->
                     <Border CornerRadius="5">
                         <TreeView
+                            pf:Empty.ShowEmpty="True"
                             BorderBrush="{DynamicResource TextIconBrush}"
                             BorderThickness="1"
                             ItemsSource="{Binding TreeNodes}"
@@ -74,7 +75,7 @@
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center"
                                                     FontSize="{DynamicResource FontSize.H3.Subtitle}"
-                                                    Foreground="Gray"
+                                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                                     Text="请选择具体通讯实例进行调试" />
                                             </ControlTemplate>
                                         </Setter.Value>

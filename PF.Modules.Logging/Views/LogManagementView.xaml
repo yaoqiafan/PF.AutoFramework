@@ -49,7 +49,7 @@
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Padding="0,0,0,10"
-                        BorderBrush="#EEE"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1">
                         <WrapPanel Orientation="Horizontal">
                             <StackPanel
@@ -138,6 +138,7 @@
                     </Grid>
 
                     <DataGrid
+                        pf:Empty.ShowEmpty="True"
                         x:Name="LogDataGrid"
                         Grid.Row="2"
                         AutoGenerateColumns="False"
@@ -210,7 +211,7 @@
                                             <TextBlock
                                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
                                                 FontWeight="SemiBold"
-                                                Foreground="Black"
+                                                Foreground="{DynamicResource PrimaryTextBrush}"
                                                 Text="{Binding Level}" />
                                         </Border>
                                     </DataTemplate>
@@ -242,7 +243,7 @@
                             <TextBlock
                                 Margin="0,15,0,0"
                                 FontSize="{DynamicResource FontSize.Body.Standard}"
-                                Foreground="#666"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="正在扫描文件..." />
                         </StackPanel>
                     </Grid>
@@ -277,7 +278,7 @@
                         <TextBlock
                             Grid.Column="1"
                             VerticalAlignment="Center"
-                            Foreground="#666"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="{Binding QueryStatusMessage}" />
 
                         <!--  每页条数  -->

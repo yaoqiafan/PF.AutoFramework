@@ -22,7 +22,7 @@
             </Grid.RowDefinitions>
 
             <!--  设备头信息 + 操作按钮  -->
-            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -38,7 +38,7 @@
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="{Binding DeviceName}" />
                         <TextBlock Margin="0,4,0,0" FontSize="13" Text="{Binding DeviceDescription}" />
-                        <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="Gray">
+                        <TextBlock Margin="0,4,0,0" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}">
                             <Run Text="通道号: " /><Run FontWeight="SemiBold" Text="{Binding Channel, Mode=OneWay}" />
                             <Run Text="   倍率: " /><Run FontWeight="SemiBold" Text="{Binding Multiplier, Mode=OneWay}" />
                         </TextBlock>
@@ -69,14 +69,14 @@
                 </Grid.ColumnDefinitions>
 
                 <!--  当前位置 + 写入位置  -->
-                <Border Grid.Column="0" Padding="15" VerticalAlignment="Top" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                <Border Grid.Column="0" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Margin="0,0,0,15" FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="编码器位置" />
 
-                        <Border Padding="15,20" HorizontalAlignment="Stretch" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">
+                        <Border Padding="15,20" HorizontalAlignment="Stretch" Background="{DynamicResource SecondaryRegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                             <StackPanel HorizontalAlignment="Center">
-                                <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="#64748B" Text="当前位置（轮询刷新）" />
-                                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="Bold" Foreground="#0F172A" Text="{Binding CurrentPosition}" />
+                                <TextBlock HorizontalAlignment="Center" FontSize="12" Foreground="{DynamicResource SecondaryTextBrush}" Text="当前位置（轮询刷新）" />
+                                <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding CurrentPosition}" />
                             </StackPanel>
                         </Border>
 
@@ -94,7 +94,7 @@
                 </Border>
 
                 <!--  编码器模式设置  -->
-                <Border Grid.Column="2" Padding="15" VerticalAlignment="Top" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                <Border Grid.Column="2" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Margin="0,0,0,15" FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="编码器模式设置" />
 
@@ -106,14 +106,14 @@
 
                         <Button Height="32" Margin="0,0,0,15" HorizontalAlignment="Left" Padding="15,0" Command="{Binding SetModeCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SetMode}" Content="下发模式" Style="{DynamicResource ButtonDefault}" />
 
-                        <Border Padding="15" Background="#F1F5F9" BorderBrush="#CBD5E1" BorderThickness="1" CornerRadius="6">
+                        <Border Padding="15" Background="{DynamicResource SecondaryRegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Foreground="#64748B" Text="设置结果：" />
-                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Foreground="#0F172A" Text="{Binding ModeResult}" />
+                                <TextBlock Grid.Column="0" Foreground="{DynamicResource SecondaryTextBrush}" Text="设置结果：" />
+                                <TextBlock Grid.Column="1" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding ModeResult}" />
                             </Grid>
                         </Border>
                     </StackPanel>

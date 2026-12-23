@@ -114,6 +114,7 @@
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Remove}" />
                     </UniformGrid>
                     <ListBox
+                        pf:Empty.ShowEmpty="True"
                         Background="Transparent"
                         BorderThickness="0"
                         ItemContainerStyle="{StaticResource InstanceItem}"

@@ -111,8 +111,8 @@
             <Border
                 Grid.Row="0"
                 Padding="10,6"
-                Background="#FFF3E0"
-                BorderBrush="#FF6D00"
+                Background="{DynamicResource WarningTintBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
                 BorderThickness="0,0,0,2"
                 Visibility="{Binding Connection.IsDbEmpty, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal">
@@ -120,13 +120,13 @@
                         Margin="0,0,8,0"
                         VerticalAlignment="Center"
                         FontSize="16"
-                        Foreground="#E65100"
+                        Foreground="{DynamicResource WarningTextBrush}"
                         Text="⚠" />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="13"
                         FontWeight="Bold"
-                        Foreground="#BF360C"
+                        Foreground="{DynamicResource WarningTextBrush}"
                         Text="{Binding Connection.DbEmptyMessage}" />
                 </StackPanel>
             </Border>
@@ -170,15 +170,15 @@
                     <Border
                         Margin="20,0,0,0"
                         Padding="8,4"
-                        Background="#FFF9C4"
-                        BorderBrush="#F9A825"
+                        Background="{DynamicResource WarningTintBrush}"
+                        BorderBrush="{DynamicResource WarningBrush}"
                         BorderThickness="1"
                         CornerRadius="3"
                         Visibility="{Binding CommandBuilder.IsWBitWarningVisible, Converter={StaticResource BoolToVis}}">
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="12"
-                            Foreground="#E65100"
+                            Foreground="{DynamicResource WarningTextBrush}"
                             Text="⚠ 请求报文 (奇数Function) 建议勾选「等待回复」" />
                     </Border>
                 </StackPanel>
@@ -247,6 +247,7 @@
                                 <TabControl Grid.Row="1" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+SecsGemDebugView.SwitchCommandLibraryTab}">
                                     <TabItem Header="主动命令">
                                         <TreeView
+                                            pf:Empty.ShowEmpty="True"
                                             Background="Transparent"
                                             BorderThickness="0"
                                             ItemsSource="{Binding CommandBuilder.IncentiveCommandsTree}"
@@ -262,6 +263,7 @@
                                     </TabItem>
                                     <TabItem Header="应答命令">
                                         <TreeView
+                                            pf:Empty.ShowEmpty="True"
                                             Background="Transparent"
                                             BorderThickness="0"
                                             ItemsSource="{Binding CommandBuilder.ResponseCommandsTree}"
@@ -305,6 +307,7 @@
 
                                 <!--  报文节点树  -->
                                 <TreeView
+                                    pf:Empty.ShowEmpty="True"
                                     Grid.Row="1"
                                     BorderThickness="1"
                                     ItemsSource="{Binding CommandBuilder.CurrentMessageNodes}"
@@ -362,9 +365,9 @@
                                                             <Style BasedOn="{StaticResource TextBoxBaseStyle}" TargetType="TextBox">
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding HasValidationError}" Value="True">
-                                                                        <Setter Property="BorderBrush" Value="#E53935" />
+                                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                                                         <Setter Property="BorderThickness" Value="1.5" />
-                                                                        <Setter Property="Background" Value="#FFEBEE" />
+                                                                        <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -379,7 +382,7 @@
                                                         Margin="0,0,6,0"
                                                         VerticalAlignment="Center"
                                                         FontSize="14"
-                                                        Foreground="#E53935"
+                                                        Foreground="{DynamicResource DangerTextBrush}"
                                                         Text="⚠"
                                                         ToolTip="{Binding ValidationErrorMessage}"
                                                         Visibility="{Binding HasValidationError, Converter={StaticResource BoolToVis}}" />
@@ -483,6 +486,7 @@
 
                                 <!--  日志列表 (双列：Raw Hex + SML)  -->
                                 <ListBox
+                                    pf:Empty.ShowEmpty="True"
                                     x:Name="LogListBox"
                                     Grid.Row="0"
                                     BorderThickness="0"
@@ -593,6 +597,7 @@
                             <!--  系统参数  -->
                             <TabItem Header="🖥 系统参数">
                                 <DataGrid
+                                    pf:Empty.ShowEmpty="True"
                                     AutoGenerateColumns="False"
                                     CanUserAddRows="False"
                                     CanUserDeleteRows="False"

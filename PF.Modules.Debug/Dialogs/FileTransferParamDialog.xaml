@@ -25,7 +25,7 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="10"
-            BorderBrush="#E2E8F0"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="1"
             CornerRadius="6">
             <DockPanel>
@@ -53,7 +53,7 @@
             <Border
                 Grid.Column="0"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>
@@ -83,6 +83,7 @@
                             Style="{StaticResource ButtonWarning}" />
                     </StackPanel>
                     <ListBox
+                        pf:Empty.ShowEmpty="True"
                         ItemsSource="{Binding Lanes}"
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.SelectedLane}"
                         SelectedItem="{Binding SelectedLane, Mode=TwoWay}">
@@ -92,11 +93,11 @@
                                     <TextBlock FontWeight="SemiBold" Text="{Binding LaneId, StringFormat='Lane {0}'}" />
                                     <TextBlock
                                         FontSize="12"
-                                        Foreground="#64748B"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                         Text="{Binding LocalIp}" />
                                     <TextBlock
                                         FontSize="11"
-                                        Foreground="#94A3B8"
+                                        Foreground="{DynamicResource ThirdlyTextBrush}"
                                         Text="{Binding Port, StringFormat='端口 {0}'}" />
                                 </StackPanel>
                             </DataTemplate>
@@ -108,7 +109,7 @@
             <Border
                 Grid.Column="2"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>

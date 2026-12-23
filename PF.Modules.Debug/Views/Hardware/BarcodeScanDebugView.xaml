@@ -30,7 +30,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -47,25 +47,25 @@
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontSize="22" FontWeight="Bold" Text="{Binding DeviceName}" />
-                        <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="#64748B" Text="{Binding DeviceDescription}" />
+                        <TextBlock Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding DeviceDescription}" />
                     </StackPanel>
 
-                    <Border Grid.Column="2" Padding="15,0" BorderThickness="1,0,0,0" BorderBrush="#E2E8F0" VerticalAlignment="Center">
+                    <Border Grid.Column="2" Padding="15,0" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}" VerticalAlignment="Center">
                         <UniformGrid Columns="2" Rows="2" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                                <TextBlock Text="IP 地址: " Foreground="#64748B" />
+                                <TextBlock Text="IP 地址: " Foreground="{DynamicResource SecondaryTextBrush}" />
                                 <TextBlock Text="{Binding IpAddress}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
-                                <TextBlock Text="通讯超时: " Foreground="#64748B" />
+                                <TextBlock Text="通讯超时: " Foreground="{DynamicResource SecondaryTextBrush}" />
                                 <TextBlock Text="{Binding TimeOutMs, StringFormat='{}{0} ms'}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="触发端口: " Foreground="#64748B" />
+                                <TextBlock Text="触发端口: " Foreground="{DynamicResource SecondaryTextBrush}" />
                                 <TextBlock Text="{Binding TriggerPort}" FontWeight="SemiBold" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="管理端口: " Foreground="#64748B" />
+                                <TextBlock Text="管理端口: " Foreground="{DynamicResource SecondaryTextBrush}" />
                                 <TextBlock Text="{Binding UserPort}" FontWeight="SemiBold" />
                             </StackPanel>
                         </UniformGrid>
@@ -104,9 +104,9 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                    <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="#475569" Text="基础设备控制" />
+                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="基础设备控制" />
                             <UniformGrid Margin="0,0,0,10" Columns="2">
                                 <Button Height="36" Margin="0,0,5,5" Command="{Binding ConnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+BarcodeScanDebugView.Connect}">
                                     <Button.Style>
@@ -126,16 +126,16 @@
                             </UniformGrid>
 
                             <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                                <TextBlock Text="硬件报警状态：" VerticalAlignment="Center" Foreground="#475569"/>
+                                <TextBlock Text="硬件报警状态：" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}"/>
                                 <TextBlock FontWeight="Bold">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Text" Value="正常"/>
-                                            <Setter Property="Foreground" Value="#02AD8B"/>
+                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding HasAlarm}" Value="True">
                                                     <Setter Property="Text" Value="触发报警 (ALM)"/>
-                                                    <Setter Property="Foreground" Value="#EF4444"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -145,9 +145,9 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Margin="0,0,0,15" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                    <Border Grid.Row="1" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="#475569" Text="用户参数集管理" />
+                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="用户参数集管理" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -159,13 +159,13 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="2" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                    <Border Grid.Row="2" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,15" FontSize="14" FontWeight="SemiBold" Foreground="#475569" Text="扫码触发测试 (Tigger)" />
+                            <TextBlock Margin="0,0,0,15" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="扫码触发测试 (Tigger)" />
 
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,15" HorizontalAlignment="Center" Visibility="{Binding IsScanning, Converter={StaticResource Boolean2VisibilityConverter}}">
-                                <TextBlock Text="🔄" Foreground="#02AD8B" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="等待扫码枪返回结果..." Foreground="#02AD8B" VerticalAlignment="Center" FontWeight="Medium"/>
+                                <TextBlock Text="🔄" Foreground="{DynamicResource AccentTextBrush}" FontSize="16" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="等待扫码枪返回结果..." Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" FontWeight="Medium"/>
                             </StackPanel>
 
                             <Button Height="60" Margin="0,5" Command="{Binding TriggerScanCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+BarcodeScanDebugView.TriggerScan}" Content="触发扫码 (Trigger)" FontSize="18" FontWeight="Bold">
@@ -187,21 +187,21 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Margin="0,0,0,15" Padding="20" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Background="{DynamicResource SecondaryRegionColorBrush}">
+                    <Border Grid.Row="0" Margin="0,0,0,15" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource SecondaryRegionBrush}">
                         <StackPanel >
-                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="#64748B" Text="最新读取结果 (Latest Result)" />
-                            <Border Height="200" Padding="15" Background="#FFFFFF" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="最新读取结果 (Latest Result)" />
+                            <Border Height="200" Padding="15" Background="{DynamicResource RegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                                 <ScrollViewer>
-                                     <TextBlock FontFamily="Consolas" FontSize="32" FontWeight="Heavy" Foreground="#0F172A" TextWrapping="Wrap" Text="{Binding LastBarcode}" HorizontalAlignment="Center" />
+                                     <TextBlock FontFamily="Consolas" FontSize="32" FontWeight="Heavy" Foreground="{DynamicResource PrimaryTextBrush}" TextWrapping="Wrap" Text="{Binding LastBarcode}" HorizontalAlignment="Center" />
                                 </ScrollViewer>
 
                             </Border>
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Margin="0,0,0,15" Padding="20" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6" Background="{DynamicResource SecondaryRegionColorBrush}">
+                    <Border Grid.Row="1" Margin="0,0,0,15" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource SecondaryRegionBrush}">
                         <StackPanel>
-                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="#64748B" Text="最新采集图像 (Latest Image)" />
+                            <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="最新采集图像 (Latest Image)" />
                             <Border Height="260" Padding="5" Background="#0F172A" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
                                 <Grid>
                                     <Image Source="{Binding ScanImage}" Stretch="Uniform" />
@@ -218,7 +218,7 @@
                         </StackPanel>
                     </Border>
 
-                    <Border Grid.Row="2" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                    <Border Grid.Row="2" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -226,14 +226,15 @@
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0" Margin="0,0,0,10">
-                                <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="#475569" Text="读取历史记录 (Read History)" />
+                                <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="读取历史记录 (Read History)" />
                                 <Button HorizontalAlignment="Right" Height="28" Padding="15,0" Command="{Binding ClearHistoryCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+BarcodeScanDebugView.ClearHistory}" Content="清空历史" Style="{DynamicResource ButtonDefault}" />
                             </Grid>
 
                             <DataGrid
+                                pf:Empty.ShowEmpty="True"
                                 Grid.Row="1"
                                 AutoGenerateColumns="False"
-                                BorderBrush="#E2E8F0"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CanUserAddRows="False"
                                 CanUserDeleteRows="False"

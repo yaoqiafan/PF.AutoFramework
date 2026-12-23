@@ -22,7 +22,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -54,7 +54,7 @@
                         <TextBlock
                             Margin="0,4,0,0"
                             FontSize="13"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="{Binding DeviceDescription}" />
                     </StackPanel>
 
@@ -62,14 +62,14 @@
                         Grid.Column="2"
                         Padding="15,0"
                         VerticalAlignment="Center"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1,0,0,0">
                         <UniformGrid
                             VerticalAlignment="Center"
                             Columns="2"
                             Rows="2">
                             <StackPanel Margin="0,0,0,5" Orientation="Horizontal">
-                                <TextBlock Foreground="#64748B" Text="COM 地址: " />
+                                <TextBlock Foreground="{DynamicResource SecondaryTextBrush}" Text="COM 地址: " />
                                 <TextBlock FontWeight="SemiBold" Text="{Binding COMAdress}" />
                             </StackPanel>
 
@@ -114,7 +114,7 @@
                     Grid.Column="0"
                     Margin="0,0,0,15"
                     Padding="15"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -122,7 +122,7 @@
                             Margin="0,0,0,10"
                             FontSize="14"
                             FontWeight="SemiBold"
-                            Foreground="#475569"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="设备启停" />
                         <UniformGrid Margin="0,0,0,10" Columns="2">
                             <Button
@@ -169,7 +169,7 @@
                     Grid.Column=" 1"
                     Margin="10,0,0,15"
                     Padding="15"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
 
@@ -198,7 +198,7 @@
                                                 Margin="0,2,0,0"
                                                 HorizontalAlignment="Center"
                                                 FontSize="11"
-                                                Foreground="#EF4444"
+                                                Foreground="{DynamicResource DangerTextBrush}"
                                                 Text="{Binding ReadStatus}"
                                                 TextTrimming="CharacterEllipsis"
                                                 ToolTip="{Binding ReadStatus}">

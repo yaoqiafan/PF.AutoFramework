@@ -25,7 +25,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -136,7 +136,7 @@
                         Grid.Row="0"
                         Margin="0,0,0,15"
                         Padding="15"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <StackPanel>
@@ -144,7 +144,7 @@
                                 Margin="0,0,0,10"
                                 FontSize="14"
                                 FontWeight="SemiBold"
-                                Foreground="#475569"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="设备启停" />
                             <UniformGrid Margin="0,0,0,10" Columns="2">
                                 <Button
@@ -182,7 +182,7 @@
                     <Border
                         Grid.Row="1"
                         Padding="15"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <StackPanel>
@@ -190,7 +190,7 @@
                                 Margin="0,10,0,10"
                                 FontSize="14"
                                 FontWeight="SemiBold"
-                                Foreground="#475569"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="智能相机操作" />
 
                             <!--<Grid Margin="0,0,0,10">
@@ -243,7 +243,7 @@
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Padding="15"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <StackPanel>
@@ -251,13 +251,13 @@
                                 Margin="0,0,0,10"
                                 FontSize="14"
                                 FontWeight="SemiBold"
-                                Foreground="#475569"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="读取结果 (Result/Barcode)" />
                             <TextBox
                                 Height="80"
                                 FontFamily="Consolas"
                                 FontSize="16"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 IsReadOnly="True"
                                 Text="{Binding ResultText, Mode=OneWay}"
                                 TextWrapping="Wrap"
@@ -268,15 +268,15 @@
                     <Border
                         Grid.Row="1"
                         Padding="15"
-                        Background="#F8FAFC"
-                        BorderBrush="#E2E8F0"
+                        Background="{DynamicResource SecondaryRegionBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <TextBlock
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="18"
-                            Foreground="#94A3B8"
+                            Foreground="{DynamicResource ThirdlyTextBrush}"
                             Text="[图片回显区域预留]" />
                     </Border>
                 </Grid>

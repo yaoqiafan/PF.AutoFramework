@@ -26,7 +26,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -106,7 +106,7 @@
                                 Margin="0,0,6,0"
                                 VerticalAlignment="Center"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="通讯：" />
                             <Ellipse
                                 Width="10"
@@ -126,7 +126,7 @@
                                 Margin="0,0,6,0"
                                 VerticalAlignment="Center"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="报警：" />
                             <Ellipse
                                 Width="10"
@@ -148,7 +148,7 @@
             <Border
                 Grid.Row="1"
                 Padding="20"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <StackPanel>
@@ -156,13 +156,13 @@
                         Margin="0,0,0,16"
                         FontSize="15"
                         FontWeight="SemiBold"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="板卡规格（Motion Card Specification）" />
 
                     <!-- 四项统计 -->
                     <UniformGrid Columns="4" Rows="1">
 
-                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionColorBrush}">
+                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionBrush}">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -173,12 +173,12 @@
                                     Margin="0,4,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#64748B"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="槽位索引 (CardIndex)" />
                             </StackPanel>
                         </Border>
 
-                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionColorBrush}">
+                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionBrush}">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -189,12 +189,12 @@
                                     Margin="0,4,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#64748B"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="运动控制轴数 (AxisCount)" />
                             </StackPanel>
                         </Border>
 
-                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionColorBrush}">
+                        <Border Margin="0,0,10,0" Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionBrush}">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -205,12 +205,12 @@
                                     Margin="0,4,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#64748B"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="数字输入端口 (DI Count)" />
                             </StackPanel>
                         </Border>
 
-                        <Border Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionColorBrush}">
+                        <Border Padding="16,14" CornerRadius="8" Background="{DynamicResource SecondaryRegionBrush}">
                             <StackPanel HorizontalAlignment="Center">
                                 <TextBlock
                                     HorizontalAlignment="Center"
@@ -221,7 +221,7 @@
                                     Margin="0,4,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#64748B"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="数字输出端口 (DO Count)" />
                             </StackPanel>
                         </Border>
@@ -232,8 +232,8 @@
                     <Border
                         Margin="0,16,0,0"
                         Padding="12,10"
-                        Background="#0D3B82F6"
-                        BorderBrush="#3B82F6"
+                        Background="{DynamicResource InfoTintBrush}"
+                        BorderBrush="{DynamicResource InfoBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <StackPanel Orientation="Horizontal">
@@ -241,12 +241,12 @@
                                 Margin="0,0,8,0"
                                 VerticalAlignment="Center"
                                 FontSize="13"
-                                Foreground="#3B82F6"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 Text="ℹ" />
                             <TextBlock
                                 VerticalAlignment="Center"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#3B82F6"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 Text="该板卡挂载的轴（Axis）和 IO 控制器（IOController）已列于左侧设备树中，点击子节点可跳转到对应的专项调试界面。" />
                         </StackPanel>
                     </Border>

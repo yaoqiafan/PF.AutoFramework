@@ -35,7 +35,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,8"
                 Padding="12,8"
-                Background="{DynamicResource SecondaryRegionColorBrush}"
+                Background="{DynamicResource SecondaryRegionBrush}"
                 CornerRadius="8">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -102,8 +102,8 @@
                 Grid.Row="1"
                 Margin="0,0,0,8"
                 Padding="12,8"
-                Background="#1A2196F3"
-                BorderBrush="#FF2196F3"
+                Background="{DynamicResource InfoTintBrush}"
+                BorderBrush="{DynamicResource InfoBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <StackPanel>
@@ -121,7 +121,7 @@
                         Margin="0,4,0,0"
                         FontSize="{DynamicResource FontSize.Body.Small}"
                         FontWeight="SemiBold"
-                        Foreground="#FFE53935"
+                        Foreground="{DynamicResource DangerTextBrush}"
                         Text="当前用户无编辑权限（需要管理员及以上），仅可查看。"
                         TextWrapping="Wrap">
                         <TextBlock.Style>
@@ -146,6 +146,7 @@
                 CornerRadius="6">
                 <Grid>
                     <DataGrid
+                        pf:Empty.ShowEmpty="True"
                         x:Name="AlarmGrid"
                         AutoGenerateColumns="False"
                         BorderThickness="0"
@@ -208,7 +209,7 @@
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsCustomized}" Value="True">
                                                             <Setter Property="Text" Value="自定义" />
-                                                            <Setter Property="Foreground" Value="#FF1E88E5" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
@@ -222,7 +223,7 @@
 
                     <!--  保存遮罩  -->
                     <Border
-                        Background="{DynamicResource RegionColorBrush}"
+                        Background="{DynamicResource RegionBrush}"
                         Opacity="0.8"
                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">

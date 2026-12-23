@@ -99,7 +99,7 @@
                     Content="▶ 试找"
                     oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+VisionPackageEditorDialog.FindMatch}"
                     Style="{DynamicResource ButtonPrimary}" />
-                <ListBox Height="120" ItemsSource="{Binding Results}">
+                <ListBox pf:Empty.ShowEmpty="True" Height="120" ItemsSource="{Binding Results}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock FontSize="12">

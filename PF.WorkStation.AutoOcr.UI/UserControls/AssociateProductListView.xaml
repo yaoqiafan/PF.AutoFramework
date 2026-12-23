@@ -35,6 +35,7 @@
         </StackPanel>
 
         <ListView
+            pf:Empty.ShowEmpty="True"
             x:Name="ItemListView"
             Grid.Row="1"
             Margin="5"

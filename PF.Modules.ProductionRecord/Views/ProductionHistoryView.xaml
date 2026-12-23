@@ -138,6 +138,7 @@
 
                 <!--  结果列表  -->
                 <ListView
+                    pf:Empty.ShowEmpty="True"
                     Grid.Column="0"
 
                     BorderThickness="0"

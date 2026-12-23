@@ -27,7 +27,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -84,7 +84,7 @@
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -111,7 +111,7 @@
             <Border
                 Grid.Row="2"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>
@@ -120,7 +120,7 @@
                         DockPanel.Dock="Top"
                         FontWeight="SemiBold"
                         Text="事件日志" />
-                    <ListBox FontFamily="Consolas" ItemsSource="{Binding LogEntries}" />
+                    <ListBox pf:Empty.ShowEmpty="True" FontFamily="Consolas" ItemsSource="{Binding LogEntries}" />
                 </DockPanel>
             </Border>
         </Grid>

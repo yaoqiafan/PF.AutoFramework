@@ -50,6 +50,9 @@ namespace PF.Application.Base.Views
             InitializeComponent();
             DataContext = viewModel;
 
+            // 窗口标题供任务管理器 / 任务栏 / Alt+Tab 显示；标题栏里已有软件名，XAML 里用 ShowTitle=False 不重复显示
+            if (string.IsNullOrEmpty(Title)) Title = commonSettings.SoftWareName;
+
             _messageService = messageService;
             _commonSettings = commonSettings;
             _mechanismsList = mechanisms;
@@ -114,8 +117,7 @@ namespace PF.Application.Base.Views
                     FontSize = 15,
                     Header = group.Title,
                     DataContext = group,
-                    Background = (Brush)FindResource("LightPrimaryBrush"),
-                    Margin = new Thickness(0, 0, 0, 10),
+                    Margin = new Thickness(0, 0, 0, 4),
                     Icon = CreateIconElement(group.Icon),
                     IsExpanded = false
                 };

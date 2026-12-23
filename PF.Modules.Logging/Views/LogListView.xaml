@@ -142,8 +142,8 @@
                         Margin="0,0,8,0"
                         Padding="4,2"
                         VerticalAlignment="Top"
-                        Background="#E8F5E9"
-                        BorderBrush="#C8E6C9"
+                        Background="{DynamicResource SuccessTintBrush}"
+                        BorderBrush="{DynamicResource SuccessBrush}"
                         BorderThickness="1"
                         CornerRadius="3"
                         Visibility="Collapsed">
@@ -151,15 +151,15 @@
                             VerticalAlignment="Center"
                             FontSize="10"
                             FontWeight="Medium"
-                            Foreground="#388E3C"
+                            Foreground="{DynamicResource SuccessTextBrush}"
                             Text="{Binding Category}" />
                     </Border>
 
                     <Border
                         Grid.Column="5"
                         Padding="4,2"
-                        Background="#FFEBEE"
-                        BorderBrush="#FFCDD2"
+                        Background="{DynamicResource DangerTintBrush}"
+                        BorderBrush="{DynamicResource DangerBrush}"
                         BorderThickness="1"
                         CornerRadius="3"
                         Visibility="{Binding Exception, Converter={StaticResource NullToVisibilityConverter}}">
@@ -171,7 +171,7 @@
                             <TextBlock
                                 FontSize="10"
                                 FontWeight="Medium"
-                                Foreground="#D32F2F"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 Text="异常" />
                         </StackPanel>
                     </Border>
@@ -182,7 +182,7 @@
                         Grid.ColumnSpan="6"
                         Margin="0,4,0,0"
                         Padding="8"
-                        BorderBrush="#FFCDD2"
+                        BorderBrush="{DynamicResource DangerBrush}"
                         BorderThickness="1"
                         CornerRadius="4">
                         <Border.Visibility>
@@ -195,14 +195,14 @@
                             <TextBlock
                                 FontSize="{DynamicResource FontSize.Body.Small}"
                                 FontWeight="Medium"
-                                Foreground="#D32F2F"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 Text="{Binding Exception.Message}"
                                 TextWrapping="Wrap" />
                             <TextBlock
                                 Margin="0,4,0,0"
                                 FontFamily="Consolas"
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                Foreground="#666"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="{Binding Exception.StackTrace}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -297,7 +297,7 @@
                                     <TextBlock
                                         Margin="4,0,0,0"
                                         VerticalAlignment="Center"
-                                        Foreground="#999"
+                                        Foreground="{DynamicResource ThirdlyTextBrush}"
                                         Text="{Binding TotalLogCount, StringFormat='/ {0}'}" />
                                 </StackPanel>
                             </Border>
@@ -348,7 +348,7 @@
                                 <TextBlock Margin="0,12,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Standard}"
-                                    Foreground="#ADB5BD"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="暂无符合条件的日志" />
                             </StackPanel>
                         </Border>
@@ -358,7 +358,7 @@
                                 <pf:LoadingLine />
                                 <TextBlock
                                     Margin="0,12,0,0"
-                                    Foreground="#666"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="正在加载..." />
                             </StackPanel>
                         </Border>

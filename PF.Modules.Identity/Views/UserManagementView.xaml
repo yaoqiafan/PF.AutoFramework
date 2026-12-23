@@ -350,6 +350,7 @@
 
                 <!--  用户列表 DataGrid  -->
                 <DataGrid
+                    pf:Empty.ShowEmpty="True"
                     Grid.Row="1"
                     AutoGenerateColumns="False"
                     BorderThickness="1"

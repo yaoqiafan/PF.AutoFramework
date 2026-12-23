@@ -61,11 +61,12 @@
 
                     <Separator
                         Margin="8,0"
-                        Background="{DynamicResource BorderColorBrush}"
+                        Background="{DynamicResource BorderBrush}"
                         DockPanel.Dock="Top" />
 
                     <!--  用户列表  -->
                     <ListBox
+                        pf:Empty.ShowEmpty="True"
                         Margin="4,4"
                         Background="Transparent"
                         BorderThickness="0"
@@ -156,7 +157,7 @@
                     Grid.Row="0"
                     Margin="0,0,0,8"
                     Padding="14,10"
-                    Background="{DynamicResource SecondaryRegionColorBrush}"
+                    Background="{DynamicResource SecondaryRegionBrush}"
                     CornerRadius="8"
                     Visibility="{Binding SelectedUser, Converter={StaticResource NullToVisibility}}">
                     <Grid>
@@ -191,8 +192,8 @@
                     Grid.Row="1"
                     Margin="0,0,0,8"
                     Padding="12,8"
-                    Background="#1AE9AF20"
-                    BorderBrush="#FFE9AF20"
+                    Background="{DynamicResource WarningTintBrush}"
+                    BorderBrush="{DynamicResource WarningBrush}"
                     BorderThickness="1"
                     CornerRadius="6"
                     Visibility="{Binding HasUnsavedDefaults, Converter={StaticResource BoolToVisibility}}">
@@ -201,12 +202,12 @@
                             Margin="0,0,8,0"
                             VerticalAlignment="Center"
                             FontSize="13"
-                            Foreground="#FFE9AF20"
+                            Foreground="{DynamicResource WarningTextBrush}"
                             Text="⚠" />
                         <TextBlock
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.Body.Small}"
-                            Foreground="#FFE9AF20"
+                            Foreground="{DynamicResource WarningTextBrush}"
                             Text="该账号尚无独立权限配置，当前显示为等级默认方案。请点击「保存权限配置」以写入数据库使权限生效。" />
                     </StackPanel>
                 </Border>
@@ -219,6 +220,7 @@
                     Visibility="{Binding SelectedUser, Converter={StaticResource NullToVisibility}}">
                     <Grid>
                         <DataGrid
+                            pf:Empty.ShowEmpty="True"
                             AutoGenerateColumns="False"
                             BorderThickness="0"
                             CanUserAddRows="False"
@@ -263,14 +265,14 @@
 
                         <!--  加载遮罩  -->
                         <Border
-                            Background="{DynamicResource RegionColorBrush}"
+                            Background="{DynamicResource RegionBrush}"
                             Opacity="0.8"
                             Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <pf:LoadingCircle
                                     Width="36"
                                     Height="36"
-                                    Foreground="#007ACC" />
+                                    Foreground="{DynamicResource InfoTextBrush}" />
                                 <TextBlock
                                     Margin="0,12,0,0"
                                     HorizontalAlignment="Center"

@@ -20,6 +20,7 @@
     NonClientAreaHeight="80"
     oplog:OperationLog.PageName="MainWindow"
     ShowNonClientArea="True"
+    ShowTitle="False"
     Style="{StaticResource WindowWin10}"
     UIIcon="/PF.UI.Resources;component/Images/PNG/聚力LOGOico.png"
     WindowStartupLocation="CenterScreen"
@@ -29,48 +30,136 @@
         <userConverter:UserTextConnver x:Key="UserTextConnver" />
         <userConverter:UserBackGroundConnver x:Key="UserBackGroundConnver" />
         <baseConverter:DeviceConnectedTextConverter x:Key="DeviceConnectedTextConverter" />
-        <baseConverter:DeviceConnectedBrushConverter x:Key="DeviceConnectedBrushConverter" />
 
-        <!--  状态栏设备条目的显示内容（标签 + 灯 + 状态文本），只读条目与可点击条目共用  -->
+        <!--  状态栏胶囊（控件库 StatusCapsule）：底色、圆点、文字随状态变化并跟随主题  -->
+        <Style x:Key="CapsuleTextStyle" TargetType="TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Label}}" />
+        </Style>
+        <Style
+            x:Key="MachineStateCapsule"
+            BasedOn="{StaticResource StatusCapsule.Offline}"
+            TargetType="Label">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding MachineState}" Value="Running">
+                    <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="Idle">
+                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="Initializing">
+                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="Resetting">
+                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="Paused">
+                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="InitAlarm">
+                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding MachineState}" Value="RunAlarm">
+                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style
+            x:Key="AlarmStateCapsule"
+            BasedOn="{StaticResource StatusCapsule.Run}"
+            TargetType="Label">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HighestAlarmSeverity}" Value="Information">
+                    <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HighestAlarmSeverity}" Value="Warning">
+                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HighestAlarmSeverity}" Value="Error">
+                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HighestAlarmSeverity}" Value="Fatal">
+                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!--  设备条目：未连接红 / 已连接绿；UseCustomStatus 时圆点和文字用项目提供的 StatusBrush，底色中性  -->
+        <Style
+            x:Key="DeviceStateCapsule"
+            BasedOn="{StaticResource StatusCapsule.Alarm}"
+            TargetType="Label">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding UseCustomStatus}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+                    <Setter Property="BorderBrush" Value="{Binding StatusBrush}" />
+                    <Setter Property="Foreground" Value="{Binding StatusBrush}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding UseCustomStatus}" Value="True" />
+                        <Condition Binding="{Binding StatusBrush}" Value="{x:Null}" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="BorderBrush" Value="{DynamicResource SecondaryTextBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!--  状态栏设备条目的显示内容（标签 + 状态胶囊），只读条目与可点击条目共用  -->
         <DataTemplate x:Key="DeviceStatusContentTemplate">
             <StackPanel Orientation="Horizontal">
                 <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
-                <!--  灯：UseCustomStatus 为真时用外接转换器提供的 StatusBrush，否则回退 IsConnected 二值灯  -->
-                <Ellipse
-                    Width="8"
-                    Height="8"
-                    Margin="0,0,4,0"
-                    VerticalAlignment="Center">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="{Binding IsConnected, Converter={StaticResource DeviceConnectedBrushConverter}}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding UseCustomStatus}" Value="True">
-                                    <Setter Property="Fill" Value="{Binding StatusBrush}" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <!--  文本：UseCustomStatus 为真时显示 StatusText，否则回退 IsConnected 已连接/未连接  -->
-                <TextBlock VerticalAlignment="Center" FontWeight="SemiBold">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{Binding IsConnected, Converter={StaticResource DeviceConnectedBrushConverter}}" />
-                            <Setter Property="Text" Value="{Binding IsConnected, Converter={StaticResource DeviceConnectedTextConverter}}" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding UseCustomStatus}" Value="True">
-                                    <Setter Property="Foreground" Value="{Binding StatusBrush}" />
-                                    <Setter Property="Text" Value="{Binding StatusText}" />
-                                </DataTrigger>
-                                <!--  有操作正在执行时提示  -->
-                                <DataTrigger Binding="{Binding IsBusy}" Value="True">
-                                    <Setter Property="Text" Value="执行中..." />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                <Label Style="{StaticResource DeviceStateCapsule}">
+                    <TextBlock>
+                        <TextBlock.Style>
+                            <Style BasedOn="{StaticResource CapsuleTextStyle}" TargetType="TextBlock">
+                                <Setter Property="Text" Value="{Binding IsConnected, Converter={StaticResource DeviceConnectedTextConverter}}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding UseCustomStatus}" Value="True">
+                                        <Setter Property="Text" Value="{Binding StatusText}" />
+                                    </DataTrigger>
+                                    <!--  有操作正在执行时提示  -->
+                                    <DataTrigger Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="Text" Value="执行中..." />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Label>
             </StackPanel>
         </DataTemplate>
 
@@ -86,18 +175,15 @@
             <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
         </Style>
 
+        <!--  分组头：控件库 3.0 样式 + 展开箭头（库模板没有箭头）；子项直接用库的圆角选中块和滑动色条  -->
         <Style
             x:Key="SideMenuItemHeader"
-            BasedOn="{StaticResource BaseStyle}"
+            BasedOn="{StaticResource SideMenuItemHeaderBaseStyle}"
             TargetType="pf:SideMenuItem">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualRadius0Margin0}" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
-            <Setter Property="ItemContainerStyle" Value="{StaticResource SideMenuItemBaseStyle}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="pf:SideMenuItem">
-                        <Border Name="BorderRoot" Background="Transparent">
+                        <Border Background="{TemplateBinding Background}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition MinHeight="48" />
@@ -105,37 +191,40 @@
                                 </Grid.RowDefinitions>
                                 <Border
                                     Name="BorderBack"
-                                    Margin="0,0,3,0"
-                                    Background="{DynamicResource BorderBrush}"
-                                    CornerRadius="0,4,4,0" />
-                                <Path
-                                    x:Name="UpDownGeometry"
-                                    Width="14"
-                                    Margin="0,0,10,0"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center"
-                                    Data="{StaticResource DownGeometry}"
-                                    Fill="{DynamicResource TextIconBrush}"
-                                    Stretch="Uniform" />
-                                <ContentControl Grid.Row="0" Margin="5,0,0,0">
-                                    <DockPanel
-                                        Name="PanelHeader"
-                                        Margin="{TemplateBinding Padding}"
-                                        Background="Transparent">
-                                        <ContentControl Name="PresenterIcon" Width="40">
-                                            <ContentPresenter
-                                                HorizontalAlignment="Center"
+                                    Margin="6,2"
+                                    CornerRadius="6">
+                                    <pf:Ripple CornerRadius="6">
+                                        <DockPanel
+                                            Name="PanelHeader"
+                                            Margin="{TemplateBinding Padding}"
+                                            Background="Transparent">
+                                            <Path
+                                                x:Name="UpDownGeometry"
+                                                Width="12"
+                                                Margin="0,0,10,0"
                                                 VerticalAlignment="Center"
-                                                ContentSource="Icon" />
-                                        </ContentControl>
-                                        <ContentPresenter
-                                            Name="PresenterHeader"
-                                            Margin="6,0,0,0"
-                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                            ContentSource="Header" />
-                                    </DockPanel>
-                                </ContentControl>
+                                                Data="{StaticResource DownGeometry}"
+                                                DockPanel.Dock="Right"
+                                                Fill="{DynamicResource SecondaryTextBrush}"
+                                                Stretch="Uniform" />
+                                            <ContentControl
+                                                Name="PresenterIcon"
+                                                Width="40"
+                                                Focusable="False">
+                                                <ContentPresenter
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    ContentSource="Icon" />
+                                            </ContentControl>
+                                            <ContentPresenter
+                                                Name="PresenterHeader"
+                                                Margin="6,0,0,0"
+                                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                ContentSource="Header" />
+                                        </DockPanel>
+                                    </pf:Ripple>
+                                </Border>
                                 <StackPanel
                                     x:Name="PART_Panel"
                                     Grid.Row="1"
@@ -146,74 +235,18 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="Icon" Value="{x:Null}">
                                 <Setter TargetName="PresenterIcon" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="PresenterHeader" Property="Margin" Value="12,0,0,0" />
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="BorderBack" Property="BorderThickness" Value="4,0,0,0" />
-                                <Setter TargetName="BorderBack" Property="BorderBrush" Value="{DynamicResource NomalInfoBrush}" />
                                 <Setter TargetName="PresenterHeader" Property="TextElement.FontWeight" Value="Bold" />
-                                <Setter TargetName="PresenterHeader" Property="TextElement.Foreground" Value="{DynamicResource PrimaryBrush}" />
                             </Trigger>
                             <Trigger Property="IsExpanded" Value="True">
                                 <Setter TargetName="UpDownGeometry" Property="Data" Value="{StaticResource UpGeometry}" />
                             </Trigger>
                             <Trigger SourceName="PanelHeader" Property="IsMouseOver" Value="true">
-                                <Setter TargetName="BorderBack" Property="Background" Value="{DynamicResource BackgroundBrush}" />
+                                <Setter TargetName="BorderBack" Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style
-            x:Key="SideMenuItemBaseStyle"
-            BasedOn="{StaticResource BaseStyle}"
-            TargetType="{x:Type pf:SideMenuItem}">
-            <Setter Property="FrameworkElement.FocusVisualStyle" Value="{StaticResource FocusVisualRadius0Margin0}" />
-            <Setter Property="pf:SideMenuItem.Role" Value="Item" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
-            <Setter Property="MinHeight" Value="40" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type pf:SideMenuItem}">
-                        <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=pf:SideMenuItem}}" Value="True">
-                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                            </DataTrigger>
-                            <Trigger Property="pf:SideMenuItem.IsSelected" Value="True">
-                                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
-                                <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
-                                <Setter TargetName="PresenterHeader" Property="TextElement.FontWeight" Value="Bold" />
-                            </Trigger>
-                            <Trigger Property="UIElement.IsMouseOver" Value="true">
-                                <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                        <Border Name="BorderRoot" Background="{TemplateBinding Background}">
-                            <pf:SimplePanel>
-                                <Rectangle
-                                    Width="4"
-                                    HorizontalAlignment="Left"
-                                    Fill="{TemplateBinding BorderBrush}" />
-                                <ContentControl Margin="4,0,0,0">
-                                    <DockPanel Margin="{TemplateBinding Padding}">
-                                        <ContentControl Name="PresenterIcon" Width="50">
-                                            <ContentPresenter
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                ContentSource="Icon" />
-                                        </ContentControl>
-                                        <ContentPresenter
-                                            Name="PresenterHeader"
-                                            Margin="6,0,0,0"
-                                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                            ContentSource="Header" />
-                                    </DockPanel>
-                                </ContentControl>
-                            </pf:SimplePanel>
-                        </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -360,16 +393,10 @@
             <Separator />
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="设备状态：" />
-                    <Ellipse
-                        Width="8"
-                        Height="8"
-                        Margin="0,0,4,0"
-                        Fill="{Binding MachineStateBrush}" />
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Foreground="{Binding MachineStateBrush}"
-                        Text="{Binding MachineStateText}" />
+                    <TextBlock VerticalAlignment="Center" Text="设备状态：" />
+                    <Label Style="{StaticResource MachineStateCapsule}">
+                        <TextBlock Style="{StaticResource CapsuleTextStyle}" Text="{Binding MachineStateText}" />
+                    </Label>
                 </StackPanel>
             </StatusBarItem>
 
@@ -379,16 +406,10 @@
                     <MouseBinding Command="{Binding NavigateToAlarmCenterCmd}" Gesture="LeftClick" />
                 </StatusBarItem.InputBindings>
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="报警状态：" />
-                    <Ellipse
-                        Width="8"
-                        Height="8"
-                        Margin="0,0,4,0"
-                        Fill="{Binding AlarmStatusBrush}" />
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Foreground="{Binding AlarmStatusBrush}"
-                        Text="{Binding AlarmStatusText}" />
+                    <TextBlock VerticalAlignment="Center" Text="报警状态：" />
+                    <Label Style="{StaticResource AlarmStateCapsule}">
+                        <TextBlock Style="{StaticResource CapsuleTextStyle}" Text="{Binding AlarmStatusText}" />
+                    </Label>
                 </StackPanel>
             </StatusBarItem>
 

@@ -84,20 +84,20 @@
             <Border
                 Grid.Row="0"
                 Padding="12,8"
-                Background="#FFF3CD"
-                BorderBrush="#FFC107"
+                Background="{DynamicResource WarningTintBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
                 BorderThickness="0,0,0,2"
                 Visibility="{Binding NeedsReinitialize, Converter={StaticResource BoolToVis}}">
                 <StackPanel Orientation="Horizontal">
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#856404"
+                        Foreground="{DynamicResource WarningTextBrush}"
                         Text="⚠  " />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="13"
-                        Foreground="#856404"
+                        Foreground="{DynamicResource WarningTextBrush}"
                         Text="工位屏蔽参数已修改，请重新初始化设备以使配置生效。" />
                 </StackPanel>
             </Border>
@@ -230,7 +230,7 @@
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center"
                                                         FontSize="8"
-                                                        Foreground="#555555"
+                                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                                         Text="{Binding DisplayIndex}" />
                                                 </Button>
                                             </DataTemplate>
@@ -243,6 +243,7 @@
                         <pf:Card.Footer>
                             <Grid Height="300">
                                 <DataGrid
+                                    pf:Empty.ShowEmpty="True"
                                     Margin="5"
                                     AutoGenerateColumns="False"
                                     CanUserAddRows="False"
@@ -275,10 +276,10 @@
                                                         CornerRadius="4">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="#E8F5E9" />
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsMatch}" Value="False">
-                                                                        <Setter Property="Background" Value="#FFEBEE" />
+                                                                        <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -290,11 +291,11 @@
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Text" Value="OK" />
-                                                                    <Setter Property="Foreground" Value="#2E7D32" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsMatch}" Value="False">
                                                                             <Setter Property="Text" Value="NG" />
-                                                                            <Setter Property="Foreground" Value="#C62828" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>
@@ -688,7 +689,7 @@
                                                         HorizontalAlignment="Center"
                                                         VerticalAlignment="Center"
                                                         FontSize="8"
-                                                        Foreground="#555555"
+                                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                                         Text="{Binding DisplayIndex}" />
                                                 </Button>
                                             </DataTemplate>
@@ -701,6 +702,7 @@
                         <pf:Card.Footer>
                             <Grid Height="300">
                                 <DataGrid
+                                    pf:Empty.ShowEmpty="True"
                                     Margin="5"
                                     AutoGenerateColumns="False"
                                     CanUserAddRows="False"
@@ -734,10 +736,10 @@
                                                         CornerRadius="4">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="#E8F5E9" />
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding IsMatch}" Value="False">
-                                                                        <Setter Property="Background" Value="#FFEBEE" />
+                                                                        <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -749,11 +751,11 @@
                                                             <TextBlock.Style>
                                                                 <Style TargetType="TextBlock">
                                                                     <Setter Property="Text" Value="OK" />
-                                                                    <Setter Property="Foreground" Value="#2E7D32" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                                     <Style.Triggers>
                                                                         <DataTrigger Binding="{Binding IsMatch}" Value="False">
                                                                             <Setter Property="Text" Value="NG" />
-                                                                            <Setter Property="Foreground" Value="#C62828" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                         </DataTrigger>
                                                                     </Style.Triggers>
                                                                 </Style>

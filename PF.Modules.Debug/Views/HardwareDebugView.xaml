@@ -52,8 +52,8 @@
                             Grid.Row="0"
                             Margin="0,0,0,6"
                             Padding="10,8"
-                            Background="#FFF8E1"
-                            BorderBrush="#FFB300"
+                            Background="{DynamicResource WarningTintBrush}"
+                            BorderBrush="{DynamicResource WarningBrush}"
                             BorderThickness="1"
                             CornerRadius="5"
                             Visibility="{Binding IsSuperUser, Converter={StaticResource BoolToVis}}">
@@ -67,11 +67,11 @@
                                     <TextBlock
                                         FontSize="{DynamicResource FontSize.Caption.Mini}"
                                         FontWeight="SemiBold"
-                                        Foreground="#E65100"
+                                        Foreground="{DynamicResource WarningTextBrush}"
                                         Text="全局模拟模式" />
                                     <TextBlock
                                         FontSize="10"
-                                        Foreground="#BF360C"
+                                        Foreground="{DynamicResource WarningTextBrush}"
                                         Text="{Binding IsGlobalSimulated, StringFormat='当前：{0}'}" />
                                 </StackPanel>
 
@@ -89,7 +89,7 @@
 
                         <!--  设备层级树  -->
                         <Border Grid.Row="1" CornerRadius="5" >
-                            <TreeView BorderBrush="{DynamicResource TextIconBrush}"
+                            <TreeView pf:Empty.ShowEmpty="True" BorderBrush="{DynamicResource TextIconBrush}"
                                 BorderThickness="1"
                                 ItemsSource="{Binding TreeNodes}"
                                 SelectedItemChanged="TreeView_SelectedItemChanged"
@@ -148,7 +148,7 @@
                                                     HorizontalAlignment="Center"
                                                     VerticalAlignment="Center"
                                                     FontSize="{DynamicResource FontSize.H3.Subtitle}"
-                                                    Foreground="Gray"
+                                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                                     Text="请选择具体硬件设备进行调试" />
                                             </ControlTemplate>
                                         </Setter.Value>

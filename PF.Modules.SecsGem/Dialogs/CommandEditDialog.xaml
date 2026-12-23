@@ -56,7 +56,7 @@
             Grid.Row="1"
             Margin="0,0,0,8"
             FontSize="11"
-            Foreground="#757575"
+            Foreground="{DynamicResource SecondaryTextBrush}"
             Text="Stream 和 Function 已由所选分组预填，可根据需要修改。"
             Visibility="{Binding IsStreamReadOnly, Converter={StaticResource BoolToVis}}" />
 

@@ -232,6 +232,7 @@
 
                     <!--  信号量树：Scope 节点 → Signal 叶子，右键可释放/复位单个信号量  -->
                     <TreeView
+                        pf:Empty.ShowEmpty="True"
                         x:Name="SyncTreeView"
                         Margin="4,0,4,4"
                         Background="Transparent"
@@ -293,7 +294,7 @@
                                         x:Name="TxtStatus"
                                         VerticalAlignment="Center"
                                         FontSize="11"
-                                        Foreground="#4CAF50"
+                                        Foreground="{DynamicResource SuccessTextBrush}"
                                         Text="{Binding StatusText}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -301,7 +302,7 @@
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding CurrentCount}" Value="0">
                                         <Setter TargetName="StatusDot" Property="Fill" Value="#F44336" />
-                                        <Setter TargetName="TxtStatus" Property="Foreground" Value="#F44336" />
+                                        <Setter TargetName="TxtStatus" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>

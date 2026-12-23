@@ -26,7 +26,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,10"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -101,7 +101,7 @@
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Padding="10"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <StackPanel>
@@ -109,24 +109,24 @@
                                 Margin="0,0,0,10"
                                 FontSize="{DynamicResource FontSize.Body.Standard}"
                                 FontWeight="SemiBold"
-                                Foreground="#475569"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="实时位置 (DRO)" />
                             <Border
                                 Padding="10"
-                                Background="#E2E8F0"
+                                Background="{DynamicResource SecondaryRegionBrush}"
                                 CornerRadius="6">
                                 <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                                     <TextBlock
                                         FontFamily="Consolas"
                                         FontSize="36"
                                         FontWeight="Heavy"
-                                        Foreground="#4ADE80"
+                                        Foreground="{DynamicResource SuccessTextBrush}"
                                         Text="{Binding CurrentPosition}" />
                                     <TextBlock
                                         Margin="8,0,0,6"
                                         VerticalAlignment="Bottom"
                                         FontSize="{DynamicResource FontSize.H3.Subtitle}"
-                                        Foreground="#94A3B8"
+                                        Foreground="{DynamicResource ThirdlyTextBrush}"
                                         Text=" um" />
                                 </StackPanel>
                             </Border>
@@ -135,7 +135,7 @@
                                 Margin="0,15,0,10"
                                 FontSize="{DynamicResource FontSize.Body.Standard}"
                                 FontWeight="SemiBold"
-                                Foreground="#475569"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="IO 状态监控" />
                             <UniformGrid Margin="0,5" Columns="2">
                                 <CheckBox
@@ -147,19 +147,19 @@
                                 <CheckBox
                                     Margin="0,5"
                                     Content="运动中 (BUSY)"
-                                    Foreground="#0284C7"
+                                    Foreground="{DynamicResource InfoTextBrush}"
                                     IsChecked="{Binding IsMoving, Mode=OneWay}"
                                     IsHitTestVisible="False" />
                                 <CheckBox
                                     Margin="0,5"
                                     Content="回零中 (HOME)"
-                                    Foreground="#0284C7"
+                                    Foreground="{DynamicResource InfoTextBrush}"
                                     IsChecked="{Binding IsHoming, Mode=OneWay}"
                                     IsHitTestVisible="False" />
                                 <CheckBox
                                     Margin="0,5"
                                     Content="正限位 (PEL)"
-                                    Foreground="#EF4444"
+                                    Foreground="{DynamicResource DangerTextBrush}"
                                     IsChecked="{Binding IsPositiveLimit, Mode=OneWay}"
                                     IsHitTestVisible="False" />
 
@@ -172,14 +172,14 @@
                                 <CheckBox
                                     Margin="0,5"
                                     Content="负限位 (NEL)"
-                                    Foreground="#EF4444"
+                                    Foreground="{DynamicResource DangerTextBrush}"
                                     IsChecked="{Binding IsNegativeLimit, Mode=OneWay}"
                                     IsHitTestVisible="False" />
                                 <TextBlock />
                                 <CheckBox
                                     Margin="0,5"
                                     Content="驱动器报警 (ALM)"
-                                    Foreground="#EF4444"
+                                    Foreground="{DynamicResource DangerTextBrush}"
                                     IsChecked="{Binding IsAlarm, Mode=OneWay}"
                                     IsHitTestVisible="False" />
                             </UniformGrid>
@@ -189,7 +189,7 @@
                     <Border
                         Grid.Row="1"
                         Padding="15"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <ScrollViewer>
@@ -198,7 +198,7 @@
                                     Margin="0,0,0,10"
                                     FontSize="{DynamicResource FontSize.Body.Standard}"
                                     FontWeight="SemiBold"
-                                    Foreground="#475569"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="设备启停" />
                                 <UniformGrid Margin="0,0,0,5" Columns="2">
                                     <Button
@@ -277,7 +277,7 @@
                         <Border
                             Margin="0,0,0,10"
                             Padding="15"
-                            BorderBrush="#E2E8F0"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6">
                             <Grid>
@@ -325,7 +325,7 @@
                         <Border
                             Margin="0,0,0,10"
                             Padding="15"
-                            BorderBrush="#E2E8F0"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6">
                             <Grid>
@@ -372,7 +372,7 @@
 
                         <Border
                             Padding="15"
-                            BorderBrush="#E2E8F0"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
                             CornerRadius="6">
                             <Grid>
@@ -450,7 +450,7 @@
                         Grid.Row="1"
                         Margin="0,10,0,0"
                         Padding="15"
-                        BorderBrush="#E2E8F0"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         CornerRadius="6">
                         <Grid>
@@ -468,20 +468,21 @@
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Standard}"
                                     FontWeight="SemiBold"
-                                    Foreground="#475569"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="预设点表 (Point Table)" />
                                 <TextBlock
                                     Margin="10,0,0,0"
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="在此维护工艺坐标，解耦代码与位置" />
                             </StackPanel>
 
                             <DataGrid
+                                pf:Empty.ShowEmpty="True"
                                 Grid.Row="1"
                                 AutoGenerateColumns="False"
-                                BorderBrush="#E2E8F0"
+                                BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="1"
                                 CanUserAddRows="False"
                                 CanUserDeleteRows="False"

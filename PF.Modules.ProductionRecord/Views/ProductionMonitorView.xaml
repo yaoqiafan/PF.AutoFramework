@@ -80,6 +80,7 @@
 
             <!--  数据列表  -->
             <ListView
+                pf:Empty.ShowEmpty="True"
                 Grid.Row="2"
                 Background="{DynamicResource SecondaryRegionBrush}"
                 BorderThickness="0"

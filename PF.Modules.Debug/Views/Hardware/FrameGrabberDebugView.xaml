@@ -17,7 +17,7 @@
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
             <Setter Property="Padding" Value="15" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
         </Style>
@@ -25,7 +25,7 @@
             <Setter Property="Margin" Value="0,0,0,12" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.H2.Title}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#475569" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         </Style>
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,0,8,4" />
@@ -50,7 +50,7 @@
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption.Mini}" />
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="StatePill" TargetType="Border">
@@ -104,7 +104,7 @@
                         <TextBlock
                             Margin="0,2,0,0"
                             FontSize="{DynamicResource FontSize.Caption.Mini}"
-                            Foreground="#0284C7"
+                            Foreground="{DynamicResource InfoTextBrush}"
                             Text="{Binding CurrentStreamDevice, StringFormat='当前流绑定：{0}'}" />
                     </StackPanel>
 
@@ -163,17 +163,17 @@
                 Grid.Row="1"
                 Margin="0,0,0,12"
                 Padding="10,6"
-                Background="#FFF3CD"
-                BorderBrush="#FFC107"
+                Background="{DynamicResource WarningTintBrush}"
+                BorderBrush="{DynamicResource WarningBrush}"
                 BorderThickness="1"
                 CornerRadius="4"
                 Visibility="{Binding FeatureFileMissing, Converter={StaticResource Boolean2VisibilityConverter}}">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="#856404" Text="⚠  " />
+                    <TextBlock VerticalAlignment="Center" FontSize="13" Foreground="{DynamicResource WarningTextBrush}" Text="⚠  " />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="12"
-                        Foreground="#856404"
+                        Foreground="{DynamicResource WarningTextBrush}"
                         Text="固定路径下未找到该采集卡的属性文件（Config\HardwareFeatureFiles\FrameGrabberCard.hcf），接线沿用设备当前配置，未做任何导入。" />
                 </StackPanel>
             </Border>
@@ -258,6 +258,7 @@
                                 Content="枚举本卡下的相机"
                                 Style="{DynamicResource ButtonPrimary}" />
                             <ListBox
+                                pf:Empty.ShowEmpty="True"
                                 Grid.Row="2"
                                 FontFamily="Consolas"
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
@@ -507,6 +508,7 @@
                         </Grid>
 
                         <DataGrid
+                            pf:Empty.ShowEmpty="True"
                             Grid.Row="1"
                             Grid.Column="0"
                             AutoGenerateColumns="False"
@@ -538,7 +540,7 @@
                                             <Style.Triggers>
                                                 <!--  英文原文（缺中文条目）压暗+斜体，与中文释义区分  -->
                                                 <DataTrigger Binding="{Binding IsDescriptionLocalized}" Value="False">
-                                                    <Setter Property="Foreground" Value="#A8B3C2" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
                                                     <Setter Property="FontStyle" Value="Italic" />
                                                 </DataTrigger>
                                             </Style.Triggers>
@@ -571,7 +573,7 @@
                                     <Style.Triggers>
                                         <!--  只读节点压暗，一眼看出哪些现在改不了  -->
                                         <DataTrigger Binding="{Binding IsWritable}" Value="False">
-                                            <Setter Property="Foreground" Value="#94A3B8" />
+                                            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -630,7 +632,7 @@
 
                             <TextBlock
                                 Margin="0,14,0,0"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 Style="{StaticResource Hint}"
                                 Text="{Binding SelectedNode.Description}" />
 

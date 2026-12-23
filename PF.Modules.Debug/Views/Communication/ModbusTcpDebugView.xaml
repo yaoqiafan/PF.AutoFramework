@@ -32,7 +32,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -89,7 +89,7 @@
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <StackPanel>
@@ -125,7 +125,7 @@
                             Margin="12,0,4,0"
                             VerticalAlignment="Center"
                             FontSize="12"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="事务号(HEX):"
                             Visibility="{Binding IsTransactionIdFixed, Converter={StaticResource BoolToVis}}" />
                         <TextBox
@@ -205,7 +205,7 @@
                             <TextBlock
                                 Margin="0,0,0,6"
                                 FontSize="12"
-                                Foreground="#64748B"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="逐位置填值（线圈填 0/1，寄存器按所选进制填写）：" />
                             <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding MultiWriteValues}">
@@ -236,7 +236,7 @@
                             VerticalAlignment="Center"
                             DockPanel.Dock="Left"
                             FontSize="12"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="报文预览：" />
                         <TextBox
                             Background="Transparent"
@@ -254,7 +254,7 @@
                 Grid.Row="2"
                 Margin="0,0,0,15"
                 Padding="12"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <StackPanel>
@@ -284,7 +284,7 @@
                             VerticalAlignment="Center"
                             DockPanel.Dock="Left"
                             FontSize="12"
-                            Foreground="#64748B"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="完整帧预览：" />
                         <TextBox
                             Background="Transparent"
@@ -301,7 +301,7 @@
             <Border
                 Grid.Row="3"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>

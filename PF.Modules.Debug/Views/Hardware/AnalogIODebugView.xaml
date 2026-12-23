@@ -68,22 +68,22 @@
 
                     <StackPanel Margin="0,8,0,4" Orientation="Horizontal">
                         <TextBlock FontSize="26" FontWeight="Bold" Text="{Binding ValueText}" />
-                        <TextBlock Margin="6,0,0,4" VerticalAlignment="Bottom" FontSize="14" Foreground="Gray" Text="{Binding Unit}" />
+                        <TextBlock Margin="6,0,0,4" VerticalAlignment="Bottom" FontSize="14" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding Unit}" />
                     </StackPanel>
 
                     <ProgressBar Height="6" Maximum="100" Minimum="0" Value="{Binding Percent, Mode=OneWay}" />
 
-                    <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="Gray">
+                    <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource SecondaryTextBrush}">
                         <Run Text="原始值 " /><Run Text="{Binding RawText, Mode=OneWay}" /><Run Text="   采样 " /><Run Text="{Binding TimeText, Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock FontSize="{DynamicResource FontSize.Body.Small}" Foreground="Gray" Text="{Binding RangeText}" />
+                    <TextBlock FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding RangeText}" />
 
                     <!--  仿真注入：只在仿真模式显示，修改只在内存  -->
                     <Border
                         Margin="0,8,0,0"
                         Padding="8"
-                        Background="#FFF7ED"
-                        BorderBrush="#FDBA74"
+                        Background="{DynamicResource WarningTintBrush}"
+                        BorderBrush="{DynamicResource WarningBrush}"
                         BorderThickness="1"
                         CornerRadius="4"
                         Visibility="{Binding IsSimulated, Converter={StaticResource BoolToVis}}">
@@ -94,7 +94,7 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="#9A3412" Text="仿真" />
+                            <TextBlock Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" Text="仿真" />
                             <ComboBox
                                 Grid.Column="1"
                                 Height="28"
@@ -132,13 +132,13 @@
                             <Run Text="AO" /><Run Text="{Binding Channel, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Name, Mode=OneWay}" />
                         </TextBlock>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center" Foreground="Gray" Text="回读 " />
+                            <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Text="回读 " />
                             <TextBlock FontSize="20" FontWeight="Bold" Text="{Binding ReadbackText}" />
-                            <TextBlock Margin="4,0,0,2" VerticalAlignment="Bottom" Foreground="Gray" Text="{Binding Unit}" />
+                            <TextBlock Margin="4,0,0,2" VerticalAlignment="Bottom" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding Unit}" />
                         </StackPanel>
                     </DockPanel>
 
-                    <TextBlock Margin="0,4,0,8" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="Gray" Text="{Binding LimitText}" />
+                    <TextBlock Margin="0,4,0,8" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding LimitText}" />
 
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -168,7 +168,7 @@
                         </StackPanel>
                     </Grid>
 
-                    <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="#2563EB" Text="{Binding ResultText}" />
+                    <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource InfoTextBrush}" Text="{Binding ResultText}" />
                 </StackPanel>
             </Border>
         </DataTemplate>
@@ -183,7 +183,7 @@
             </Grid.RowDefinitions>
 
             <!--  设备头信息 + 操作按钮  -->
-            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -242,12 +242,12 @@
                             Grid.Row="0"
                             Margin="0,0,0,10"
                             Padding="10"
-                            Background="#FFF3CD"
-                            BorderBrush="#FFE69C"
+                            Background="{DynamicResource WarningTintBrush}"
+                            BorderBrush="{DynamicResource WarningBrush}"
                             BorderThickness="1"
                             CornerRadius="4"
                             Visibility="{Binding HasNoChannels, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Foreground="#856404" Text="本设备尚未配置任何通道，请到「通道配置」页添加并保存。" />
+                            <TextBlock Foreground="{DynamicResource WarningTextBrush}" Text="本设备尚未配置任何通道，请到「通道配置」页添加并保存。" />
                         </Border>
 
                         <Grid Grid.Row="1">
@@ -267,7 +267,7 @@
                             <DockPanel Grid.Column="2">
                                 <StackPanel Margin="0,0,0,10" DockPanel.Dock="Top" Orientation="Horizontal">
                                     <TextBlock FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="模拟量输出 (Analog Output)" />
-                                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Bottom" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="Gray" Text="(超出限幅的值会被拒绝写出)" />
+                                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Bottom" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource SecondaryTextBrush}" Text="(超出限幅的值会被拒绝写出)" />
                                 </StackPanel>
                                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                                     <ItemsControl ItemTemplate="{StaticResource OutputRowTemplate}" ItemsSource="{Binding Outputs}" />
@@ -302,6 +302,7 @@
                         </WrapPanel>
 
                         <DataGrid
+                            pf:Empty.ShowEmpty="True"
                             Grid.Row="1"
                             AutoGenerateColumns="False"
                             CanUserAddRows="False"
@@ -339,13 +340,13 @@
                             Grid.Row="2"
                             Margin="0,8,0,0"
                             FontSize="{DynamicResource FontSize.Body.Small}"
-                            Foreground="Gray"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="说明：断线阈值 / 安全值 / 模式 / 跟随AO 留空表示不使用；输出越限一律拒绝写出。修改在「校验并保存」后才生效，保存需工程师及以上权限。" />
                     </Grid>
                 </TabItem>
             </TabControl>
 
-            <TextBlock Grid.Row="2" Margin="0,8,0,0" Foreground="#2563EB">
+            <TextBlock Grid.Row="2" Margin="0,8,0,0" Foreground="{DynamicResource InfoTextBrush}">
                 <Run Text="{Binding StatusText, Mode=OneWay}" /><Run Text="   " /><Run Text="{Binding ConfigStatusText, Mode=OneWay}" />
             </TextBlock>
         </Grid>

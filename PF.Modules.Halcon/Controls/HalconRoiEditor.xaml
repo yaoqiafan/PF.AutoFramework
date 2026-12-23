@@ -201,6 +201,7 @@
                     Foreground="{DynamicResource PrimaryTextBrush}"
                     Text="ROI 列表" />
                 <DataGrid
+                    pf:Empty.ShowEmpty="True"
                     x:Name="RoiGrid"
                     AutoGenerateColumns="False"
                     BorderThickness="1"

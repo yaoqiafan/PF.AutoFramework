@@ -187,7 +187,7 @@
                     <Border.Style>
                         <Style TargetType="Border">
                             <Setter Property="Visibility" Value="Collapsed" />
-                            <Setter Property="Background" Value="#1A2196F3" />
+                            <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsRoiMode}" Value="True">
                                     <Setter Property="Visibility" Value="Visible" />
@@ -333,7 +333,7 @@
                     <Border.Style>
                         <Style TargetType="Border">
                             <Setter Property="Visibility" Value="Collapsed" />
-                            <Setter Property="Background" Value="{DynamicResource InfoBackgroundBrush}" />
+                            <Setter Property="Background" Value="{DynamicResource InfoTintBrush}" />
                             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding HasSignature}" Value="True">

@@ -17,7 +17,7 @@
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
             <Setter Property="Padding" Value="15" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
         </Style>
@@ -25,36 +25,36 @@
             <Setter Property="Margin" Value="0,0,0,12" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.H2.Title}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#475569" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption.Mini}" />
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Small}" />
-            <Setter Property="Foreground" Value="#64748B" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         </Style>
         <Style x:Key="PointDetail" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,4,0,0" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption.Mini}" />
-            <Setter Property="Foreground" Value="#0284C7" />
+            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="DerivedLabel" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,0,10,10" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Small}" />
-            <Setter Property="Foreground" Value="#64748B" />
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
         </Style>
         <Style x:Key="DerivedValue" TargetType="TextBlock">
             <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="FontFamily" Value="Consolas" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Small}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#0284C7" />
+            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </UserControl.Resources>
@@ -356,16 +356,16 @@
                                 TextWrapping="Wrap">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#6B7280" />
+                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding ExposureCheck}" Value="Ok">
-                                                <Setter Property="Foreground" Value="#15803D" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding ExposureCheck}" Value="NearLimit">
-                                                <Setter Property="Foreground" Value="#B45309" />
+                                                <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding ExposureCheck}" Value="Exceeded">
-                                                <Setter Property="Foreground" Value="#B91C1C" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -406,10 +406,10 @@
                                     <Style BasedOn="{StaticResource DerivedValue}" TargetType="TextBlock">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding FrameFillCheck}" Value="Ok">
-                                                <Setter Property="Foreground" Value="#15803D" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding FrameFillCheck}" Value="Insufficient">
-                                                <Setter Property="Foreground" Value="#B91C1C" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -502,10 +502,10 @@
                             CornerRadius="4">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#FEF2F2" />
+                                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsProfileValid}" Value="True">
-                                            <Setter Property="Background" Value="#F0FDF4" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -516,10 +516,10 @@
                                 TextWrapping="Wrap">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#B91C1C" />
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsProfileValid}" Value="True">
-                                                <Setter Property="Foreground" Value="#15803D" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -574,18 +574,18 @@
 
                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
                             <TextBlock FontSize="{DynamicResource FontSize.Body.Small}">
-                                <Run Foreground="#64748B" Text="扫描轴当前位置：" />
+                                <Run Foreground="{DynamicResource SecondaryTextBrush}" Text="扫描轴当前位置：" />
                                 <Run
                                     FontFamily="Consolas"
                                     FontWeight="Bold"
-                                    Foreground="#0284C7"
+                                    Foreground="{DynamicResource InfoTextBrush}"
                                     Text="{Binding AxisPosition, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock
                                 Margin="0,4,0,0"
                                 FontFamily="Consolas"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 Text="{Binding ResultText}"
                                 TextWrapping="Wrap" />
                         </StackPanel>
@@ -606,7 +606,7 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.H3.Subtitle}"
-                            Foreground="#94A3B8"
+                            Foreground="{DynamicResource ThirdlyTextBrush}"
                             IsHitTestVisible="False"
                             Text="{Binding PreviewHint}"
                             TextWrapping="Wrap">

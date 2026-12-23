@@ -88,7 +88,7 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 FontSize="{DynamicResource FontSize.Body.Small}"
-                Foreground="#E74C3C"
+                Foreground="{DynamicResource DangerTextBrush}"
                 Text="{Binding ErrorMessage}"
                 TextAlignment="Center"
                 TextWrapping="Wrap" />

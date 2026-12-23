@@ -18,7 +18,7 @@
 
     <Border
         Padding="20"
-        Background="{DynamicResource RegionColorBrush}">
+        Background="{DynamicResource RegionBrush}">
 
         <Grid>
             <Grid.RowDefinitions>

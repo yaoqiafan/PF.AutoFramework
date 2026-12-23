@@ -20,7 +20,7 @@
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
             <Setter Property="Padding" Value="15" />
-            <Setter Property="BorderBrush" Value="#E2E8F0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="6" />
         </Style>
@@ -34,7 +34,7 @@
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption.Mini}" />
-            <Setter Property="Foreground" Value="#94A3B8" />
+            <Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
@@ -87,29 +87,29 @@
                                 CornerRadius="4">
                                 <Border.Style>
                                     <Style TargetType="Border">
-                                        <Setter Property="Background" Value="#F1F5F9" />
+                                        <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsCameraConnected}" Value="True">
-                                                <Setter Property="Background" Value="#DCFCE7" />
+                                                <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
                                 <TextBlock
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#334155"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                     Text="{Binding ConnectionStateText, Mode=OneWay}" />
                             </Border>
                             <Border
                                 Margin="8,0,0,0"
                                 Padding="8,2"
                                 VerticalAlignment="Center"
-                                Background="#E0E7FF"
+                                Background="{DynamicResource InfoTintBrush}"
                                 CornerRadius="4"
                                 Visibility="{Binding IsCameraSimulated, Converter={StaticResource BoolToVis}}">
                                 <TextBlock
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#4338CA"
+                                    Foreground="{DynamicResource InfoTextBrush}"
                                     Text="模拟" />
                             </Border>
                         </StackPanel>
@@ -118,26 +118,26 @@
                         <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
                             <TextBlock
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
                                 Text="{Binding Endpoint, Mode=OneWay}" />
                             <TextBlock
                                 Margin="16,0,0,0"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B">
+                                Foreground="{DynamicResource SecondaryTextBrush}">
                                 <Run Text="序列号:" />
                                 <Run Text="{Binding ReadOnlySerialNumber, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock
                                 Margin="16,0,0,0"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B">
+                                Foreground="{DynamicResource SecondaryTextBrush}">
                                 <Run Text="通道:" />
                                 <Run Text="{Binding ReadOnlyChannel, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock
                                 Margin="16,0,0,0"
                                 FontSize="{DynamicResource FontSize.Body.Small}"
-                                Foreground="#64748B">
+                                Foreground="{DynamicResource SecondaryTextBrush}">
                                 <Run Text="缓冲区:" />
                                 <Run Text="{Binding ReadOnlyBufferMb, Mode=OneWay}" />
                                 <Run Text="MB" />
@@ -268,7 +268,7 @@
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.H3.Subtitle}"
-                            Foreground="#94A3B8"
+                            Foreground="{DynamicResource ThirdlyTextBrush}"
                             IsHitTestVisible="False"
                             Text="{Binding PreviewHint}"
                             TextWrapping="Wrap">
@@ -291,8 +291,8 @@
                 Grid.Row="2"
                 Margin="0,8,0,0"
                 Padding="10,6"
-                Background="#F8FAFC"
-                BorderBrush="#E2E8F0"
+                Background="{DynamicResource SecondaryRegionBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="4">
                 <Grid>
@@ -304,7 +304,7 @@
                         Grid.Column="0"
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Small}"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="{Binding PreviewInfoText, Mode=OneWay}" />
                     <TextBlock
                         Grid.Column="1"

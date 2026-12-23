@@ -191,7 +191,7 @@
                             <StackPanel>
                                 <TextBlock
                                     Margin="0,0,0,5"
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 基础初始化" />
                                 <Button
                                     Height=" 35"
@@ -201,7 +201,7 @@
 
                                 <TextBlock
                                     Margin="0,0,0,5"
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 动作流程" />
                                 <Button
                                     Height=" 35"
@@ -221,7 +221,7 @@
 
                                 <TextBlock
                                     Margin="0,0,0,5"
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 相机" />
                                 <Button
                                     Height=" 35"
@@ -242,7 +242,7 @@
 
                                 <TextBlock
                                     Margin="0,15,0,5"
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 例程（独占主控，停止 / 急停 / 开门会中止）" />
                                 <Button
                                     Height=" 35"
@@ -281,7 +281,7 @@
                             <StackPanel Margin="15">
                                 <TextBlock
                                     Margin="0,0,0,10"
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 机械轴实时坐标" />
                                 <Grid Margin="0,0,0,25">
                                     <Grid.ColumnDefinitions>
@@ -294,7 +294,7 @@
                                         Grid.Column=" 0"
                                         Margin="0,0,10,0"
                                         Padding="15"
-                                        BorderBrush=" #d5dbdb"
+                                        BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius=" 5">
                                         <StackPanel>
@@ -307,11 +307,11 @@
                                                 <TextBlock Margin="10,0,0,0" Text="{Binding XAxisHasAlarm}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="Green" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                             <Setter Property="Text" Value="[正常]" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding XAxisHasAlarm}" Value="True">
-                                                                    <Setter Property="Foreground" Value="Red" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                     <Setter Property="Text" Value="[报警]" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -323,7 +323,7 @@
                                                 HorizontalAlignment="Right"
                                                 FontSize="36"
                                                 FontWeight="Bold"
-                                                Foreground="#2980B9"
+                                                Foreground="{DynamicResource InfoTextBrush}"
                                                 Text="{Binding XAxisPosition, StringFormat={}{0:F0} um}" />
                                         </StackPanel>
                                     </Border>
@@ -332,7 +332,7 @@
                                         Grid.Column=" 1"
                                         Margin="0,0,10,0"
                                         Padding="15"
-                                        BorderBrush=" #d5dbdb"
+                                        BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius=" 5">
                                         <StackPanel>
@@ -345,11 +345,11 @@
                                                 <TextBlock Margin="10,0,0,0" Text="{Binding YAxisHasAlarm}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="Green" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                             <Setter Property="Text" Value="[正常]" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding YAxisHasAlarm}" Value="True">
-                                                                    <Setter Property="Foreground" Value="Red" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                     <Setter Property="Text" Value="[报警]" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -361,7 +361,7 @@
                                                 HorizontalAlignment="Right"
                                                 FontSize="36"
                                                 FontWeight="Bold"
-                                                Foreground="#2980B9"
+                                                Foreground="{DynamicResource InfoTextBrush}"
                                                 Text="{Binding YAxisPosition, StringFormat={}{0:F0} um}" />
                                         </StackPanel>
                                     </Border>
@@ -371,7 +371,7 @@
                                         Grid.Column=" 2"
                                         Margin="0,0,10,0"
                                         Padding="15"
-                                        BorderBrush=" #d5dbdb"
+                                        BorderBrush="{DynamicResource BorderBrush}"
                                         BorderThickness="1"
                                         CornerRadius=" 5">
                                         <StackPanel>
@@ -384,11 +384,11 @@
                                                 <TextBlock Margin="10,0,0,0" Text="{Binding XAxisHasAlarm}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="Green" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                             <Setter Property="Text" Value="[正常]" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding ZAxisHasAlarm}" Value="True">
-                                                                    <Setter Property="Foreground" Value="Red" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                     <Setter Property="Text" Value="[报警]" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -400,7 +400,7 @@
                                                 HorizontalAlignment="Right"
                                                 FontSize="36"
                                                 FontWeight="Bold"
-                                                Foreground="#2980B9"
+                                                Foreground="{DynamicResource InfoTextBrush}"
                                                 Text="{Binding ZAxisPosition, StringFormat={}{0:F0} um}" />
                                         </StackPanel>
                                     </Border>
@@ -433,6 +433,7 @@
                                             <ColumnDefinition Width=" auto" />
                                         </Grid.ColumnDefinitions>
                                         <DataGrid
+                                            pf:Empty.ShowEmpty="True"
                                             x:Name="xgrid"
                                             Margin="0,0,0,5"
                                             AutoGenerateColumns="False"
@@ -479,6 +480,7 @@
                                             <ColumnDefinition Width=" auto" />
                                         </Grid.ColumnDefinitions>
                                         <DataGrid
+                                            pf:Empty.ShowEmpty="True"
                                             Margin="0,0,0,5"
                                             AutoGenerateColumns="False"
                                             CanUserAddRows="False"
@@ -522,6 +524,7 @@
                                             <ColumnDefinition Width=" auto" />
                                         </Grid.ColumnDefinitions>
                                         <DataGrid
+                                            pf:Empty.ShowEmpty="True"
                                             Margin="0,0,0,5"
                                             AutoGenerateColumns="False"
                                             CanUserAddRows="False"

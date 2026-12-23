@@ -13,7 +13,7 @@
 
     <Border
         Padding="20"
-        Background="{DynamicResource RegionColorBrush}">
+        Background="{DynamicResource RegionBrush}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -77,15 +77,15 @@
                                     <Border
                                         Margin="0,0,8,0"
                                         Padding="6,2"
-                                        Background="#FFF3CD"
-                                        BorderBrush="#FFC107"
+                                        Background="{DynamicResource WarningTintBrush}"
+                                        BorderBrush="{DynamicResource WarningBrush}"
                                         BorderThickness="1"
                                         CornerRadius="3"
                                         VerticalAlignment="Center"
                                         Visibility="{Binding IsCurrentBatch, Converter={StaticResource BoolToVis}}">
                                         <TextBlock
                                             FontSize="{DynamicResource FontSize.Body.Standard}"
-                                            Foreground="#856404"
+                                            Foreground="{DynamicResource WarningTextBrush}"
                                             Text="▶ 使用中" />
                                     </Border>
 

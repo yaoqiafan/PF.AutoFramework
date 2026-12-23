@@ -57,7 +57,7 @@
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Padding="0,0,0,15"
-                        BorderBrush="#EEE"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -196,12 +196,13 @@
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
                             <DataGrid
+                                pf:Empty.ShowEmpty="True"
                                 AutoGenerateColumns="False"
                                 BorderThickness="1"
                                 CanUserAddRows="False"
                                 GridLinesVisibility="Horizontal"
                                 HeadersVisibility="All"
-                                HorizontalGridLinesBrush="#E0E0E0"
+                                HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
                                 HorizontalScrollBarVisibility="Auto"
                                 IsReadOnly="True"
                                 ItemsSource="{Binding DataList}"
@@ -240,10 +241,10 @@
                                                     CornerRadius="4">
                                                     <Border.Style>
                                                         <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="#E8F5E9" />
+                                                            <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
-                                                                    <Setter Property="Background" Value="#FFEBEE" />
+                                                                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -255,11 +256,11 @@
                                                         <TextBlock.Style>
                                                             <Style TargetType="TextBlock">
                                                                 <Setter Property="Text" Value="OK" />
-                                                                <Setter Property="Foreground" Value="#2E7D32" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
                                                                         <Setter Property="Text" Value="NG" />
-                                                                        <Setter Property="Foreground" Value="#C62828" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
@@ -276,13 +277,13 @@
                                         Header="异常信息">
                                         <DataGridTextColumn.ElementStyle>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="Black" />
+                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
                                                 <Setter Property="VerticalAlignment" Value="Center" />
                                                 <Setter Property="Margin" Value="5,0" />
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
-                                                        <Setter Property="Foreground" Value="Red" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -332,7 +333,7 @@
                         <Grid
                             Grid.Column="0"
                             Grid.ColumnSpan="3"
-                            Background="#66FFFFFF"
+                            Background="{DynamicResource DarkOpacityBrush}"
                             Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <pf:LoadingCircle Width="50" Height="50" />
@@ -340,7 +341,7 @@
                                     Margin="0,15,0,0"
                                     FontSize="{DynamicResource FontSize.Body.Standard}"
                                     FontWeight="SemiBold"
-                                    Foreground="#333"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
                                     Text="正在查询生产数据..." />
                             </StackPanel>
                         </Grid>

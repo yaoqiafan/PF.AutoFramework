@@ -341,6 +341,7 @@
                             <TextBlock Margin="0,8,0,8" Style="{StaticResource Hint}" Text="选中一行只高亮它的图形；IMAGE 行显示该图" />
                         </StackPanel>
                         <DataGrid
+                            pf:Empty.ShowEmpty="True"
                             AutoGenerateColumns="False"
                             CanUserAddRows="False"
                             CanUserDeleteRows="False"

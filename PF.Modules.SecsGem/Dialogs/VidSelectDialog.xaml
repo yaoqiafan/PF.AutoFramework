@@ -26,7 +26,7 @@
 
         <ListBox
             Grid.Row="1"
-            BorderBrush="#CFD8DC"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="1"
             DisplayMemberPath="DisplayText"
             ItemsSource="{Binding VidItems}"

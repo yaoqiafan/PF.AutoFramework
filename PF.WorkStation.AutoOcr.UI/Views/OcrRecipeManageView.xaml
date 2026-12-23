@@ -23,7 +23,7 @@
             <Border
                 Grid.Column="0"
                 Padding="10"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="5">
                 <Grid>
@@ -70,6 +70,7 @@
                     </Grid>
 
                     <DataGrid
+                        pf:Empty.ShowEmpty="True"
                         Grid.Row="2"
                         AutoGenerateColumns="False"
                         CanUserAddRows="False"
@@ -247,8 +248,8 @@
                 Grid.Column="1"
                 Margin="15,0,15,0"
                 Padding="10"
-                Background="{DynamicResource SecondaryRegionColorBrush}"
-                BorderBrush="#E2E8F0"
+                Background="{DynamicResource SecondaryRegionBrush}"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="5">
                 <Grid>

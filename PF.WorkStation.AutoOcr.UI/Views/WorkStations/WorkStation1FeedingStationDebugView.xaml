@@ -81,8 +81,8 @@
 
                 <Border
                     Padding="14,12"
-                    Background="{DynamicResource SecondaryRegionColorBrush}"
-                    BorderBrush="{DynamicResource BorderColorBrush}"
+                    Background="{DynamicResource SecondaryRegionBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6"
                     IsEnabled="{Binding CanManualControl}">
@@ -97,10 +97,10 @@
                                 <Style TargetType="Border">
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CanManualControl}" Value="True">
-                                            <Setter Property="Background" Value="#1a2db84d" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding CanManualControl}" Value="False">
-                                            <Setter Property="Background" Value="#1adb3340" />
+                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -111,11 +111,11 @@
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding CanManualControl}" Value="True">
                                                 <Setter Property="Text" Value="✓  当前用户已具备手动控制权限（SuperUser）" />
-                                                <Setter Property="Foreground" Value="#2db84d" />
+                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding CanManualControl}" Value="False">
                                                 <Setter Property="Text" Value="✗  当前用户无手动控制权限，需 SuperUser 级别" />
-                                                <Setter Property="Foreground" Value="#db3340" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

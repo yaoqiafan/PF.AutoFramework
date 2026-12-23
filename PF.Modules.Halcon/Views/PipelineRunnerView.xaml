@@ -150,7 +150,7 @@
             Padding="8,4"
             BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="0,1,0,0">
-            <TextBlock Foreground="{DynamicResource ForegroundBrush}" Text="{Binding Status}" />
+            <TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding Status}" />
         </Border>
     </Grid>
 

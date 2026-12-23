@@ -58,7 +58,7 @@
                     VerticalAlignment="Center"
                     FontSize="{DynamicResource FontSize.H1.Large}"
                     FontWeight="Bold"
-                    Foreground="#0284C7"
+                    Foreground="{DynamicResource InfoTextBrush}"
                     Text="{Binding CurrentStation}" />
             </StackPanel>
         </Grid>
@@ -84,7 +84,7 @@
                     Grid.Row="0"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -96,20 +96,20 @@
                         <Border
                             Margin="0,0,0,6"
                             Padding="8,4"
-                            Background="#F1F5F9"
+                            Background="{DynamicResource SecondaryRegionBrush}"
                             CornerRadius="4">
                             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                                 <TextBlock
                                     FontFamily="Consolas"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
                                     FontWeight="Heavy"
-                                    Foreground="#4ADE80"
+                                    Foreground="{DynamicResource SuccessTextBrush}"
                                     Text="{Binding XAxisCurrentPosition}" />
                                 <TextBlock
                                     Margin="5,0,0,4"
                                     VerticalAlignment="Bottom"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="um" />
                             </StackPanel>
                         </Border>
@@ -120,32 +120,32 @@
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="运动"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 IsChecked="{Binding XAxisIsMoving, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="回零"
-                                Foreground="#16A34A"
+                                Foreground="{DynamicResource SuccessTextBrush}"
                                 IsChecked="{Binding XAxisIsHomed, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="正限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding XAxisIsPosLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="原点"
-                                Foreground="#D97706"
+                                Foreground="{DynamicResource WarningTextBrush}"
                                 IsChecked="{Binding XAxisIsORG, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="负限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding XAxisIsNegLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="报警"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding XAxisIsAlarm, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                         </UniformGrid>
@@ -248,7 +248,7 @@
                     Grid.Row="1"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -260,20 +260,20 @@
                         <Border
                             Margin="0,0,0,6"
                             Padding="8,4"
-                            Background="#F1F5F9"
+                            Background="{DynamicResource SecondaryRegionBrush}"
                             CornerRadius="4">
                             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                                 <TextBlock
                                     FontFamily="Consolas"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
                                     FontWeight="Heavy"
-                                    Foreground="#4ADE80"
+                                    Foreground="{DynamicResource SuccessTextBrush}"
                                     Text="{Binding YAxisCurrentPosition}" />
                                 <TextBlock
                                     Margin="5,0,0,4"
                                     VerticalAlignment="Bottom"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="um" />
                             </StackPanel>
                         </Border>
@@ -284,32 +284,32 @@
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="运动"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 IsChecked="{Binding YAxisIsMoving, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="回零"
-                                Foreground="#16A34A"
+                                Foreground="{DynamicResource SuccessTextBrush}"
                                 IsChecked="{Binding YAxisIsHomed, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="正限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding YAxisIsPosLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="原点"
-                                Foreground="#D97706"
+                                Foreground="{DynamicResource WarningTextBrush}"
                                 IsChecked="{Binding YAxisIsORG, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="负限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding YAxisIsNegLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="报警"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding YAxisIsAlarm, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                         </UniformGrid>
@@ -412,7 +412,7 @@
                     Grid.Row="2"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -424,20 +424,20 @@
                         <Border
                             Margin="0,0,0,6"
                             Padding="8,4"
-                            Background="#F1F5F9"
+                            Background="{DynamicResource SecondaryRegionBrush}"
                             CornerRadius="4">
                             <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
                                 <TextBlock
                                     FontFamily="Consolas"
                                     FontSize="{DynamicResource FontSize.H2.Title}"
                                     FontWeight="Heavy"
-                                    Foreground="#4ADE80"
+                                    Foreground="{DynamicResource SuccessTextBrush}"
                                     Text="{Binding ZAxisCurrentPosition}" />
                                 <TextBlock
                                     Margin="5,0,0,4"
                                     VerticalAlignment="Bottom"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="um" />
                             </StackPanel>
                         </Border>
@@ -448,32 +448,32 @@
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="运动"
-                                Foreground="#0284C7"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 IsChecked="{Binding ZAxisIsMoving, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="回零"
-                                Foreground="#16A34A"
+                                Foreground="{DynamicResource SuccessTextBrush}"
                                 IsChecked="{Binding ZAxisIsHomed, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="正限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding ZAxisIsPosLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="原点"
-                                Foreground="#D97706"
+                                Foreground="{DynamicResource WarningTextBrush}"
                                 IsChecked="{Binding ZAxisIsORG, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="负限"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding ZAxisIsNegLimit, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                             <CheckBox
                                 Content="报警"
-                                Foreground="#EF4444"
+                                Foreground="{DynamicResource DangerTextBrush}"
                                 IsChecked="{Binding ZAxisIsAlarm, Mode=OneWay}"
                                 IsHitTestVisible="False" />
                         </UniformGrid>
@@ -588,7 +588,7 @@
                     Grid.Row="0"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -607,11 +607,11 @@
                         <Border
                             Margin="0,0,0,8"
                             Padding="8,5"
-                            Background="#F0F9FF"
+                            Background="{DynamicResource InfoTintBrush}"
                             CornerRadius="4">
                             <TextBlock
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                Foreground="#0369A1"
+                                Foreground="{DynamicResource InfoTextBrush}"
                                 Text="{Binding DebugStepMessage}"
                                 TextWrapping="Wrap" />
                         </Border>
@@ -681,7 +681,7 @@
                                 <TextBlock
                                     Margin="0,2,0,0"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#475569"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="{Binding RecipeWaferSizeText}" />
                             </StackPanel>
                             <Button
@@ -771,7 +771,7 @@
                                 <TextBlock
                                     Margin="0,2,0,0"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="（自动关闭凸片检测）" />
                             </StackPanel>
                             <Button
@@ -884,7 +884,7 @@
                                 <TextBlock
                                     Margin="0,2,0,0"
                                     FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                    Foreground="#94A3B8"
+                                    Foreground="{DynamicResource ThirdlyTextBrush}"
                                     Text="（自动关闭凸片检测）" />
                             </StackPanel>
                             <Button
@@ -903,7 +903,7 @@
                     Grid.Row="1"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <Grid>
@@ -942,7 +942,7 @@
                     Grid.Row="2"
                     Margin="0,0,0,6"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <Grid>
@@ -980,7 +980,7 @@
                 <Border
                     Grid.Row="3"
                     Padding="12,10"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <StackPanel>
@@ -988,7 +988,7 @@
                             Margin="0,0,0,8"
                             FontSize="{DynamicResource FontSize.Body.Standard}"
                             FontWeight="SemiBold"
-                            Foreground="#475569"
+                            Foreground="{DynamicResource SecondaryTextBrush}"
                             Text="光源控制" />
                         <Grid Margin="0,0,0,4">
                             <Grid.ColumnDefinitions>
@@ -1042,8 +1042,8 @@
             Grid.Row="2"
             Margin="0,0,0,5"
             Padding="15,10"
-            Background="#F8FAFC"
-            BorderBrush="#E2E8F0"
+            Background="{DynamicResource SecondaryRegionBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             BorderThickness="1"
             CornerRadius="6">
             <Grid>
@@ -1059,45 +1059,45 @@
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Small}"
                         FontWeight="SemiBold"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="当前工位配方点位：" />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Small}"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="X = " />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontFamily="Consolas"
                         FontSize="{DynamicResource FontSize.Body.Standard}"
                         FontWeight="Bold"
-                        Foreground="#1E293B"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding RecipePosX}" />
                     <TextBlock
                         Margin="18,0,0,0"
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Small}"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="Y = " />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontFamily="Consolas"
                         FontSize="{DynamicResource FontSize.Body.Standard}"
                         FontWeight="Bold"
-                        Foreground="#1E293B"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding RecipePosY}" />
                     <TextBlock
                         Margin="18,0,0,0"
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Small}"
-                        Foreground="#475569"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="Z = " />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontFamily="Consolas"
                         FontSize="{DynamicResource FontSize.Body.Standard}"
                         FontWeight="Bold"
-                        Foreground="#1E293B"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding RecipePosZ}" />
                 </StackPanel>
 

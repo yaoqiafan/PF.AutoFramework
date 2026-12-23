@@ -36,7 +36,7 @@
                         <Setter Property="BorderThickness" Value="1" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsOverridden}" Value="True">
-                                <Setter Property="BorderBrush" Value="#DC2626" />
+                                <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                                 <Setter Property="BorderThickness" Value="2" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSimulated}" Value="True">
@@ -222,12 +222,12 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#F1F5F9" />
-                                <Setter TargetName="border" Property="BorderBrush" Value="#94A3B8" />
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+                                <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                 <Setter TargetName="TEXT" Property="Foreground" Value="{DynamicResource InfoBrush}" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="border" Property="Background" Value="#E2E8F0" />
+                                <Setter TargetName="border" Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -247,7 +247,7 @@
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
-                BorderBrush="#E2E8F0"
+                BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
@@ -365,7 +365,7 @@
                 <Border
                     Grid.Column="0"
                     Padding="15"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <Grid>
@@ -406,7 +406,7 @@
                                     Margin="0,0,10,0"
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#D97706"
+                                    Foreground="{DynamicResource WarningTextBrush}"
                                     Text="{Binding DoorMuteSummary}"
                                     Visibility="{Binding HasBypassInputs, Converter={StaticResource BoolToVis}}" />
                                 <!--  输入屏蔽汇总：仅当有屏蔽时显示  -->
@@ -415,13 +415,13 @@
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
                                     FontWeight="Bold"
-                                    Foreground="#DC2626"
+                                    Foreground="{DynamicResource DangerTextBrush}"
                                     Text="{Binding OverrideSummary}"
                                     Visibility="{Binding HasOverrides, Converter={StaticResource BoolToVis}}" />
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#64748B"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="(右键输入点可屏蔽；仿真下点击可手动切换)"
                                     Visibility="{Binding SupportsOverride, Converter={StaticResource BoolToVis}}" />
                             </WrapPanel>
@@ -460,7 +460,7 @@
                 <Border
                     Grid.Column="2"
                     Padding="15"
-                    BorderBrush="#E2E8F0"
+                    BorderBrush="{DynamicResource BorderBrush}"
                     BorderThickness="1"
                     CornerRadius="6">
                     <Grid>
@@ -495,7 +495,7 @@
                                 <TextBlock
                                     VerticalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Small}"
-                                    Foreground="#D97706"
+                                    Foreground="{DynamicResource WarningTextBrush}"
                                     Visibility="{Binding HasDoorLocks, Converter={StaticResource BoolToVis}}">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">

@@ -113,6 +113,7 @@
                 BorderThickness="1"
                 CornerRadius="3">
                 <DataGrid
+                    pf:Empty.ShowEmpty="True"
                     x:Name="ParametersGrid"
                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysParameter+ParameterView.SelectParameterRow}"
                     AutoGenerateColumns="False"
