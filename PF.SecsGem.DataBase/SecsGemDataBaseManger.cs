@@ -36,12 +36,13 @@ namespace PF.SecsGem.DataBase
         /// </summary>
         public ISecsGemDbScope BeginScope() => new SecsGemDbScope(_options);
 
-        /// <summary>
-        /// 初始化数据库：若库不存在则自动创建表结构（独立短 context，不经作用域）。
-        /// </summary>
         /// <summary>最近一次 <see cref="InitializationDataBase"/> 失败的原因；成功时为 null。</summary>
         public string? LastInitializationError { get; private set; }
 
+        /// <summary>
+        /// 初始化数据库：若库不存在则自动创建表结构（独立短 context，不经作用域）。
+        /// </summary>
+        /// <returns>成功返回 true；失败返回 false，原因见 <see cref="LastInitializationError"/>。</returns>
         public async Task<bool> InitializationDataBase()
         {
             LastInitializationError = null;

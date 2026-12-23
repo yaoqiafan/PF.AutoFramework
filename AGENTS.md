@@ -272,7 +272,7 @@ D:\PFConfig\PFAutoFrameWork\
 `PackageReleaseNotes` 只记录 2.0.0 起的变更；2.0.0 之前的记录在各项目目录下的 `历史版本记录.md`（不打进包）。
 之后某个包有改动只升它自己的补丁 / 次版本号；再做全框架不兼容升级时统一升主版本。Meta 元包每次子包升级后都要跟着重发。
 
-核心版本：Prism 9.0.537（其容器实现 `DryIoc.dll` 5.4.3 由 Prism.DryIoc 传递引入，无需显式声明）/ EF Core 9.0.18（net8）· 10.0.16（net10）/ Stateless 5.20.1 / log4net 3.3.2 / NPOI 2.7.6 / Microsoft.Extensions.* 与 System.Drawing.Common、System.IO.Ports、System.IO.Hashing、System.ServiceProcess.ServiceController 10.0.10（net8）· 10.0.16（net10）。按目标框架分版本由 `Directory.Packages.props` 顶部的 `PFEfCoreVersion` / `PFRuntimePackageVersion` 两个属性控制
+核心版本：Prism 9.0.537（其容器实现 `DryIoc.dll` 5.4.3 由 Prism.DryIoc 传递引入，无需显式声明）/ EF Core 9.0.18（net8）· 10.0.16（net10）/ Stateless 5.20.1 / log4net 3.6.0 / NPOI 2.7.6 / Microsoft.Extensions.* 与 System.Drawing.Common、System.IO.Ports、System.IO.Hashing、System.ServiceProcess.ServiceController 10.0.10（net8）· 10.0.16（net10）。按目标框架分版本由 `Directory.Packages.props` 顶部的 `PFEfCoreVersion` / `PFRuntimePackageVersion` 两个属性控制
 
 两处版本天花板（升级时注意）：
 - **net8 目标的 EF Core 停在 9.x**：10.0.x 起 lib 仅 `net10.0`，只有 net10 目标用 EF 10。EF 10.0.16 要求 Microsoft.Extensions.* ≥ 10.0.16，所以 net10 一侧的运行时包一起升；net8 一侧保持原版本，nupkg 的 net8 依赖组不变，业务项目里固定的 10.0.10 不会触发 NU1109 降级错误。

@@ -100,7 +100,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器
 
 ## 🔧 技术栈
 
-.NET 8 / .NET 10（`-p:PFDotNet=8|10` 选择，默认两个都编）· WPF · Prism 9.0.537（DryIoc）· EF Core 9.0.18（net8）/ 10.0.16（net10）+ SQLite · Stateless 5.20.1 · log4net 3.3.2 · NPOI 2.7.6 · Halcon HDevEngine · 海康 VisionMaster
+.NET 8 / .NET 10（`-p:PFDotNet=8|10` 选择，默认两个都编）· WPF · Prism 9.0.537（DryIoc）· EF Core 9.0.18（net8）/ 10.0.16（net10）+ SQLite · Stateless 5.20.1 · log4net 3.6.0 · NPOI 2.7.6 · Halcon HDevEngine · 海康 VisionMaster
 
 完整版本表见 [架构说明](DOC/架构说明.md#技术栈)。
 

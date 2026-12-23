@@ -27,7 +27,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageVersion Include="log4net" Version="3.3.2" />
+    <PackageVersion Include="log4net" Version="3.6.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(PFEfCoreVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="$(PFEfCoreVersion)" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="$(PFRuntimePackageVersion)" />
