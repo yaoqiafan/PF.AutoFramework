@@ -1,6 +1,7 @@
 using PF.Core.Constants;
 using PF.Core.Interfaces.Configuration;
 using PF.Infrastructure.Persistence;
+using PF.UI.Resources;
 using PF.UI.Shared.Data;
 using System.ComponentModel;
 using System.IO;
@@ -69,18 +70,12 @@ namespace PF.Application.Base.Configuration
         [BrowsableAttribute(true)]
         public SkinType Skin { get; set; } = SkinType.Dark;
 
-        /// <summary>是否启用加载界面详细日志</summary>
-        [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("7.启用加载界面详细日志")]
-        [BrowsableAttribute(true)]
-        public bool EnableDetailedLog { get; set; } = true;
-
         /// <summary>
         /// 是否记录详细界面操作日志（ViewModelBase.SetLoggedProperty / LoggedCommand 选择性埋点）。
         /// 关闭后所有选择性操作日志埋点直接跳过，不产生反射与日志开销。
         /// </summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("8.启用详细操作日志")]
+        [DisplayNameAttribute("7.启用详细操作日志")]
         [BrowsableAttribute(true)]
         public bool EnableOperationLog { get; set; } = true;
 
@@ -137,6 +132,68 @@ namespace PF.Application.Base.Configuration
         [DisplayNameAttribute("1.无使用权限降级时间")]
         [BrowsableAttribute(true)]
         public double NoUseTime { get; set; } = 60.0;
+
+        /// <summary>启动屏窗口样式。下次启动生效。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("01.窗口样式")]
+        [BrowsableAttribute(true)]
+        [Editor(typeof(SplashWindowModePropertyEditor), typeof(SplashWindowModePropertyEditor))]
+        public SplashWindowMode SplashWindowMode { get; set; } = SplashWindowMode.Auto;
+
+        /// <summary>半透明磨砂 / 壁纸底色样式下，主题底色的浓度（0～1，越大越不透）。其余样式不用。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("02.背景浓度(0~1)")]
+        [BrowsableAttribute(true)]
+        [Editor(typeof(RatioPropertyEditor), typeof(RatioPropertyEditor))]
+        public double SplashMaterialOpacity { get; set; } = 0.1;
+
+        /// <summary>浅色主题下的启动屏 LOGO 图片路径，可填绝对路径或相对程序目录的路径；留空用默认 LOGO。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("03.浅色LOGO路径(空为默认)")]
+        [BrowsableAttribute(true)]
+        public string SplashLogoPath { get; set; } = string.Empty;
+
+        /// <summary>深色主题下的启动屏 LOGO 图片路径；留空沿用浅色 LOGO，两项都空时用默认 LOGO（深色主题自动显示亮绿色）。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("04.深色LOGO路径(空为同浅色)")]
+        [BrowsableAttribute(true)]
+        public string SplashDarkLogoPath { get; set; } = string.Empty;
+
+        /// <summary>是否启用加载界面详细日志</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("05.启用加载界面详细日志")]
+        [BrowsableAttribute(true)]
+        public bool EnableDetailedLog { get; set; } = true;
+
+        /// <summary>启动屏入场动画（卡片放大淡入、文字依次上浮）。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("06.启用入场动画")]
+        [BrowsableAttribute(true)]
+        public bool EnableSplashEntranceAnimation { get; set; } = true;
+
+        /// <summary>启动屏 LOGO 扫光。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("07.启用LOGO扫光")]
+        [BrowsableAttribute(true)]
+        public bool EnableSplashLogoShine { get; set; } = true;
+
+        /// <summary>启动屏背景流光（软件渲染、远程桌面下不显示）。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("08.启用背景流光")]
+        [BrowsableAttribute(true)]
+        public bool EnableSplashAmbientGlow { get; set; } = true;
+
+        /// <summary>启动屏状态文字与进度的过渡动画。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("09.启用状态过渡动画")]
+        [BrowsableAttribute(true)]
+        public bool EnableSplashStatusTransition { get; set; } = true;
+
+        /// <summary>启动屏退场动画（关闭前约 0.3 秒淡出）。</summary>
+        [CategoryAttribute("D.启动屏参数")]
+        [DisplayNameAttribute("10.启用退场动画")]
+        [BrowsableAttribute(true)]
+        public bool EnableSplashExitAnimation { get; set; } = true;
 
         /// <summary>user.config 文件完整路径。</summary>
         [Browsable(false)]

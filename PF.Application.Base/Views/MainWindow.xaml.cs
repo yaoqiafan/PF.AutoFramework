@@ -9,10 +9,12 @@ using PF.Core.Interfaces.Production;
 using PF.Core.Interfaces.Station;
 using Prism;
 using PF.UI.Controls;
+using PF.UI.Infrastructure.Behaviors;
 using PF.UI.Infrastructure.Dialog.Basic;
 using PF.UI.Infrastructure.Navigation;
 using PF.UI.Infrastructure.PrismBase;
 using PF.UI.Shared.Data;
+using PF.UI.Shared.Tools;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -32,6 +34,8 @@ namespace PF.Application.Base.Views
         private readonly IEventAggregator _eventAggregator;
         private readonly IEnumerable<IMechanism> _mechanismsList;
         private readonly IContainerProvider _containerProvider;
+        private readonly ImageSource _defaultUIIcon;      // 标题栏默认 LOGO（浅色主题版本）
+        private ImageSource? _appliedUIIcon;              // 上次由主题设置的 LOGO；项目自己换过 UIIcon 时不再覆盖
         private bool _isClosing; // Window_Closing 重入门：防确认对话框期间用户再次点关闭弹出第二个对话框
 
         /// <summary>注入依赖并完成窗口初始化，订阅用户变更事件与 Loaded 事件。</summary>
@@ -54,6 +58,11 @@ namespace PF.Application.Base.Views
 
             _eventAggregator.GetEvent<UserChangedEvent>().Subscribe(OnUserLogined);
             this.Loaded += MainWindow_Loaded;
+
+            _defaultUIIcon = UIIcon;
+            UpdateUIIcon();
+            ThemeManager.ThemeChanged += OnThemeChanged;
+            Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -386,6 +395,15 @@ namespace PF.Application.Base.Views
             });
 
             _commonSettings.Save();
+        }
+
+        private void OnThemeChanged(object? sender, EventArgs e) => UpdateUIIcon();
+
+        /// <summary>标题栏 LOGO 跟随主题：深色主题用亮绿版本。</summary>
+        private void UpdateUIIcon()
+        {
+            if (_appliedUIIcon != null && !ReferenceEquals(UIIcon, _appliedUIIcon)) return;
+            UIIcon = _appliedUIIcon = ThemedLogo.ForCurrentTheme(_defaultUIIcon);
         }
 
         private void UpdateThemeIcon() =>

@@ -5,7 +5,7 @@
 
 ## 建议版本号
 
-新增 `lib\net10.0*` 属于新增能力、net8 一侧依赖组不变 → 各包**升次版本**。
+新增 `lib\net10.0*` 属于新增能力、net8 一侧依赖组除 log4net（3.6.0）和界面库（3.0.0）外不变 → 各包**升次版本**。
 
 | 包 | 当前 | 建议 | 说明 |
 |---|---|---|---|
@@ -31,10 +31,10 @@
 ```
 [新增]
 - 同时提供 net8.0 与 net10.0（WPF 包为 net8.0-windows / net10.0-windows）两套程序集，业务项目按自己的目标框架自动选用。
-  net8 依赖组与上一版完全相同；net10 依赖组用 EF Core 10.0.16、Microsoft.Extensions.* 10.0.16。
+  net8 依赖组除 log4net 升到 3.6.0、界面库升到 3.0.0 外与上一版相同；net10 依赖组用 EF Core 10.0.16、Microsoft.Extensions.* 10.0.16。
 
 [升级须知]
-- .NET 8 项目只升版本号即可，不需要别的改动。
+- .NET 8 项目升框架包版本号，并把项目 Directory.Packages.props 里固定的 log4net 一起改为 3.6.0（留在 3.3.2 会报 NU1109 降级错误）、PF.UI.Resources 改为 3.0.0。
 - 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交。现场机器需装 .NET 10 桌面运行时。
 ```
 
@@ -46,6 +46,8 @@
   - PF.UI.Resources 2.2.0 → 3.0.0（PF.UI.Controls / PF.UI.Shared 同为 3.0.0，必须一起升）。主题、按钮、输入框等外观有变化，见 PF.UI.Resources 3.0.0 发布说明。
   [变更]
   - 菜单分组图标 1.png～11.png 移到本包 Images/MenuGroup/（PF.UI.Resources 3.0.0 已删除）；项目 GroupIcon 写的旧地址自动转换，不用改。
+  [新增]
+  - ThemedLogo 附加属性：透明底单色 LOGO 在深色主题下自动换成亮绿色，切换主题即时更新（PF.Modules.Identity 登录页已使用）。
   [升级须知]
   - 项目的 PF.UI.Resources 要与框架包一起升到 3.0.0。只升 PF.UI.Resources、不升框架，主窗口加载菜单图标会抛异常。
   - 项目自己的 PropertyGrid 设了 ShowSortButton=False 的，搜索栏现在会显示出来，要隐藏另加 ShowSearchBar=False。
@@ -59,6 +61,16 @@
   - 主窗口切换主题改用控件库的 ThemeTransition / ThemeManager：只替换色板字典，不重载整套样式；系统关闭动画或远程桌面下直接切换。
   - PFApplicationBase.UpdateSkin 签名不变；Violet 现在按浅色处理（控件库没有这套色板）。
   ```
+- **PF.Application.Base**（启动屏参数）
+  ```
+  [新增]
+  - 公共参数新增「D.启动屏参数」：窗口样式、背景浓度、浅色 / 深色 LOGO 图片路径，以及入场 / 扫光 / 流光 / 状态过渡 / 退场五个动画开关。默认值与控件库一致，重启软件后生效。
+  - LOGO 图片不存在或损坏时用默认 LOGO 并记 Warn 日志，不影响启动。
+  - 主窗口标题栏 LOGO 跟随主题：深色下为亮绿色，与启动屏一致；项目自己设置过 UIIcon 的不受影响。
+  [变更]
+  - 「启用加载界面详细日志」从系统参数移到该分组，配置键 EnableDetailedLog 不变，现场已保存的值照常生效。
+  ```
+- **PF.Infrastructure / PF.Services / PF.Modules.Logging**：log4net 3.3.2 → 3.6.0，修复 8 条中危公告（NU1902），日志格式、文件名与滚动规则不变。
 - **PF.Modules.Debug / PF.Modules.Halcon / PF.Modules.Parameter**：参数网格补 ShowSearchBar=False，搜索栏保持隐藏。
 
 - **PF.Application.Base**

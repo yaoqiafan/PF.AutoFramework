@@ -1,0 +1,49 @@
+using PF.UI.Controls;
+using PF.UI.Resources;
+using System.Windows;
+using System.Windows.Controls.Primitives;
+
+namespace PF.Application.Base.Configuration
+{
+    /// <summary>启动屏窗口样式的下拉编辑器：显示中文说明，存的仍是 <see cref="SplashWindowMode"/>。</summary>
+    public class SplashWindowModePropertyEditor : PropertyEditorBase
+    {
+        private static readonly KeyValuePair<SplashWindowMode, string>[] Options =
+        [
+            new(SplashWindowMode.Auto, "自动（按系统版本选择）"),
+            new(SplashWindowMode.Translucent, "半透明磨砂（Win10 工控机不建议）"),
+            new(SplashWindowMode.Wallpaper, "壁纸底色（仿 Mica）"),
+            new(SplashWindowMode.MaterialCard, "圆角卡片"),
+            new(SplashWindowMode.SystemSolid, "纯色背景（最省资源）"),
+        ];
+
+        /// <inheritdoc/>
+        public override FrameworkElement CreateElement(PropertyItem propertyItem) => new System.Windows.Controls.ComboBox
+        {
+            IsEnabled = !propertyItem.IsReadOnly,
+            ItemsSource = Options,
+            SelectedValuePath = "Key",
+            DisplayMemberPath = "Value"
+        };
+
+        /// <inheritdoc/>
+        public override DependencyProperty GetDependencyProperty() => Selector.SelectedValueProperty;
+    }
+
+    /// <summary>0～1 的比例值编辑器，每次增减 0.1。</summary>
+    public class RatioPropertyEditor : PropertyEditorBase
+    {
+        /// <inheritdoc/>
+        public override FrameworkElement CreateElement(PropertyItem propertyItem) => new NumericUpDown
+        {
+            IsReadOnly = propertyItem.IsReadOnly,
+            Minimum = 0,
+            Maximum = 1,
+            Increment = 0.1,
+            DecimalPlaces = 2
+        };
+
+        /// <inheritdoc/>
+        public override DependencyProperty GetDependencyProperty() => NumericUpDown.ValueProperty;
+    }
+}

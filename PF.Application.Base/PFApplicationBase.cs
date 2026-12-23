@@ -479,6 +479,7 @@ namespace PF.Application.Base
             splash.WelcomeText = $"欢迎使用{commonParam.SoftWareName}";
             splash.WelcomeText_small = $"Welcome to the {commonParam.SoftWareName_EN}";
             splash.VersionNumber = $"V{Assembly.GetEntryAssembly()?.GetName().Version}";
+            ApplySplashSettings(splash, commonParam, Container.Resolve<ILogService>());
             var str = Assembly.GetEntryAssembly()?.GetName();
             splash.LoadingAction = PerformInitializationAsync;
 
@@ -935,6 +936,46 @@ namespace PF.Application.Base
 
         #region Splash 初始化序列
 
+        /// <summary>
+        /// 把公共参数「启动屏参数」应用到启动屏。必须在 ShowDialog 之前调用（窗口样式、入场动画显示后再改无效）。
+        /// </summary>
+        private static void ApplySplashSettings(Splash splash, CommonSettings settings, ILogService? logService)
+        {
+            splash.WindowMode = Enum.IsDefined(settings.SplashWindowMode) ? settings.SplashWindowMode : SplashWindowMode.Auto;
+            splash.MaterialOpacity = Math.Clamp(settings.SplashMaterialOpacity, 0, 1);
+            splash.EnableEntranceAnimation = settings.EnableSplashEntranceAnimation;
+            splash.EnableLogoShine = settings.EnableSplashLogoShine;
+            splash.EnableAmbientGlow = settings.EnableSplashAmbientGlow;
+            splash.EnableStatusTransition = settings.EnableSplashStatusTransition;
+            splash.EnableExitAnimation = settings.EnableSplashExitAnimation;
+
+            // 深色主题优先用深色 LOGO，没配或加载失败时沿用浅色那张；都没有则保持默认 LOGO
+            var logo = (ThemeManager.IsDark ? LoadSplashLogo(settings.SplashDarkLogoPath, logService) : null)
+                       ?? LoadSplashLogo(settings.SplashLogoPath, logService);
+            if (logo != null) splash.LogoSource = logo;
+        }
+
+        /// <summary>读取启动屏 LOGO；未配置、图片不存在或损坏时返回 null（不能影响启动）。</summary>
+        private static System.Windows.Media.ImageSource? LoadSplashLogo(string? path, ILogService? logService)
+        {
+            if (string.IsNullOrWhiteSpace(path)) return null;
+
+            try
+            {
+                var logo = new System.Windows.Media.Imaging.BitmapImage();
+                logo.BeginInit();
+                logo.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; // 读完即释放文件，运行中可替换图片
+                logo.UriSource = new Uri(Path.GetFullPath(path.Trim().Trim('"'), AppContext.BaseDirectory));
+                logo.EndInit();
+                logo.Freeze();
+                return logo;
+            }
+            catch (Exception ex)
+            {
+                logService?.Warn($"启动屏 LOGO 加载失败：{path}（{ex.Message}）", "Splash");
+                return null;
+            }
+        }
         private async Task<bool> PerformInitializationAsync()
         {
            
