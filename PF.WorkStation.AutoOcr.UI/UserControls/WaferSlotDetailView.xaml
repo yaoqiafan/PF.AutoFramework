@@ -12,7 +12,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.H3.Subtitle}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
@@ -177,18 +177,13 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
                 <Button
-                    Height="36"
-                    MinWidth="100"
-                    Margin="0,0,12,0"
                     Click="OnExportScreenshot"
                     Content="导出截图"
-                    Style="{DynamicResource ButtonDefault}" />
+                    Style="{DynamicResource Dialog.DefaultButton}" />
                 <Button
-                    Height="36"
-                    MinWidth="90"
                     Command="{Binding CancelCommand}"
-                    Content="关  闭"
-                    Style="{DynamicResource ButtonDefault}" />
+                    Content="关闭"
+                    Style="{DynamicResource Dialog.DefaultButton}" />
             </StackPanel>
         </Grid>
     </Border>

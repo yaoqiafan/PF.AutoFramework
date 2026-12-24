@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.Mechanisms.LineScanDetectionModuleDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -88,6 +89,7 @@
                     Margin="0,0,30,0"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
+                    <icon:PageIcon Kind="Scanner" />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
@@ -182,7 +184,7 @@
                         Margin="0,0,10,0"
                         Padding="15,0"
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+LineScanDetectionModuleDebugView.ResetModule}"
-                        Style="{StaticResource ButtonDefault}"
+                        Style="{StaticResource ButtonInfo}"
                         Command="{Binding ResetModuleCommand}"
                         Content="报警复位"
                         FontSize="14"
@@ -547,7 +549,7 @@
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+LineScanDetectionModuleDebugView.Abort}"
                             Command="{Binding AbortCommand}"
                             Content="中止"
-                            Style="{DynamicResource ButtonWarning}" />
+                            Style="{StaticResource ButtonDanger}" />
 
                         <StackPanel Grid.Column="4" VerticalAlignment="Center">
                             <TextBlock FontSize="{DynamicResource FontSize.Body.Small}">

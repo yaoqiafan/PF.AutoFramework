@@ -32,8 +32,8 @@ public class VisionMasterModule : IModule
         navMenuService.RegisterAssembly(Assembly.GetExecutingAssembly());
         OperationLogKeyRegistry.RegisterAssembly(Assembly.GetExecutingAssembly());
 
-        // 会改配置、会重启 worker：工程师及以上，运行 / 初始化 / 复位期间对非超级用户锁定
-        DefaultPermissions.RegisterViews(UserLevel.Engineer, VisionMasterNavigationConstants.Views.VisionMasterDebugView);
+        // 会改配置、会重启 worker：仅超级用户可用。运行中锁定的登记保留，业务项目自行放宽等级时仍然生效
+        DefaultPermissions.RegisterViews(UserLevel.SuperUser, VisionMasterNavigationConstants.Views.VisionMasterDebugView);
         DefaultPermissions.RegisterProtectedViews(VisionMasterNavigationConstants.Views.VisionMasterDebugView);
     }
 }

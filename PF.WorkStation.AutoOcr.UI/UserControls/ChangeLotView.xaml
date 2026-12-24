@@ -42,14 +42,14 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     FontWeight="SemiBold"
                     Text="内部批次:" />
                 <TextBox
                     Grid.Column="1"
-                    Height="36"
+                    Height="40"
                     VerticalContentAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     Text="{Binding LotId, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                     behaviors:EnterKeyTraversalBehavior.IsEnabled="True" />
             </Grid>
@@ -62,14 +62,14 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     FontWeight="SemiBold"
                     Text="工       号:" />
                 <TextBox
                     Grid.Column="1"
-                    Height="36"
+                    Height="40"
                     VerticalContentAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     Text="{Binding UserId, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}">
                     <TextBox.InputBindings>
                         <KeyBinding Command="{Binding ConfirmCommand}" Key="Enter" />
@@ -85,14 +85,14 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     FontWeight="SemiBold"
                     Text="选择程式:" />
                 <ComboBox
                     Grid.Column="1"
-                    Height="36"
+                    Height="40"
                     VerticalContentAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     IsEditable="True"
                     ItemsSource="{Binding RecipeNames}"
                     Text="{Binding Recipe, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
@@ -106,7 +106,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock
                     VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                     FontWeight="SemiBold"
                     Text="检测模式:" />
                 <StackPanel
@@ -116,11 +116,11 @@
                     <RadioButton
                         Margin="0,0,20,0"
                         Content="全做"
-                        FontSize="{DynamicResource FontSize.Body.Standard}"
+                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
                         IsChecked="{Binding IsLayerModeAll, Mode=TwoWay}" />
                     <RadioButton
                         Content="指定层"
-                        FontSize="{DynamicResource FontSize.Body.Standard}"
+                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
                         IsChecked="{Binding IsLayerModeSpecified, Mode=TwoWay}" />
                 </StackPanel>
             </Grid>
@@ -143,7 +143,7 @@
                     <TextBlock
                         VerticalAlignment="Top"
                         Margin="0,4,0,0"
-                        FontSize="{DynamicResource FontSize.Body.Standard}"
+                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
                         FontWeight="SemiBold"
                         Text="选择层号:" />
                     <ItemsControl Grid.Column="1" ItemsSource="{Binding SpecifiedLayerItems}">
@@ -158,7 +158,7 @@
                                     Margin="2,3"
                                     HorizontalAlignment="Center"
                                     Content="{Binding DisplayIndex}"
-                                    FontSize="{DynamicResource FontSize.Body.Standard}"
+                                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
                                     IsChecked="{Binding IsSelected, Mode=TwoWay}" />
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -169,21 +169,17 @@
             <!-- 按钮 -->
             <StackPanel
                 Grid.Row="9"
+                Margin="0,12,0,0"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
                 <Button
-                    Height="36"
-                    MinWidth="90"
-                    Margin="0,0,15,0"
-                    Command="{Binding CancelCommand}"
-                    Content="取消"
-                    Style="{DynamicResource ButtonDefault}" />
-                <Button
-                    Height="36"
-                    MinWidth="90"
                     Command="{Binding ConfirmCommand}"
                     Content="确定"
-                    Style="{DynamicResource ButtonPrimary}" />
+                    Style="{DynamicResource Dialog.PrimaryButton}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    Style="{DynamicResource Dialog.DefaultButton}" />
             </StackPanel>
         </Grid>
     </Border>

@@ -24,6 +24,9 @@ namespace PF.UI.Infrastructure.Dialog.ViewModels
         /// </summary>
         public string InputText { get => _inputText; set => SetProperty(ref _inputText, value); }
 
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>
         /// OkCommand
         /// </summary>

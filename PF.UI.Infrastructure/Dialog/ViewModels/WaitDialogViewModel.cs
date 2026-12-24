@@ -21,6 +21,9 @@ namespace PF.UI.Infrastructure.Dialog.ViewModels
         /// </summary>
         public string Message { get => _message; set => SetProperty(ref _message, value); }
 
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>
         /// 处理DialogOpened事件
         /// </summary>

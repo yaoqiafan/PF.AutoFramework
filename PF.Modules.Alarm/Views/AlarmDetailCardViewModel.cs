@@ -77,6 +77,7 @@ namespace PF.Modules.Alarm.Views
             bool showReset = !parameters.ContainsKey("ShowResetButton")
                 || parameters.GetValue<bool>("ShowResetButton");
             ResetButtonVisibility = showReset ? Visibility.Visible : Visibility.Collapsed;
+            RaisePropertyChanged(nameof(ResetButtonVisibility));
 
             // 订阅外部复位事件，触发时关闭弹窗
             _resetToken = EventAggregator.GetEvent<SystemResetRequestedEvent>()

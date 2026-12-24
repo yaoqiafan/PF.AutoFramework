@@ -1,6 +1,7 @@
 ﻿<UserControl
     x:Class="PF.Modules.Debug.Views.SpeechDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -85,17 +86,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border
-                        Width="40"
-                        Height="40"
-                        Margin="0,0,12,0"
-                        CornerRadius="8">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="20"
-                            Text="🔊" />
-                    </Border>
+                    <icon:PageIcon Kind="VolumeHigh" />
 
                     <StackPanel
                         Grid.Column="1"
@@ -201,7 +192,7 @@
                 BorderThickness="1"
                 CornerRadius="4"
                 Visibility="{Binding IsUnavailable, Converter={StaticResource BoolToVis}}">
-                <TextBlock Foreground="{DynamicResource WarningTextBrush}" Text="⚠ 未检测到可用的语音包，语音播报不可用。请在 Windows「设置 → 时间和语言 → 语音」中安装中文语音后重启软件；详见日志【语音播报】。" />
+                <DockPanel><pf:PackIcon Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" Kind="AlertOutline" /><TextBlock VerticalAlignment="Center" Foreground="{DynamicResource WarningTextBrush}" Text="未检测到可用的语音包，语音播报不可用。请在 Windows「设置 → 时间和语言 → 语音」中安装中文语音后重启软件；详见日志【语音播报】。" TextWrapping="Wrap" /></DockPanel>
             </Border>
 
             <!--  ══════════ 主体 ══════════  -->
@@ -357,7 +348,7 @@
                                 <TextBlock
                                     HorizontalAlignment="Right"
                                     Style="{StaticResource CardHint}"
-                                    Text="点「普/高」切换是否插队，▶ 直接播报" />
+                                    Text="点「普/高」切换是否插队，点播放按钮直接播报" />
                             </Grid>
 
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -419,7 +410,7 @@
                                                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+SpeechDebugView.PlayPhrase}"
                                                         Command="{Binding DataContext.PlayPhraseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
-                                                        Content="▶"
+                                                        icon:ButtonIcon.Kind="Play" Content=""
                                                         FontSize="11"
                                                         Foreground="{DynamicResource AccentTextBrush}"
                                                         Style="{DynamicResource ButtonDefault}"
@@ -434,7 +425,7 @@
                                                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+SpeechDebugView.RemovePhrase}"
                                                         Command="{Binding DataContext.RemovePhraseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                         CommandParameter="{Binding}"
-                                                        Content="✕"
+                                                        icon:ButtonIcon.Kind="Close" Content=""
                                                         FontSize="11"
                                                         Foreground="{DynamicResource ThirdlyTextBrush}"
                                                         Style="{DynamicResource ButtonDefault}"
@@ -497,7 +488,7 @@
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+SpeechDebugView.AddPhrase}"
                                     Command="{Binding AddPhraseCommand}"
                                     Content="＋ 添加"
-                                    Style="{DynamicResource ButtonDefault}" />
+                                    Style="{StaticResource ButtonPrimary}" />
                             </Grid>
                         </Grid>
                     </Border>

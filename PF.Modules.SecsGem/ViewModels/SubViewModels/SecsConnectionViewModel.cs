@@ -133,7 +133,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 {
                     IsDbEmpty = isEmpty;
                     DbEmptyMessage = isEmpty
-                        ? "⚠  系统参数或变量库 (VID) 为空，请先从右侧面板导入配置文件"
+                        ? "系统参数或变量库 (VID) 为空，请先从右侧面板导入配置文件"
                         : string.Empty;
                 });
             }
@@ -142,7 +142,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 Application.Current?.Dispatcher.Invoke(() =>
                 {
                     IsDbEmpty = true;
-                    DbEmptyMessage = $"⚠  数据库检测异常: {ex.Message}";
+                    DbEmptyMessage = $"数据库检测异常: {ex.Message}";
                 });
             }
         }

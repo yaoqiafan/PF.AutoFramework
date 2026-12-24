@@ -9,18 +9,18 @@
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     Width="920"
     MaxHeight="760"
-    FontSize="{DynamicResource FontSize.Body.Standard}"
+    FontSize="{DynamicResource FontSize.H3.Subtitle}"
     oplog:OperationLog.PageName="VisionMasterSettingsDialog"
     mc:Ignorable="d">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style x:Key="Hint" BasedOn="{StaticResource TextBlockDefaultSecLight}" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Small}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style x:Key="Body" BasedOn="{StaticResource TextBlockDefault}" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.H3.Subtitle}" />
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -100,8 +100,8 @@
                             HorizontalAlignment="Stretch"
                             Command="{Binding AddCommand}"
                             Content="新增"
-                            FontSize="{DynamicResource FontSize.Body.Standard}"
-                            Style="{StaticResource ButtonDefault}"
+                            FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                            Style="{StaticResource ButtonPrimary}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Add}" />
                         <Button
                             Margin="4,0,0,0"
@@ -109,8 +109,8 @@
                             HorizontalAlignment="Stretch"
                             Command="{Binding RemoveCommand}"
                             Content="删除"
-                            FontSize="{DynamicResource FontSize.Body.Standard}"
-                            Style="{StaticResource ButtonDanger}"
+                            FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                            Style="{StaticResource ButtonDashedDanger}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Remove}" />
                     </UniformGrid>
                     <ListBox
@@ -137,13 +137,13 @@
                             Padding="14,5"
                             Command="{Binding BrowseCommand}"
                             Content="浏览方案文件…"
-                            FontSize="{DynamicResource FontSize.Body.Standard}"
+                            FontSize="{DynamicResource FontSize.H3.Subtitle}"
                             DockPanel.Dock="Right"
                             Style="{StaticResource ButtonDefault}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Browse}" />
                         <TextBlock HorizontalAlignment="Left" Style="{StaticResource TextBlockSubTitleBold}" Text="实例参数" />
                     </DockPanel>
-                    <pf:PropertyGrid FontSize="{DynamicResource FontSize.Body.Standard}" IsEnabled="{Binding IsReadOnly, Converter={StaticResource Boolean2BooleanReConverter}}" SelectedObject="{Binding SelectedItem}" />
+                    <pf:PropertyGrid FontSize="{DynamicResource FontSize.H3.Subtitle}" IsEnabled="{Binding IsReadOnly, Converter={StaticResource Boolean2BooleanReConverter}}" SelectedObject="{Binding SelectedItem}" />
                 </DockPanel>
             </Border>
         </Grid>
@@ -154,20 +154,15 @@
             HorizontalAlignment="Right"
             Orientation="Horizontal">
             <Button
-                Margin="0,0,10,0"
-                Padding="22,6"
-                Command="{Binding CancelCommand}"
-                Content="取消"
-                FontSize="{DynamicResource FontSize.Body.Standard}"
-                Style="{StaticResource ButtonDefault}"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Cancel}" />
-            <Button
-                Padding="22,6"
                 Command="{Binding ConfirmCommand}"
                 Content="保存并应用"
-                FontSize="{DynamicResource FontSize.Body.Standard}"
-                Style="{StaticResource ButtonPrimary}"
+                Style="{DynamicResource Dialog.PrimaryButton}"
                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Confirm}" />
+            <Button
+                Command="{Binding CancelCommand}"
+                Content="取消"
+                Style="{DynamicResource Dialog.DefaultButton}"
+                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysVisionMaster+VisionMasterSettingsDialog.Cancel}" />
         </StackPanel>
     </Grid>
 </UserControl>

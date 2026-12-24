@@ -9,7 +9,7 @@
     xmlns:opkeys="clr-namespace:PF.Modules.SecsGem"
     MinWidth="360"
     oplog:OperationLog.PageName="CommandEditDialog"
-    mc:Ignorable="d" FontSize="{DynamicResource FontSize.Body.Standard}">
+    mc:Ignorable="d" FontSize="{DynamicResource FontSize.H3.Subtitle}">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
     </UserControl.Resources>
@@ -29,7 +29,7 @@
             Margin="0,0,0,12"
             Orientation="Horizontal">
             <TextBlock
-                Width="70"
+                Width="98"
                 VerticalAlignment="Center"
                 Text="Stream (S):" />
             <TextBox
@@ -39,7 +39,7 @@
                 Text="{Binding Stream, UpdateSourceTrigger=PropertyChanged}"
                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+CommandEditDialog.EditStream}" />
             <TextBlock
-                Width="80"
+                Width="110"
                 Margin="15,0,0,0"
                 VerticalAlignment="Center"
                 Text="Function (F):" />
@@ -55,7 +55,7 @@
         <TextBlock
             Grid.Row="1"
             Margin="0,0,0,8"
-            FontSize="11"
+            FontSize="13"
             Foreground="{DynamicResource SecondaryTextBrush}"
             Text="Stream 和 Function 已由所选分组预填，可根据需要修改。"
             Visibility="{Binding IsStreamReadOnly, Converter={StaticResource BoolToVis}}" />
@@ -72,25 +72,24 @@
         </StackPanel>
 
         <!--  操作按钮  -->
-        <StackPanel
+        <Border
             Grid.Row="4"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <Button
-                Width="80"
-                Height="30"
-                Margin="0,0,10,0"
-                Command="{Binding ConfirmCommand}"
-                Content="确定"
-                IsDefault="True"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+CommandEditDialog.Confirm}" />
-            <Button
-                Width="80"
-                Height="30"
-                Command="{Binding CancelCommand}"
-                Content="取消"
-                IsCancel="True"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+CommandEditDialog.Cancel}" />
-        </StackPanel>
+            Margin="-15,4,-15,-15"
+            Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    IsDefault="True"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+CommandEditDialog.Confirm}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    IsCancel="True"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+CommandEditDialog.Cancel}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

@@ -26,6 +26,12 @@ namespace PF.UI.Infrastructure.Dialog
         public InputDialogView()
         {
             InitializeComponent();
+            // 打开就能直接输入；有默认文本时全选，方便整体替换
+            Loaded += (_, _) => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                InputBox.Focus();
+                InputBox.SelectAll();
+            }), System.Windows.Threading.DispatcherPriority.Input);
         }
     }
 }

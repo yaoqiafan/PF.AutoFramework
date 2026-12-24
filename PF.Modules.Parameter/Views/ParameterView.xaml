@@ -85,7 +85,7 @@
                             pf:IconElement.Width="16"
                             Command="{Binding LoadCommand}"
                             Content="刷新"
-                            Style="{StaticResource ButtonPrimary}"
+                            Style="{StaticResource ButtonDefault}"
                             ToolTip="重新加载参数"
                             Visibility="{Binding CanRefreshAndReset, Converter={StaticResource BoolToVis}}" />
 
@@ -96,7 +96,7 @@
                             pf:IconElement.Height="16"
                             pf:IconElement.Width="16"
                             Command="{Binding ResetDefaultsCommand}"
-                            Style="{StaticResource ButtonWarning}"
+                            Style="{StaticResource ButtonDefault}"
                             ToolTip="重置为默认参数"
                             Visibility="{Binding CanRefreshAndReset, Converter={StaticResource BoolToVis}}">
                             <StackPanel Orientation="Horizontal">
@@ -247,7 +247,7 @@
                         pf:IconElement.Height="16"
                         pf:IconElement.Width="16"
                         Command="{Binding AddCommand}"
-                        Style="{StaticResource ButtonSuccess}"
+                        Style="{StaticResource ButtonPrimary}"
                         ToolTip="添加新参数"
                         Visibility="{Binding CanAddAndDelete, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">
@@ -263,7 +263,7 @@
                         pf:IconElement.Width="16"
                         Command="{Binding DeleteCommand}"
                         CommandParameter="{Binding ElementName=ParametersGrid, Path=SelectedItem}"
-                        Style="{StaticResource ButtonDanger}"
+                        Style="{StaticResource ButtonDashedDanger}"
                         ToolTip="删除选中参数"
                         Visibility="{Binding CanAddAndDelete, Converter={StaticResource BoolToVis}}">
                         <StackPanel Orientation="Horizontal">

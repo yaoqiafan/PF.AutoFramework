@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.WorkStation.AutoOcr.UI.Views.WorkStations.WorkStation2MaterialPullingStationDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,11 +21,10 @@
                 <!--  ══════════════════════════════════════════════════════════════  -->
                 <!--  状态看板  -->
                 <!--  ══════════════════════════════════════════════════════════════  -->
-                <TextBlock
-                    Margin="0,0,0,8"
-                    FontSize="{DynamicResource FontSize.Body.Standard}"
-                    FontWeight="SemiBold"
-                    Text="● 工站状态看板" />
+                <StackPanel Margin="0,0,0,12" Orientation="Horizontal">
+                    <icon:PageIcon Kind="SwapHorizontal" />
+                    <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="SemiBold" Text="工站状态看板" />
+                </StackPanel>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -141,7 +141,7 @@
                                     Text=" 控制按钮行 1：初始化 / 运行控制  " />
                             </pf:Card.Header>
                             <UniformGrid Margin="10" Columns="1">
-                                <Button
+                                <Button Style="{StaticResource ButtonPrimary}"
                                     Height="40"
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
@@ -149,30 +149,34 @@
                                     Content="初始化"
                                     ToolTip="执行硬件初始化：连接设备 → 回原点 → Idle" />
 
-                                <Button
+                                <Button Style="{StaticResource ButtonSuccess}"
                                     Height="40"
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding StartCommand}"
-                                    Content="▶ 启动" />
-                                <Button
+                                    icon:ButtonIcon.Kind="Play"
+                                    Content="启动" />
+                                <Button Style="{StaticResource ButtonWarning}"
                                     Height="40"
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding PauseCommand}"
-                                    Content="⏸ 暂停" />
-                                <Button
+                                    icon:ButtonIcon.Kind="Pause"
+                                    Content="暂停" />
+                                <Button Style="{StaticResource ButtonSuccess}"
                                     Height="40"
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding ResumeCommand}"
-                                    Content="▶ 恢复" />
-                                <Button
+                                    icon:ButtonIcon.Kind="Play"
+                                    Content="恢复" />
+                                <Button Style="{StaticResource ButtonDanger}"
                                     Height="40"
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding StopCommand}"
-                                    Content="⏹ 停止" />
+                                    icon:ButtonIcon.Kind="Stop"
+                                    Content="停止" />
                             </UniformGrid>
                         </pf:Card>
 
@@ -191,7 +195,8 @@
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding ResetCommand}"
-                                    Content="⟳ 复位"
+                                    icon:ButtonIcon.Kind="Refresh"
+                                    Content="复位"
                                     Style="{DynamicResource ButtonInfo}"
                                     ToolTip="执行硬件复位：清警 → 回原点 → Idle" />
                                 <Button
@@ -199,7 +204,8 @@
                                     Margin="3"
                                     HorizontalAlignment="Stretch"
                                     Command="{Binding TriggerAlarmCommand}"
-                                    Content="⚡ 手动触发报警"
+                                    icon:ButtonIcon.Kind="Flash"
+                                    Content="手动触发报警"
                                     Style="{DynamicResource ButtonDashedDanger}"
                                     ToolTip="模拟触发报警状态（仅用于调试测试）" />
                             </UniformGrid>

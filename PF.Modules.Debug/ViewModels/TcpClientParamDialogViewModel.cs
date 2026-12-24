@@ -6,6 +6,9 @@ namespace PF.Modules.Debug.ViewModels
     /// <summary>TCP客户端参数对话框 ViewModel，用法照抄 AxisParamDialogViewModel</summary>
     public class TcpClientParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化 TCP 客户端参数对话框 ViewModel</summary>
         public TcpClientParamDialogViewModel()
         {

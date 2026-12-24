@@ -108,12 +108,12 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
         {
             if (string.IsNullOrWhiteSpace(ServiceExePath))
             {
-                MessageBox.Show("请先填写服务 EXE 文件路径。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageService.ShowMessage("请先填写服务 EXE 文件路径。", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             if (!ServerMangerTool.IsAdministrator())
             {
-                MessageBox.Show("需要管理员权限才能安装服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageService.ShowMessage("需要管理员权限才能安装服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             // 这条安装路径绕过了安装器，服务目录里的 appsettings.json 可能没有 ProjectName
@@ -140,7 +140,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
 
             if (!ServerMangerTool.IsAdministrator())
             {
-                MessageBox.Show("需要管理员权限才能卸载服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageService.ShowMessage("需要管理员权限才能卸载服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -165,7 +165,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
         {
             if (!ServerMangerTool.IsAdministrator())
             {
-                MessageBox.Show("需要管理员权限才能启动服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageService.ShowMessage("需要管理员权限才能启动服务，请以管理员身份运行程序。", "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             bool ok = ServerMangerTool.StartWindowsService(ServiceNameForManagement);

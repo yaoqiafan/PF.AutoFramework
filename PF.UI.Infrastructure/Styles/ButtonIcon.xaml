@@ -1,0 +1,28 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls">
+
+    <icon:ButtonIconSizeConverter x:Key="ButtonIcon.SizeConverter" />
+
+    <!--  icon:ButtonIcon.Kind 使用的内容模板：图标 + 文字，Content="" 时只有图标  -->
+    <DataTemplate x:Key="ButtonIcon.ContentTemplate">
+        <StackPanel x:Name="Root" HorizontalAlignment="Center" Orientation="Horizontal">
+            <pf:PackIcon
+                x:Name="Icon"
+                Width="{Binding (TextElement.FontSize), ElementName=Root, Converter={StaticResource ButtonIcon.SizeConverter}}"
+                Height="{Binding (TextElement.FontSize), ElementName=Root, Converter={StaticResource ButtonIcon.SizeConverter}}"
+                Margin="0,0,6,0"
+                VerticalAlignment="Center"
+                Foreground="{Binding (TextElement.Foreground), ElementName=Root}"
+                Kind="{Binding (icon:ButtonIcon.Kind), RelativeSource={RelativeSource AncestorType=ButtonBase}}" />
+            <ContentPresenter VerticalAlignment="Center" Content="{Binding}" />
+        </StackPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource AncestorType=ButtonBase}}" Value="">
+                <Setter TargetName="Icon" Property="Margin" Value="0" />
+            </DataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+</ResourceDictionary>

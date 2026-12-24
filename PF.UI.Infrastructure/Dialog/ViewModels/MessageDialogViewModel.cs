@@ -43,6 +43,33 @@ namespace PF.UI.Infrastructure.Dialog.ViewModels
             set => SetProperty(ref _iconColor, value);
         }
 
+        private MessageBoxImage _image;
+        /// <summary>弹窗类型，决定图标和颜色</summary>
+        public MessageBoxImage Image
+        {
+            get => _image;
+            set => SetProperty(ref _image, value);
+        }
+
+        private bool _isOkOnly;
+        /// <summary>只有「确定」一个按钮：回车 / Esc 可关闭</summary>
+        public bool IsOkOnly
+        {
+            get => _isOkOnly;
+            set => SetProperty(ref _isOkOnly, value);
+        }
+
+        private bool _isCancelable;
+        /// <summary>有「取消」按钮：Esc 等同取消</summary>
+        public bool IsCancelable
+        {
+            get => _isCancelable;
+            set => SetProperty(ref _isCancelable, value);
+        }
+
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         // 控制按钮显示的属性
         private Visibility _okVisibility = Visibility.Collapsed;
         /// <summary>
@@ -135,6 +162,9 @@ namespace PF.UI.Infrastructure.Dialog.ViewModels
 
             ConfigureButtons(buttons);
             ConfigureIcon(image);
+            Image = image;
+            IsOkOnly = buttons == MessageBoxButton.OK;
+            IsCancelable = buttons is MessageBoxButton.OKCancel or MessageBoxButton.YesNoCancel;
         }
 
         private void ConfigureButtons(MessageBoxButton buttons)

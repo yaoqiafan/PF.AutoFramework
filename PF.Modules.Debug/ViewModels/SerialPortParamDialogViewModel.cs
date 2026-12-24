@@ -6,6 +6,9 @@ namespace PF.Modules.Debug.ViewModels
     /// <summary>串口参数对话框 ViewModel，用法照抄 ModbusRtuParamDialogViewModel</summary>
     public class SerialPortParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化串口参数对话框 ViewModel</summary>
         public SerialPortParamDialogViewModel()
         {

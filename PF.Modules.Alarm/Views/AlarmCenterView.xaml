@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="PF.Modules.Alarm.Views.AlarmCenterView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -16,103 +16,56 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/PF.UI.Infrastructure;component/Styles/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
         <conv:NullToVisibilityConverter x:Key="NullToVisibility" />
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
 
-        <!--  Fatal → 红底粗体；Error → 橙底；Warning → 黄底  -->
-        <Style
-            x:Key="SeverityCellStyle"
-            BasedOn="{StaticResource DataGridCellStyle}"
-            TargetType="DataGridCell">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <!--  等级徽章：颜色和报警弹窗一致。表格行不再整行染色，选中效果由控件库统一处理  -->
+        <Style x:Key="SeverityBadge" TargetType="Border">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="#0E8F77" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding SeverityDisplay}" Value="致命">
-                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
-                    <Setter Property="FontWeight" Value="Bold" />
+                    <Setter Property="Background" Value="#A0142A" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SeverityDisplay}" Value="错误">
-                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                    <Setter Property="Background" Value="#D6343B" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding SeverityDisplay}" Value="警告">
-                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
-                </DataTrigger>
-
-
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="true" />
-                        <Condition Binding="{Binding SelectionUnit, RelativeSource={RelativeSource FindAncestor, AncestorType=DataGrid}}" Value="Cell" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
-                    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-                </MultiDataTrigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="true" />
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="False" />
-                        <Condition Binding="{Binding SelectionUnit, RelativeSource={RelativeSource FindAncestor, AncestorType=DataGrid}}" Value="CellOrRowHeader" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
-                    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
-                </MultiDataTrigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="true" />
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                        <Condition Binding="{Binding SelectionUnit, RelativeSource={RelativeSource FindAncestor, AncestorType=DataGrid}}" Value="CellOrRowHeader" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
-                </MultiDataTrigger>
-                <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions>
-                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="true" />
-                        <Condition Binding="{Binding SelectionUnit, RelativeSource={RelativeSource FindAncestor, AncestorType=DataGrid}}" Value="FullRow" />
-                    </MultiDataTrigger.Conditions>
-                    <Setter Property="FontWeight" Value="Bold" />
-                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
-                </MultiDataTrigger>
-
-            </Style.Triggers>
-        </Style>
-
-        <Style
-            x:Key="SeverityRowStyle"
-            BasedOn="{StaticResource DataGridRowStyle}"
-            TargetType="DataGridRow">
-            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding SeverityDisplay}" Value="致命">
-                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
-                    <Setter Property="FontWeight" Value="Bold" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding SeverityDisplay}" Value="错误">
-                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding SeverityDisplay}" Value="警告">
-                    <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                    <Setter Property="Background" Value="#B86200" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <Style x:Key="SeverityBadgeText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
         <Grid Margin="5">
             <Grid.RowDefinitions>
-                <RowDefinition Height="4*" />
+                <RowDefinition Height="3*" />
                 <RowDefinition Height="10" />
                 <RowDefinition Height="2*" />
             </Grid.RowDefinitions>
 
 
             <pf:Card
+                Style="{StaticResource Page.Card}"
                 Grid.Row="0"
                 VerticalAlignment="Stretch"
-                Header="📜 历史报警查询">
+                Header="历史报警查询">
 
-                <Grid Margin="6">
+                <Grid Margin="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -136,7 +89,7 @@
                                     Text="开始时间：" />
                                 <DatePicker
                                     Width="120"
-                                    Height="28"
+                                    Height="32"
                                     SelectedDate="{Binding StartDate}" />
                             </StackPanel>
                             <StackPanel
@@ -149,7 +102,7 @@
                                     Text="结束时间：" />
                                 <DatePicker
                                     Width="120"
-                                    Height="28"
+                                    Height="32"
                                     SelectedDate="{Binding EndDate}" />
                             </StackPanel>
                             <StackPanel
@@ -162,7 +115,7 @@
                                     Text="等级：" />
                                 <ComboBox
                                     Width="80"
-                                    Height="28"
+                                    Height="32"
                                     ItemsSource="{Binding SeverityOptions}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedSeverity}"
                                     SelectedItem="{Binding SelectedSeverity}" />
@@ -177,7 +130,7 @@
                                     Text="分类：" />
                                 <ComboBox
                                     Width="110"
-                                    Height="28"
+                                    Height="32"
                                     ItemsSource="{Binding AvailableCategories}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedCategory}"
                                     SelectedItem="{Binding SelectedCategory}" />
@@ -192,7 +145,7 @@
                                     Text="来源：" />
                                 <ComboBox
                                     Width="110"
-                                    Height="28"
+                                    Height="32"
                                     ItemsSource="{Binding AvailableSources}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedSource}"
                                     SelectedItem="{Binding SelectedSource}" />
@@ -207,7 +160,7 @@
                                     Text="代码：" />
                                 <TextBox
                                     Width="100"
-                                    Height="28"
+                                    Height="32"
                                     VerticalContentAlignment="Center"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryErrorCode}"
                                     Text="{Binding QueryErrorCode, UpdateSourceTrigger=PropertyChanged}" />
@@ -222,26 +175,26 @@
                                     Text="描述：" />
                                 <pf:SearchBar
                                     Width="180"
-                                    Height="28"
+                                    Height="32"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryDescription}"
                                     pf:InfoElement.Placeholder="描述模糊搜索..."
                                     Text="{Binding QueryDescription, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
                             <Button
-                                Height="28"
+                                Height="32"
                                 Margin="0,0,8,6"
                                 Padding="20,0"
                                 Command="{Binding QueryHistoryCommand}"
-                                Content="🔍 查询"
+                                Content="查询"
                                 IsEnabled="{Binding IsQuerying, Converter={StaticResource Boolean2BooleanReConverter}}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryHistory}"
                                 Style="{StaticResource ButtonPrimary}" />
                             <Button
-                                Width="70"
-                                Height="28"
+                                Padding="14,0"
+                                Height="32"
                                 Margin="0,0,0,6"
                                 Command="{Binding ClearHistoryFiltersCommand}"
-                                Content="✕ 重置"
+                                Content="重置"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearHistoryFilters}" />
                         </WrapPanel>
                     </Border>
@@ -253,21 +206,28 @@
                             pf:Empty.ShowEmpty="True"
                             AutoGenerateColumns="False"
                             CanUserAddRows="False"
-                            CellStyle="{StaticResource SeverityCellStyle}"
                             EnableRowVirtualization="True"
                             Foreground="{DynamicResource PrimaryTextBrush}"
                             GridLinesVisibility="Horizontal"
                             HeadersVisibility="Column"
                             IsReadOnly="True"
                             ItemsSource="{Binding HistoricalAlarms}"
-                            RowStyle="{StaticResource SeverityRowStyle}"
                             SelectedItem="{Binding SelectedAlarm}"
                             SelectionMode="Single">
                             <DataGrid.Columns>
-                                <DataGridTextColumn
-                                    Width="auto"
-                                    Binding="{Binding SeverityDisplay}"
-                                    Header="级别" />
+                                <DataGridTemplateColumn
+                                    Width="90"
+                                    ClipboardContentBinding="{Binding SeverityDisplay}"
+                                    Header="级别"
+                                    SortMemberPath="SeverityDisplay">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource SeverityBadge}">
+                                                <TextBlock Style="{StaticResource SeverityBadgeText}" Text="{Binding SeverityDisplay}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                                 <DataGridTextColumn
                                     Width="auto"
                                     Binding="{Binding Category}"
@@ -281,7 +241,7 @@
                                     Binding="{Binding Source}"
                                     Header="来源" />
                                 <DataGridTextColumn
-                                    Width="auto"
+                                    Width="*" MinWidth="240"
                                     Binding="{Binding Message}"
                                     Header="描述" />
                                 <DataGridTextColumn
@@ -312,7 +272,7 @@
                         <!--  分页控件  -->
                         <pf:Pagination
                             Grid.Column="0"
-                            Height="30"
+                            Height="34"
                             HorizontalAlignment="Left"
                             IsJumpEnabled="True"
                             MaxPageCount="{Binding HistoryMaxPageCount}"
@@ -343,7 +303,7 @@
                                 Text="每页显示：" />
                             <ComboBox
                                 Width="70"
-                                Height="30"
+                                Height="34"
                                 HorizontalContentAlignment="Center"
                                 VerticalContentAlignment="Center"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.HistoryPageSize}"
@@ -374,10 +334,11 @@
 
                 <!--  左：活跃报警卡片  -->
                 <pf:Card
+                Style="{StaticResource Page.Card}"
                     Grid.Column="0"
                     VerticalAlignment="Stretch"
-                    Header="🔴 活跃报警">
-                    <Grid Margin="6">
+                    Header="活跃报警">
+                    <Grid Margin="10">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -389,32 +350,27 @@
                             Margin="0,0,0,8"
                             Orientation="Horizontal">
                             <Button
-                                Width="100"
-                                Height="30"
+                                Height="34"
                                 Margin="0,0,8,0"
-                                Style="{StaticResource ButtonDefault}"
+                                Style="{StaticResource Page.Button}"
                                 Command="{Binding ClearAllCommand}"
-                                Content="⟳ 确认全部"
-                                FontWeight="Bold"
+                                Content="确认全部"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearAllAlarms}"
                                 ToolTip="清除当前用户有权限清除的所有活跃报警（软确认，不触发硬件复位），权限不足的条目保留" />
                             <Button
-                                Width="100"
-                                Height="30"
+                                Height="34"
                                 Margin="0,0,8,0"
                                 Style="{StaticResource ButtonPrimary}"
                                 Command="{Binding ClearSelectedCommand}"
-                                Content="✓ 确认/清除"
+                                Content="确认/清除"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearSelectedAlarm}"
                                 ToolTipService.ShowOnDisabled="True"
                                 ToolTip="清除选中的单条报警记录（软确认）；当前用户权限不足时不可用" />
                             <Button
-                                Width="110"
-                                Height="30"
-                                Style="{StaticResource ButtonDefault}"
+                                Height="34"
+                                Style="{StaticResource Page.InfoButton}"
                                 Command="{Binding SystemResetCommand}"
-                                Content="🔄 系统复位"
-                                FontWeight="Bold"
+                                Content="系统复位"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SystemReset}"
                                 ToolTip="触发全线系统复位：清除所有活跃报警并执行硬件回待机位；需当前用户权限覆盖所有活跃报警的清除等级" />
                         </StackPanel>
@@ -457,39 +413,28 @@
                                         BorderThickness="4,1,1,1">
                                         <Border.Style>
                                             <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
-                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SeverityDisplay}" Value="致命">
-                                                        <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding SeverityDisplay}" Value="错误">
-                                                        <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding SeverityDisplay}" Value="警告">
-                                                        <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
-                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding SeverityDisplay}" Value="信息">
-                                                        <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
-                                                        <Setter Property="BorderBrush" Value="#455A64" />
-                                                    </DataTrigger>
-                                                    <!--  选中状态：加深阴影 + 外描边  -->
-                                                    <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                        <Setter Property="Effect">
-                                                            <Setter.Value>
-                                                                <DropShadowEffect
-                                                                    BlurRadius="10"
-                                                                    Opacity="0.25"
-                                                                    ShadowDepth="2"
-                                                                    Color="#000000" />
-                                                            </Setter.Value>
-                                                        </Setter>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
+                                                    <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SeverityDisplay}" Value="致命">
+                                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SeverityDisplay}" Value="错误">
+                                                            <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding SeverityDisplay}" Value="警告">
+                                                            <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
+                                                        </DataTrigger>
+                                                        <!--  选中：和表格一致，主色浅底 + 主色边框  -->
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource DeepDarkPrimaryBrush}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
                                         </Border.Style>
 
                                         <Grid>
@@ -508,40 +453,15 @@
                                                 </Grid.ColumnDefinitions>
 
                                                 <!--  等级徽章  -->
-                                                <Border
-                                                    Grid.Column="0"
-                                                    Margin="0,0,10,0"
-                                                    Padding="7,2"
-                                                    VerticalAlignment="Center"
-                                                    CornerRadius="4">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="#607D8B" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding SeverityDisplay}" Value="致命">
-                                                                    <Setter Property="Background" Value="#D32F2F" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding SeverityDisplay}" Value="错误">
-                                                                    <Setter Property="Background" Value="#F57C00" />
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding SeverityDisplay}" Value="警告">
-                                                                    <Setter Property="Background" Value="#F9A825" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock
-                                                        FontSize="11"
-                                                        FontWeight="Bold"
-                                                       
-                                                        Text="{Binding SeverityDisplay}" />
-                                                </Border>
+                                                <Border Grid.Column="0" Margin="0,0,10,0" Style="{StaticResource SeverityBadge}">
+                                                        <TextBlock Style="{StaticResource SeverityBadgeText}" Text="{Binding SeverityDisplay}" />
+                                                    </Border>
 
                                                 <!--  来源 · 代码 · 分类  -->
                                                 <TextBlock
                                                     Grid.Column="1"
                                                     VerticalAlignment="Center">
-                                                    <Run FontSize="13" FontWeight="SemiBold" Text="{Binding Source, Mode=OneWay}" />
+                                                    <Run FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding Source, Mode=OneWay}" />
                                                     <Run Foreground="{DynamicResource ThirdlyTextBrush}" Text="  ·  " />
                                                     <Run Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding ErrorCode, Mode=OneWay}" />
                                                     <Run Foreground="{DynamicResource ThirdlyTextBrush}" Text="  ·  " />
@@ -553,9 +473,7 @@
                                                     Grid.Column="2"
                                                     Margin="8,0"
                                                     VerticalAlignment="Center"
-                                                    FontSize="11"
-                                                  
-                                                    Text="{Binding TriggerTime, StringFormat='yyyy-MM-dd HH:mm:ss'}" />
+                                                    FontSize="14" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding TriggerTime, StringFormat='yyyy-MM-dd HH:mm:ss'}" />
 
                                                 <!--  单条清除按钮  -->
                                                 <Button
@@ -578,7 +496,7 @@
                                             <TextBlock
                                                 Grid.Row="1"
                                                 Margin="0,6,0,0"
-                                                FontSize="12"
+                                                FontSize="15"
                                                 Foreground="{DynamicResource PrimaryTextBrush}"
                                                 Text="{Binding Message}"
                                                 TextWrapping="Wrap" />
@@ -592,10 +510,11 @@
 
                 <!--  右：SOP 排故看板卡片  -->
                 <pf:Card
+                Style="{StaticResource Page.Card}"
                     Grid.Column="2"
                     VerticalAlignment="Stretch"
-                    Header="📋 排故指导 SOP">
-                    <Grid Margin="6">
+                    Header="排故指导 SOP">
+                    <Grid Margin="10">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
@@ -613,14 +532,14 @@
                             Visibility="{Binding SelectedAlarm, Converter={StaticResource NullToVisibility}}">
                             <StackPanel>
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="16"
                                     FontWeight="Bold"
                                     Foreground="{DynamicResource WarningTextBrush}"
                                     Text="{Binding SelectedAlarm.Message}"
                                     TextWrapping="Wrap" />
                                 <TextBlock
                                     Margin="0,4,0,0"
-                                    FontSize="11"
+                                    FontSize="14"
                                     Foreground="{DynamicResource SecondaryTextBrush}">
                                     <Run Text="代码：" /><Run Text="{Binding SelectedAlarm.ErrorCode, Mode=OneWay}" />
                                     <Run Text="    来源：" /><Run Text="{Binding SelectedAlarm.Source, Mode=OneWay}" />

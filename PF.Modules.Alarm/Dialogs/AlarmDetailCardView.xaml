@@ -4,222 +4,371 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:behaviors="clr-namespace:PF.UI.Infrastructure.Behaviors;assembly=PF.UI.Infrastructure"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:PF.Modules.Alarm.Dialogs"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.Alarm"
-    Height="450"
-    FontSize="{DynamicResource FontSize.H1.Large}"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
+    Width="780"
+    MaxHeight="640"
+    Background="{DynamicResource BackgroundBrush}"
+    FontSize="18"
     oplog:OperationLog.PageName="AlarmDetailCardView"
     mc:Ignorable="d">
     <UserControl.Resources>
-        <Style x:Key="HeaderBorderStyle" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource PrimaryBrush}" />
+        <!--  Alarm.* 画刷和染色后的主题画刷由 AlarmPalette 按报警等级写入，所以下面照常引用 RegionBrush 等键  -->
+        <Style x:Key="HeaderIcon" BasedOn="{StaticResource {x:Type pf:PackIcon}}" TargetType="pf:PackIcon">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Kind" Value="Information" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Alarm.SeverityDisplay}" Value="警告">
-                    <Setter Property="Background" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="Kind" Value="Alert" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Alarm.SeverityDisplay}" Value="错误">
-                    <Setter Property="Background" Value="#EF4444" />
+                    <Setter Property="Kind" Value="CloseCircle" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Alarm.SeverityDisplay}" Value="致命">
-                    <Setter Property="Background" Value="{DynamicResource DarkDangerBrush}" />
+                    <Setter Property="Kind" Value="AlertOctagon" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Alarm.IsActive}" Value="False">
-                    <Setter Property="Background" Value="#9CA3AF" />
+                    <Setter Property="Kind" Value="CheckCircle" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <!--  色块上的白底按钮，文字用同色系深色  -->
+        <Style x:Key="ResetButton" TargetType="Button">
+            <Setter Property="Height" Value="52" />
+            <Setter Property="MinWidth" Value="150" />
+            <Setter Property="Padding" Value="16,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.H2.Title}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource Alarm.Ink}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Border
+                                Margin="0,2,0,-2"
+                                Background="#40000000"
+                                CornerRadius="6" />
+                            <Border
+                                x:Name="Face"
+                                Padding="{TemplateBinding Padding}"
+                                BorderBrush="Transparent"
+                                BorderThickness="2"
+                                CornerRadius="6">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Offset="0" Color="#FFFFFF" />
+                                        <GradientStop Offset="1" Color="#ECEFEC" />
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="White" />
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{Binding Foreground, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="#DDE2DD" />
+                                <Setter TargetName="Face" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <TranslateTransform Y="2" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ContentCard" TargetType="Border">
+            <Setter Property="Margin" Value="12,12,12,0" />
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
     </UserControl.Resources>
 
-    <Border
-        Margin="10"
-        BorderThickness="1"
-        CornerRadius="8">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
+        <!--  等级色块：图标 + 等级、代码、报警内容 + 异常复位  -->
+        <Border Background="{DynamicResource Alarm.Header}">
+            <!--  和标题栏同色相接，连成一整块；下缘压暗一条线，和下方内容分开  -->
             <Border
-                Grid.Row="0"
-                Padding="15"
-                CornerRadius="8,8,0,0"
-                Style="{StaticResource HeaderBorderStyle}">
+                Padding="20,14,20,20"
+                BorderBrush="#40000000"
+                BorderThickness="0,0,0,2">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition />
-                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <StackPanel
-                        Grid.Row="0"
-                        Margin="0,0,0,8"
-                        Orientation="Horizontal">
-                        <Border
-                            Margin="0,0,10,0"
-                            Padding="6,2"
-                            Background="{DynamicResource RegionBrush}"
-                            CornerRadius="4">
-                            <TextBlock
-                                FontWeight="Bold"
-                                Foreground="{DynamicResource PrimaryTextBrush}"
-                                Text="{Binding Alarm.SeverityDisplay}" />
-                        </Border>
-                        <TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="14"
-                            Foreground="White"
-                            Opacity="0.9"
-                            Text="{Binding Alarm.ErrorCode, StringFormat='代码: {0}'}" />
+                    <Border
+                        Width="60"
+                        Height="60"
+                        Margin="0,0,16,0"
+                        VerticalAlignment="Center"
+                        Background="#2EFFFFFF"
+                        BorderBrush="#4DFFFFFF"
+                        BorderThickness="1"
+                        CornerRadius="30">
+                        <pf:PackIcon Style="{StaticResource HeaderIcon}" />
+                    </Border>
 
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <StackPanel Margin="0,0,0,8" Orientation="Horizontal">
+                            <Border
+                                Padding="8,1,8,2"
+                                VerticalAlignment="Center"
+                                Background="#33000000"
+                                CornerRadius="4">
+                                <TextBlock
+                                    FontWeight="Bold"
+                                    Foreground="White"
+                                    Text="{Binding Alarm.SeverityDisplay}" />
+                            </Border>
+                            <TextBlock
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                Foreground="White"
+                                Text="{Binding Alarm.ErrorCode}" />
+                            <TextBlock
+                                Margin="14,0,0,0"
+                                VerticalAlignment="Center"
+                                Foreground="White">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="已清除" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Alarm.IsActive}" Value="True">
+                                                <Setter Property="Text" Value="● 发生中" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+                        <ScrollViewer MaxHeight="136" VerticalScrollBarVisibility="Auto">
+                            <TextBlock
+                                FontSize="24"
+                                FontWeight="Bold"
+                                Foreground="White"
+                                LineHeight="34"
+                                Text="{Binding Alarm.Message}"
+                                TextWrapping="Wrap" />
+                        </ScrollViewer>
+                    </StackPanel>
+
+                    <Button
+                        Grid.Column="2"
+                        Margin="18,0,0,0"
+                        VerticalAlignment="Center"
+                        Command="{Binding ConfirmCommand}"
+                        Content="异常复位"
+                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmDetailCardView.ConfirmAlarm}"
+                        Style="{StaticResource ResetButton}"
+                        Visibility="{Binding ResetButtonVisibility}" />
+                </Grid>
+            </Border>
+        </Border>
+
+        <!--  来源信息  -->
+        <Border Grid.Row="1" Style="{StaticResource ContentCard}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5*" />
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="4*" />
+                </Grid.ColumnDefinitions>
+                <Border
+                    Grid.Column="0"
+                    Padding="16,12">
+                    <StackPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <pf:PackIcon
+                                Width="17"
+                                Height="17"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Kind="MapMarkerOutline" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Text="来源工站" />
+                        </StackPanel>
                         <TextBlock
-                            Margin="10,0,0,0"
-                            VerticalAlignment="Center"
-                            FontWeight="Bold"
-                            Foreground="White">
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            Text="{Binding Alarm.Source}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding Alarm.Source}" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Grid.Column="1"
+                    Padding="16,12"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1,0,0,0">
+                    <StackPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <pf:PackIcon
+                                Width="17"
+                                Height="17"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Kind="TagOutline" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Text="报警分类" />
+                        </StackPanel>
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            Text="{Binding Alarm.Category}"
+                            TextTrimming="CharacterEllipsis"
+                            ToolTip="{Binding Alarm.Category}" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Grid.Column="2"
+                    Padding="16,12"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1,0,0,0">
+                    <StackPanel>
+                        <StackPanel Margin="0,0,0,6" Orientation="Horizontal">
+                            <pf:PackIcon
+                                Width="17"
+                                Height="17"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Kind="ClockOutline" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                                Foreground="{DynamicResource SecondaryTextBrush}"
+                                Text="触发时间" />
+                        </StackPanel>
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            Text="{Binding Alarm.TriggerTime, StringFormat=\{0:yyyy-MM-dd HH:mm:ss\}}"
+                            TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!--  排故指导  -->
+        <Border
+            Grid.Row="2"
+            MinHeight="190"
+            Margin="12"
+            Padding="16,12,16,16"
+            Style="{StaticResource ContentCard}">
+            <DockPanel>
+                <!--
+                    配图框与左侧文字区等高，图片用画刷铺进框里：画刷不参与测量，文字多长图片框就多高，图片不会反过来撑高窗口。
+                    没有配图时不留空框。
+                -->
+                <Border
+                    Width="216"
+                    Margin="14,0,0,0"
+                    Padding="8"
+                    Background="{DynamicResource SecondaryRegionBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    DockPanel.Dock="Right">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Source, ElementName=Photo}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Grid>
+                        <Image
+                            x:Name="Photo"
+                            behaviors:ScaledImage.TrimTransparent="True"
+                            behaviors:ScaledImage.Path="{Binding Alarm.ImagePath}"
+                            Visibility="Collapsed" />
+                        <Rectangle RenderOptions.BitmapScalingMode="HighQuality">
+                            <Rectangle.Fill>
+                                <ImageBrush
+                                    ImageSource="{Binding Source, ElementName=Photo}"
+                                    Stretch="Uniform" />
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
+                </Border>
+                <StackPanel
+                    Margin="0,0,0,10"
+                    DockPanel.Dock="Top"
+                    Orientation="Horizontal">
+                    <pf:PackIcon
+                        Width="22"
+                        Height="22"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Kind="LightbulbOnOutline" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontWeight="Bold"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="排故指导" />
+                </StackPanel>
+                <Border
+                    Padding="14,10"
+                    Background="{DynamicResource SecondaryRegionBrush}"
+                    CornerRadius="6">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <TextBlock LineHeight="28" TextWrapping="Wrap">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="(已清除)" />
-                                    <Setter Property="Opacity" Value="0.7" />
+                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                    <Setter Property="Text" Value="{Binding Alarm.Solution}" />
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Alarm.IsActive}" Value="True">
-                                            <Setter Property="Text" Value="● 发生中" />
-                                            <Setter Property="Opacity" Value="1" />
+                                        <DataTrigger Binding="{Binding Alarm.Solution, TargetNullValue=''}" Value="">
+                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                            <Setter Property="Text" Value="暂无排故指导。" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                    </StackPanel>
-
-                    <TextBlock
-                        Grid.Row="1"
-                        FontSize="20"
-                        FontWeight="Bold"
-                        Foreground="White"
-                        Text="{Binding Alarm.Message}"
-                        TextWrapping="Wrap" />
-
-                    <Button
-                        Grid.Row="0"
-                        Grid.RowSpan="2"
-                        Grid.Column="1"
-                        Command="{Binding ConfirmCommand}"
-                        Content="异常复位"
-                        FontSize="{DynamicResource FontSize.H1.Large}"
-                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmDetailCardView.ConfirmAlarm}"
-                        Style="{StaticResource ButtonPrimary}"
-                        Visibility="{Binding ResetButtonVisibility}" />
-                </Grid>
-            </Border>
-
-            <Border
-                Grid.Row="1"
-                Padding="15,15,15,10"
-                BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="0,0,5,10"
-                        Foreground="{DynamicResource SecondaryTextBrush}"
-                        Text="来源工站：" />
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        FontWeight="SemiBold"
-                        Text="{Binding Alarm.Source}"
-                        TextTrimming="CharacterEllipsis" />
-
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="2"
-                        Margin="10,0,5,10"
-                        Foreground="{DynamicResource SecondaryTextBrush}"
-                        Text="报警分类：" />
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="3"
-                        FontWeight="SemiBold"
-                        Text="{Binding Alarm.Category}"
-                        TextTrimming="CharacterEllipsis" />
-
-                    <TextBlock
-                        Grid.Row="1"
-                        Grid.Column="0"
-                        Margin="0,0,5,0"
-                        Foreground="{DynamicResource SecondaryTextBrush}"
-                        Text="触发时间：" />
-                    <TextBlock
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Text="{Binding Alarm.TriggerTime, StringFormat=\{0:yyyy-MM-dd HH:mm:ss\}}" />
-
-
-                </Grid>
-            </Border>
-
-            <Border
-                Grid.Row="2"
-                Padding="15"
-                Background="{DynamicResource SecondaryRegionBrush}"
-                CornerRadius="0,0,8,8">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition />
-                        <ColumnDefinition Width="auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Margin="0,0,0,10" Orientation="Horizontal">
-                        <TextBlock Margin="0,0,5,0" Text="💡" />
-                        <TextBlock
-                            FontWeight="Bold"
-                            Foreground="{DynamicResource PrimaryTextBrush}"
-                            Text="排故指导 (SOP)" />
-                    </StackPanel>
-
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-                        <TextBlock
-                            Foreground="{DynamicResource SecondaryTextBrush}"
-                            LineHeight="20"
-                            Text="{Binding Alarm.Solution, TargetNullValue='暂无排故指导。'}"
-                            TextWrapping="Wrap" />
                     </ScrollViewer>
-
-
-                    <Grid
-                        Grid.Row="0"
-                        Grid.RowSpan="2"
-                        Grid.Column="1"
-                        Margin="15,0,0,0">
-                        <Image behaviors:ScaledImage.Path="{Binding Alarm.ImagePath}" Stretch="Uniform" />
-                    </Grid>
-                </Grid>
-            </Border>
-        </Grid>
-    </Border>
+                </Border>
+            </DockPanel>
+        </Border>
+    </Grid>
 </UserControl>

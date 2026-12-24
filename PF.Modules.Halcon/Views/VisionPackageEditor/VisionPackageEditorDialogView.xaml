@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Halcon.Views.VisionPackageEditor.VisionPackageEditorDialogView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="clr-namespace:PF.Modules.Halcon"
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
@@ -162,14 +163,11 @@
                         SelectedItem="{Binding SelectedIssue}">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type pkg:PackageIssue}">
-                                <TextBlock x:Name="Line" Foreground="{DynamicResource DangerBrush}">
-                                    <Run x:Name="Mark" Text="✕ " />
-                                    <Run Text="{Binding Mode=OneWay}" />
-                                </TextBlock>
+                                <DockPanel><pf:PackIcon x:Name="Mark" Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" Kind="CloseCircleOutline" /><TextBlock x:Name="Line" VerticalAlignment="Center" Foreground="{DynamicResource DangerBrush}" Text="{Binding Mode=OneWay}" /></DockPanel>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding Severity}" Value="{x:Static pkg:IssueSeverity.Warning}">
                                         <Setter TargetName="Line" Property="Foreground" Value="{DynamicResource WarningBrush}" />
-                                        <Setter TargetName="Mark" Property="Text" Value="◐ " />
+                                        <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource WarningBrush}" /><Setter TargetName="Mark" Property="Kind" Value="AlertOutline" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>

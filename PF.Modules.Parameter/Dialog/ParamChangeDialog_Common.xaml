@@ -11,138 +11,73 @@
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:tokens="clr-namespace:PF.Core.Constants;assembly=PF.Core"
+    Width="640"
+    MaxHeight="820"
     mc:Ignorable="d"
     oplog:OperationLog.PageName="{x:Static tokens:NavigationConstants+Dialogs.CommonChangeParamDialog}">
-    <Grid Margin="10">
+    <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
-            <RowDefinition Height="40" />
-            <RowDefinition Height="40" />
-            <RowDefinition Height="40" />
-
-            <RowDefinition Height="auto" />
-            <RowDefinition Height="40" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="auto" />
-            <ColumnDefinition  />
-        </Grid.ColumnDefinitions>
-
-
-        <TextBlock
-            Grid.Row="0"
-            Grid.Column="0"
-            Height="30"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            Text="参数类别：" />
-        <TextBlock
-            Grid.Row="1"
-            Grid.Column="0"
-            Height="30"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            Text="名称：" />
-        <TextBlock
-            Grid.Row="2"
-            Grid.Column="0"
-            Height="30"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            Text="参数描述：" />
-        <TextBlock
-            Grid.Row="3"
-            Grid.Column="0"
-            Height="30"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            Text="参数类型：" />
-
-
-
-
-        <TextBox
-            Grid.Row="0"
-            Grid.Column="1"
-            Height="30"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            IsReadOnly="True"
-            Text="{Binding SelectedParameter.Category}" />
-        <TextBox
-            Grid.Row="1"
-            Grid.Column="1"
-            Height="30"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            IsReadOnly="True"
-            Text="{Binding SelectedParameter.Name}" />
-        <TextBox
-            Grid.Row="2"
-            Grid.Column="1"
-            Height="30"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            IsReadOnly="True"
-            Text="{Binding SelectedParameter.Description}" />
-        <TextBox
-            Grid.Row="3"
-            Grid.Column="1"
-            Height="30"
-            HorizontalAlignment="Stretch"
-            VerticalAlignment="Center"
-            FontSize="{DynamicResource FontSize.H2.Title}"
-            IsReadOnly="True"
-            Text="{Binding SelectedParameter.TypeFullName}" />
-
-
+        <!--  正在改哪个参数：只读说明，用文字而不是输入框，和下面能改的值区分开  -->
+        <Border
+            Margin="20,16,20,0"
+            Padding="16,12"
+            Background="{DynamicResource DarkPrimaryBrush}"
+            CornerRadius="6">
+            <StackPanel>
+                <TextBlock
+                    FontSize="{DynamicResource FontSize.H2.Title}"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource OnPrimaryBrush}"
+                    Text="{Binding SelectedParameter.Name}"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    Margin="0,6,0,0"
+                    FontSize="18"
+                    Foreground="{DynamicResource OnPrimaryBrush}"
+                    Text="{Binding SelectedParameter.Description}"
+                    TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <Trigger Property="Text" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock
+                    Margin="0,8,0,0"
+                    FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                    Foreground="{DynamicResource OnPrimaryBrush}"
+                    TextWrapping="Wrap">
+                    <Run Text="类别：" /><Run Text="{Binding SelectedParameter.Category, Mode=OneWay}" /><Run Text="　　类型：" /><Run Text="{Binding SelectedParameter.TypeFullName, Mode=OneWay}" />
+                </TextBlock>
+            </StackPanel>
+        </Border>
+        <!--  要修改的值  -->
         <pf:PropertyGrid
-            Grid.Row="4"
-            Grid.ColumnSpan="2"
-            pf:TitleElement.TitleWidth="80"
-            FontSize="{DynamicResource FontSize.H2.Title}"
+            Grid.Row="1"
+            Margin="20,8,20,14"
             SelectedObject="{Binding ValueInstance}"
-            ShowSearchBar="False"
-            ShowSortButton="False" />
-
-
-
-        <Grid
-            Grid.Row="5"
-            Grid.Column="0"
-            Grid.ColumnSpan="2">
-            <StackPanel
-                HorizontalAlignment="Right"
-                VerticalAlignment="Center"
-                Orientation="Horizontal">
+            Style="{DynamicResource Dialog.PropertyGrid}" />
+        <Border Grid.Row="2" Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                 <Button
-                    Width="80"
-                    Height="40"
-                    Margin="10,0,10,0"
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysParameter+CommonChangeParamDialog.Confirm}"
+                    Style="{DynamicResource Dialog.PrimaryButton}" />
+                <Button
                     Command="{Binding CancelCommand}"
                     Content="取消"
-                    FontSize="{DynamicResource FontSize.H2.Title}"
                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysParameter+CommonChangeParamDialog.Cancel}"
-                    Style="{StaticResource ButtonWarning}" />
-                <Button
-                    Width="80"
-                    Height="40"
-                    Margin="10,0,10,0"
-                    Command="{Binding ConfirmCommand}"
-                    Content="确认"
-                    FontSize="{DynamicResource FontSize.H2.Title}"
-                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysParameter+CommonChangeParamDialog.Confirm}"
-                    Style="{StaticResource ButtonPrimary}" />
+                    Style="{DynamicResource Dialog.DefaultButton}" />
             </StackPanel>
-        </Grid>
+        </Border>
     </Grid>
-
-
 </UserControl>

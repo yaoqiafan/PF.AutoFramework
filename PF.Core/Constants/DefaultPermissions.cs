@@ -75,6 +75,17 @@ namespace PF.Core.Constants
         }
 
         /// <summary>
+        /// 判断指定视图是否仅超级用户可用：登记在 SuperUser 等级，且管理员默认列表里没有。
+        /// 这类页面不能授予其他账号，账号数据里存有旧授权也不生效。没有登记过的名称返回 false。
+        /// </summary>
+        public static bool IsSuperUserOnlyView(string viewName)
+        {
+            if (string.IsNullOrEmpty(viewName)) return false;
+            return GetAccessibleViews(UserLevel.SuperUser).Contains(viewName)
+                && !GetAccessibleViews(UserLevel.Administrator).Contains(viewName);
+        }
+
+        /// <summary>
         /// 根据权限等级返回默认可访问的页面路由名称列表。
         /// </summary>
         public static List<string> GetAccessibleViews(UserLevel level)

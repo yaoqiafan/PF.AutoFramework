@@ -1,6 +1,7 @@
 ﻿<UserControl
     x:Class="PF.WorkStation.AutoOcr.UI.Views.Mechanisms.WorkStationDetectionModuleDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:PF.WorkStation.AutoOcr.UI.Views.Mechanisms"
@@ -34,6 +35,7 @@
                     Margin="0,0,30,0"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
+                    <icon:PageIcon Kind="ImageSearchOutline" />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize=" 14"
@@ -125,7 +127,7 @@
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
-                        Style="{StaticResource ButtonDefault}"
+                        Style="{StaticResource ButtonInfo}"
                         Command="{Binding ResetModuleCommand}"
                         Content="报警复位"
                         FontSize="14"
@@ -168,7 +170,7 @@
                                     Margin="0,0,0,5"
                                     Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text=" 基础初始化" />
-                                <Button
+                                <Button Style="{StaticResource ButtonPrimary}"
                                     Height=" 35"
                                     Margin="0,0,0,5"
                                     Command="{Binding InitializeModuleCommand}"
@@ -224,7 +226,7 @@
                                     Margin="0,0,0,5"
                                     Command="{Binding RunStandbyCheckRoutineCommand}"
                                     Content=" 检测龙门待机位自检" />
-                                <Button
+                                <Button Style="{StaticResource ButtonDanger}"
                                     Height=" 35"
                                     Margin="0,0,0,5"
                                     Command="{Binding AbortRoutineCommand}"
@@ -445,7 +447,7 @@
                                             </DataGrid.Columns>
                                         </DataGrid>
 
-                                        <Button
+                                        <Button Style="{StaticResource ButtonPrimary}"
                                             Grid.Column=" 1"
                                             MinWidth="110" Height="36" VerticalAlignment="Top"
                                             Margin="10,0,0,5"
@@ -488,7 +490,7 @@
                                                     Header="速度" />
                                             </DataGrid.Columns>
                                         </DataGrid>
-                                        <Button
+                                        <Button Style="{StaticResource ButtonPrimary}"
                                             Grid.Column=" 1"
                                             MinWidth="110" Height="36" VerticalAlignment="Top"
                                             Margin="10,0,0,5"
@@ -532,7 +534,7 @@
                                                     Header="速度" />
                                             </DataGrid.Columns>
                                         </DataGrid>
-                                        <Button
+                                        <Button Style="{StaticResource ButtonPrimary}"
                                             Grid.Column=" 1"
                                             MinWidth="110" Height="36" VerticalAlignment="Top"
                                             Margin="10,0,0,5"

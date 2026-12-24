@@ -325,7 +325,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 var staged = await SecsConfigSafety.LoadFormulaStagedAsync(dlg.FileName);
                 if (staged == null)
                 {
-                    MessageBox.Show("读取 Excel 失败（需包含 IncentiveCommands 与 ResponseCommands 两个工作表），现有命令未做任何修改。详见日志。",
+                    MessageService.ShowMessage("读取 Excel 失败（需包含 IncentiveCommands 与 ResponseCommands 两个工作表），现有命令未做任何修改。详见日志。",
                         "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -335,7 +335,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -356,7 +356,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"导出失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"导出失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -372,7 +372,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"重新加载失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"重新加载失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -415,7 +415,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"更新变量失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"更新变量失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -443,7 +443,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"发送失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"发送失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -490,7 +490,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"保存报文失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"保存报文失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -534,7 +534,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"读取变量库失败: {ex.Message}", "错误",
+                MessageService.ShowMessage($"读取变量库失败: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
@@ -573,7 +573,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
 
                 if (!vids.Any())
                 {
-                    MessageBox.Show("变量库 (VID) 为空，请先导入参数配置。",
+                    MessageService.ShowMessage("变量库 (VID) 为空，请先导入参数配置。",
                         "提示", MessageBoxButton.OK, MessageBoxImage.Information);
                     nodeVm.IsVariableNode = false;
                     return;
@@ -603,7 +603,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"VID 选择失败: {ex.Message}", "错误",
+                MessageService.ShowMessage($"VID 选择失败: {ex.Message}", "错误",
                     MessageBoxButton.OK, MessageBoxImage.Error);
                 nodeVm.IsVariableNode = false;
             }

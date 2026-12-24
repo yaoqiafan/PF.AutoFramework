@@ -26,6 +26,11 @@ namespace PF.UI.Infrastructure.PrismBase
         }
 
         /// <summary>
+        /// 弹窗能否拉伸 / 最大化，默认可以。提示、输入这类内容大小固定的弹窗重写为 false，标题栏只留关闭按钮
+        /// </summary>
+        public virtual bool CanResize => true;
+
+        /// <summary>
         /// 确认命令
         /// 绑定到对话框的确定/提交按钮
         /// 执行创建轴节点并关闭对话框的逻辑

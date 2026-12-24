@@ -84,7 +84,7 @@
                                         VerticalAlignment="Center"
                                         Visibility="{Binding IsCurrentBatch, Converter={StaticResource BoolToVis}}">
                                         <TextBlock
-                                            FontSize="{DynamicResource FontSize.Body.Standard}"
+                                            FontSize="{DynamicResource FontSize.H3.Subtitle}"
                                             Foreground="{DynamicResource WarningTextBrush}"
                                             Text="▶ 使用中" />
                                     </Border>
@@ -95,7 +95,7 @@
                                         IsEnabled="{Binding CanOperate}"
                                         Command="{Binding SaveToDbCommand}"
                                         Content="数据存储"
-                                        FontSize="{DynamicResource FontSize.Body.Standard}"
+                                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
                                         Style="{DynamicResource ButtonDefault}" />
                                     <Button
                                         Margin="0,0,6,0"
@@ -103,15 +103,15 @@
                                         IsEnabled="{Binding CanOperate}"
                                         Command="{Binding ExportCommand}"
                                         Content="导出数据"
-                                        FontSize="{DynamicResource FontSize.Body.Standard}"
+                                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
                                         Style="{DynamicResource ButtonDefault}" />
                                     <Button
                                         Padding="8,4"
                                         IsEnabled="{Binding CanOperate}"
                                         Command="{Binding DeleteCommand}"
                                         Content="删除"
-                                        FontSize="{DynamicResource FontSize.Body.Standard}"
-                                        Style="{DynamicResource ButtonDanger}" />
+                                        FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                                        Style="{StaticResource ButtonDashedDanger}" />
                                 </StackPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
@@ -125,11 +125,9 @@
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
                 <Button
-                    Height="36"
-                    MinWidth="90"
                     Command="{Binding CloseCommand}"
                     Content="关闭"
-                    Style="{DynamicResource ButtonDefault}" />
+                    Style="{DynamicResource Dialog.DefaultButton}" />
             </StackPanel>
         </Grid>
     </Border>

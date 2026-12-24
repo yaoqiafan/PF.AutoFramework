@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.AuxEncoderDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -31,9 +32,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Width="48" Height="48" Margin="0,0,15,0" CornerRadius="8">
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextIconBrush}" FontSize="{DynamicResource FontSize.H1.Large}" Text="🎚" />
-                    </Border>
+                    <icon:PageIcon Grid.Column="0" Kind="Tune" />
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="{Binding DeviceName}" />
@@ -45,10 +44,10 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Margin="0,0,20,0" VerticalAlignment="Center" Orientation="Horizontal">
-                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ConnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Connect}" Content="连接硬件" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" Command="{Binding DisconnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Disconnect}" Content="断开连接" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ResetCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Reset}" Content="模块复位" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Command="{Binding SimulateAlarmCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SimulateAlarm}" Content="模拟报警测试" Style="{DynamicResource ButtonDefault}" />
+                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ConnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Connect}" Content="连接硬件" Style="{StaticResource ButtonPrimary}" />
+                        <Button Height="32" Margin="0,0,10,0" Command="{Binding DisconnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Disconnect}" Content="断开连接" Style="{StaticResource ButtonWarning}" />
+                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ResetCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Reset}" Content="模块复位" Style="{StaticResource ButtonInfo}" />
+                        <Button Height="32" Command="{Binding SimulateAlarmCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SimulateAlarm}" Content="模拟报警测试" Style="{StaticResource ButtonDashedDanger}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
@@ -88,7 +87,7 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox Grid.Column="0" Height="32" VerticalContentAlignment="Center" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.TargetPosition}" Text="{Binding TargetPosition, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Grid.Column="2" Height="32" Padding="15,0" Command="{Binding SetPositionCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SetPosition}" Content="写入" Style="{DynamicResource ButtonDefault}" />
+                            <Button Grid.Column="2" Height="32" Padding="15,0" Command="{Binding SetPositionCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SetPosition}" Content="写入" Style="{StaticResource ButtonPrimary}" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -104,7 +103,7 @@
                         <TextBlock Margin="0,0,0,6" Text="计数模式（倍率）" />
                         <TextBox Height="32" Margin="0,0,0,15" VerticalContentAlignment="Center" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.ModeMulit}" Text="{Binding ModeMulit, UpdateSourceTrigger=PropertyChanged}" />
 
-                        <Button Height="32" Margin="0,0,0,15" HorizontalAlignment="Left" Padding="15,0" Command="{Binding SetModeCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SetMode}" Content="下发模式" Style="{DynamicResource ButtonDefault}" />
+                        <Button Height="32" Margin="0,0,0,15" HorizontalAlignment="Left" Padding="15,0" Command="{Binding SetModeCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SetMode}" Content="下发模式" Style="{StaticResource ButtonPrimary}" />
 
                         <Border Padding="15" Background="{DynamicResource SecondaryRegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                             <Grid>

@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Halcon.Views.VisionPackageEditor.ShapeModelPageView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="clr-namespace:PF.Modules.Halcon.Controls"
     xmlns:local="clr-namespace:PF.Modules.Halcon"
@@ -96,7 +97,8 @@
                     Padding="10,5"
                     HorizontalAlignment="Stretch"
                     Command="{Binding FindCommand}"
-                    Content="▶ 试找"
+                    icon:ButtonIcon.Kind="Play"
+                    Content="试找"
                     oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+VisionPackageEditorDialog.FindMatch}"
                     Style="{DynamicResource ButtonPrimary}" />
                 <ListBox pf:Empty.ShowEmpty="True" Height="120" ItemsSource="{Binding Results}">

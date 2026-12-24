@@ -7,6 +7,9 @@ namespace PF.Modules.SecsGem.Dialogs.ViewModels
     /// <summary>命令编辑对话框视图模型</summary>
     public class CommandEditDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化命令编辑对话框</summary>
         public CommandEditDialogViewModel()
         {

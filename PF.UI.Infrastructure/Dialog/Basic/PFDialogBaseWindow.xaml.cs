@@ -33,12 +33,14 @@ namespace PF.UI.Infrastructure.PrismBase
         // （WPF 不允许模态弹窗开始显示后再设 Owner，不能放到 SourceInitialized 里做）
         void IDialogWindow.Show()
         {
+            ApplyResizeMode();
             EnsureOwner();
             Show();
         }
 
         bool? IDialogWindow.ShowDialog()
         {
+            ApplyResizeMode();
             EnsureOwner();
             return ShowDialog();
         }
@@ -53,9 +55,9 @@ namespace PF.UI.Infrastructure.PrismBase
         }
         private void Grid_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            // 只在顶部标题栏区域（NonClientAreaHeight = 50px）内拖动，
+            // 只在顶部标题栏区域内拖动，
             // 避免抢占内容区域（如 HALCON ROI 绘制）的鼠标事件
-            if (e.GetPosition(this).Y <= 50)
+            if (e.GetPosition(this).Y <= NonClientAreaHeight)
                 this.DragMove();
         }
 
@@ -65,6 +67,20 @@ namespace PF.UI.Infrastructure.PrismBase
         /// 模态弹窗又把主窗口禁用了——弹窗落到别的程序后面就再也找不回来，只能去任务管理器"切换到"，
         /// 看起来像卡死。这里补上：所有者为空或不可见时改用可见的主窗口；实在没有可见窗口，就让弹窗进任务栏。
         /// </summary>
+        /// <inheritdoc />
+        public override void OnApplyTemplate()
+        {
+            base.OnApplyTemplate();
+            // 弹窗是模态的：最小化后主界面仍点不动，看起来像死机，所以不提供最小化按钮
+            if (GetTemplateChild("ButtonMin") is UIElement buttonMin) buttonMin.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>内容大小固定的弹窗不允许拉伸 / 最大化（由 ViewModel 的 CanResize 决定）。</summary>
+        private void ApplyResizeMode()
+        {
+            if (DataContext is PFDialogViewModelBase { CanResize: false }) ResizeMode = ResizeMode.NoResize;
+        }
+
         private void EnsureOwner()
         {
             try

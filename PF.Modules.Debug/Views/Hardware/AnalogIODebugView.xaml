@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.AnalogIODebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -193,9 +194,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Width="48" Height="48" Margin="0,0,15,0" CornerRadius="8">
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{DynamicResource FontSize.H1.Large}" Foreground="{DynamicResource TextIconBrush}" Text="📈" />
-                    </Border>
+                    <icon:PageIcon Grid.Column="0" Kind="ChartLine" />
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="{Binding DeviceName}" />
@@ -203,11 +202,11 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Margin="0,0,20,0" VerticalAlignment="Center" Orientation="Horizontal">
-                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Connect}" Command="{Binding ConnectCommand}" Content="连接硬件" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Disconnect}" Command="{Binding DisconnectCommand}" Content="断开连接" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Reset}" Command="{Binding ResetCommand}" Content="模块复位" Style="{DynamicResource ButtonDefault}" />
+                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Connect}" Command="{Binding ConnectCommand}" Content="连接硬件" Style="{StaticResource ButtonPrimary}" />
+                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Disconnect}" Command="{Binding DisconnectCommand}" Content="断开连接" Style="{StaticResource ButtonWarning}" />
+                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Reset}" Command="{Binding ResetCommand}" Content="模块复位" Style="{StaticResource ButtonInfo}" />
                         <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.ApplySafeOutputs}" Command="{Binding ApplySafeOutputsCommand}" Content="全部回安全值" Style="{DynamicResource ButtonWarning}" ToolTip="把所有配置了安全值的 AO 写回安全值" />
-                        <Button Height="32" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SimulateAlarm}" Command="{Binding SimulateAlarmCommand}" Content="模拟报警测试" Style="{DynamicResource ButtonDefault}" />
+                        <Button Height="32" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SimulateAlarm}" Command="{Binding SimulateAlarmCommand}" Content="模拟报警测试" Style="{StaticResource ButtonDashedDanger}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
@@ -290,7 +289,7 @@
                         <WrapPanel Grid.Row="0" Margin="0,0,0,10" Orientation="Horizontal">
                             <Button Height="30" Margin="0,0,8,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.AddChannel}" Command="{Binding AddInputCommand}" Content="+ AI 通道" Style="{DynamicResource ButtonDefault}" />
                             <Button Height="30" Margin="0,0,8,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.AddChannel}" Command="{Binding AddOutputCommand}" Content="+ AO 通道" Style="{DynamicResource ButtonDefault}" />
-                            <Button Height="30" Margin="0,0,20,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.RemoveChannel}" Command="{Binding RemoveChannelCommand}" Content="删除选中" Style="{DynamicResource ButtonDanger}" />
+                            <Button Height="30" Margin="0,0,20,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.RemoveChannel}" Command="{Binding RemoveChannelCommand}" Content="删除选中" Style="{StaticResource ButtonDashedDanger}" />
 
                             <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" FontSize="{DynamicResource FontSize.Body.Standard}" Text="预设" />
                             <ComboBox Width="240" Height="30" Margin="0,0,8,0" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" />

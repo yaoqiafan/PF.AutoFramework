@@ -1,0 +1,88 @@
+﻿<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls">
+    <!--
+        功能页公共样式。页面资源里合并后使用：
+        <ResourceDictionary Source="/PF.UI.Infrastructure;component/Styles/PageStyles.xaml" />
+        颜色全部取主题画刷，标题不用表情符号当图标。
+    -->
+    <!--  分区卡片：标题左侧主题色短条，和弹窗标题栏一致。内容自己留 10 的边距  -->
+    <Style x:Key="Page.Card" BasedOn="{StaticResource {x:Type pf:Card}}" TargetType="pf:Card">
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="HeaderTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <StackPanel Margin="12,9" Orientation="Horizontal">
+                        <Border
+                            Width="4"
+                            Height="16"
+                            Margin="0,0,8,0"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource PrimaryBrush}"
+                            CornerRadius="2" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="{DynamicResource FontSize.H3.Subtitle}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            Text="{Binding}" />
+                    </StackPanel>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!--  不带标题的分区：工具栏、配置面板  -->
+    <Style x:Key="Page.Section" TargetType="Border">
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+    <Style x:Key="Page.Button" BasedOn="{StaticResource ButtonDefault}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.PrimaryButton" BasedOn="{StaticResource ButtonPrimary}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.DangerButton" BasedOn="{StaticResource ButtonDanger}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.SuccessButton" BasedOn="{StaticResource ButtonSuccess}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.WarningButton" BasedOn="{StaticResource ButtonWarning}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.InfoButton" BasedOn="{StaticResource ButtonInfo}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="Page.DashedDangerButton" BasedOn="{StaticResource ButtonDashedDanger}" TargetType="Button">
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <!--  小标签：主题色浅底 + 主题色文字（类型、输入 / 输出标记）  -->
+    <Style x:Key="Page.Tag" TargetType="Border">
+        <Setter Property="Padding" Value="5,2" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource PrimaryTintBrush}" />
+        <Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style x:Key="Page.TagText" TargetType="TextBlock">
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+</ResourceDictionary>

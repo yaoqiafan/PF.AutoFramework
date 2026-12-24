@@ -6,6 +6,9 @@ namespace PF.Modules.Debug.ViewModels
     /// <summary>Modbus RTU 主站参数对话框 ViewModel，用法照抄 TcpClientParamDialogViewModel</summary>
     public class ModbusRtuParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化 Modbus RTU 参数对话框 ViewModel</summary>
         public ModbusRtuParamDialogViewModel()
         {

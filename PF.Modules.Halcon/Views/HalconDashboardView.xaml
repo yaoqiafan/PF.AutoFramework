@@ -44,8 +44,11 @@
             <!--  顶部 Tab 条  -->
             <Border
                 Grid.Row="0"
+                Margin="5,5,5,3"
+                Background="{DynamicResource RegionBrush}"
                 BorderBrush="{DynamicResource BorderBrush}"
-                BorderThickness="0,0,0,1">
+                BorderThickness="1"
+                CornerRadius="8">
                 <StackPanel Orientation="Horizontal">
 
                     <!--  过程调试 Tab  -->
@@ -59,7 +62,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <TextBlock FontSize="13" Text="过程调试">
+                        <TextBlock FontSize="{DynamicResource FontSize.H3.Subtitle}" Text="过程调试">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
@@ -85,7 +88,7 @@
                                 </Style.Triggers>
                             </Style>
                         </Button.Style>
-                        <TextBlock FontSize="13" Text="管线运行">
+                        <TextBlock FontSize="{DynamicResource FontSize.H3.Subtitle}" Text="管线运行">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />

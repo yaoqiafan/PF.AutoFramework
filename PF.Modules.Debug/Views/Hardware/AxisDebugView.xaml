@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.AxisDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
@@ -37,21 +38,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border
-                        Width="48"
-                        Height="48"
-                        Margin="0,0,15,0"
-                        CornerRadius="8">
-                        <Button
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            Command="{Binding ShowAxisParamDialog}"
-                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.ShowAxisParamDialog}"
-                            Content="⚙️"
-                            FontSize="{DynamicResource FontSize.H1.Large}"
-                            Foreground="{DynamicResource TextIconBrush}"
-                            Style="{StaticResource ButtonCustom}" />
-                    </Border>
+                    <Button Grid.Column="0" Padding="0" VerticalAlignment="Center" Command="{Binding ShowAxisParamDialog}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.ShowAxisParamDialog}" Style="{StaticResource ButtonCustom}" ToolTip="轴参数设置">
+                        <icon:PageIcon Kind="Cog" />
+                    </Button>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <TextBlock
@@ -210,14 +199,14 @@
                                         Command="{Binding ConnectCommand}"
                                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.Connect}"
                                         Content="连接硬件"
-                                        Style="{DynamicResource ButtonDefault}" />
+                                        Style="{StaticResource ButtonPrimary}" />
                                     <Button
                                         Height="36"
                                         Margin="5,0,0,5"
                                         Command="{Binding DisconnectCommand}"
                                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.Disconnect}"
                                         Content="断开连接"
-                                        Style="{DynamicResource ButtonDefault}" />
+                                        Style="{StaticResource ButtonWarning}" />
                                     <Button
                                         Height="36"
                                         Margin="0,5,5,0"
@@ -256,14 +245,14 @@
                                     Command="{Binding ResetCommand}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.Reset}"
                                     Content="报警复位 (RESET)"
-                                    Style="{DynamicResource ButtonDefault}" />
+                                    Style="{StaticResource ButtonInfo}" />
                                 <Button
                                     Height="36"
                                     Margin="0,5"
                                     Command="{Binding SimulateAlarmCommand}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.SimulateAlarm}"
                                     Content="模拟硬件报警"
-                                    Style="{DynamicResource ButtonDefault}" />
+                                    Style="{StaticResource ButtonDashedDanger}" />
                             </StackPanel>
                         </ScrollViewer>
 
@@ -571,7 +560,7 @@
                                     Command="{Binding AddPointCommand}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.AddPoint}"
                                     Content="获取当前位置"
-                                    Style="{DynamicResource ButtonSuccess}" />
+                                    Style="{StaticResource ButtonDefault}" />
                                 <Button
                                     Height="32"
                                     Margin="0,0,10,0"
@@ -579,7 +568,7 @@
                                     Command="{Binding DeletePointCommand}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisDebugView.DeletePoint}"
                                     Content="删除选中"
-                                    Style="{DynamicResource ButtonDanger}" />
+                                    Style="{StaticResource ButtonDashedDanger}" />
                                 <Button
                                     Height="32"
                                     Padding="25,0"

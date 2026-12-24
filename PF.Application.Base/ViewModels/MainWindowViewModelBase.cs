@@ -108,6 +108,7 @@ namespace PF.Application.Base.ViewModels
             NavigateToAlarmCenterCmd = new DelegateCommand(() =>
             {
                 CancelPendingNavigation();
+                _currentViewName = NavigationConstants.Views.AlarmCenterView;
                 RegionManager.RequestNavigate(
                     NavigationConstants.Regions.SoftwareViewRegion,
                     NavigationConstants.Views.AlarmCenterView);
@@ -217,8 +218,50 @@ namespace PF.Application.Base.ViewModels
                             region.Remove(view);
                     }
                     SelectedMenuItem = null;
+                    _currentViewName = string.Empty;
                 });
+                return;
             }
+
+            LeavePageIfNotAllowed();
+        }
+
+        /// <summary>
+        /// 切换账号（登录、注销）后，新账号不能停留在当前页面时回到运行界面：
+        /// 没有该页面的权限，或设备运行中该页面对非超级用户锁定。
+        /// </summary>
+        private void LeavePageIfNotAllowed()
+        {
+            if (string.IsNullOrEmpty(_currentViewName)) return;
+
+            bool locked = DefaultPermissions.IsProtectedView(_currentViewName)
+                && IsMachineLocked(_machineState)
+                && CurrentUser?.Root < UserLevel.SuperUser;
+            if (!locked && UserService.HasPagePermission(_currentViewName)) return;
+
+            LogService?.Info($"账号已切换为 [{CurrentUser?.UserName}]，无权停留在页面 {_currentViewName}，自动回到运行界面", "Security");
+            System.Windows.Application.Current.Dispatcher.Invoke(ShowHomeView);
+        }
+
+        /// <summary>
+        /// 关掉当前页面并回到运行界面。先移除再导航：页面的离开确认（如参数未保存提示）拦不住，
+        /// 不会让新账号留在原页面上。新账号连运行界面都没有权限时留空
+        /// </summary>
+        private void ShowHomeView()
+        {
+            CancelPendingNavigation();
+            _currentViewName = string.Empty;
+            SelectedMenuItem = null;
+            if (!RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion)) return;
+
+            var region = RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion];
+            foreach (var view in region.ActiveViews.ToArray())
+                region.Remove(view);
+
+            if (!UserService.HasPagePermission(NavigationConstants.Views.HomeView)) return;
+            _currentViewName = NavigationConstants.Views.HomeView;
+            RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
+                NavigationConstants.Views.HomeView, NavigationComplete);
         }
 
         private void OnIdleTimeout(object? sender, EventArgs e)
@@ -234,8 +277,10 @@ namespace PF.Application.Base.ViewModels
                         region.Remove(view);
                 }
                 SelectedMenuItem = null;
+                _currentViewName = string.Empty;
             });
             UserService.ResetToOperator();
+            System.Windows.Application.Current.Dispatcher.Invoke(ShowHomeView);
         }
 
         #endregion

@@ -195,6 +195,10 @@ namespace PF.Services.Identity
             if (CurrentUser.Root == UserLevel.SuperUser)
                 return true;
 
+            // 仅超级用户可用的页面：账号里存有授权也不生效（页面等级调高之前保存的旧授权）
+            if (DefaultPermissions.IsSuperUserOnlyView(viewName))
+                return false;
+
             return CurrentUser.AccessibleViews?.Contains(viewName) == true;
         }
 

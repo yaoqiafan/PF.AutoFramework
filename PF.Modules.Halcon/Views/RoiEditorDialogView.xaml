@@ -17,23 +17,21 @@
         <controls:HalconRoiEditor x:Name="RoiEditor" Grid.Row="0" />
 
         <!--  底部确认/取消  -->
-        <StackPanel
+        <Border
             Grid.Row="1"
-            Margin="12,8"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <Button
-                Margin="0,0,10,0"
-                Padding="28,7"
-                Command="{Binding ConfirmCommand}"
-                Content="确 认"
-                oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+RoiEditorDialog.Confirm}"
-                Style="{DynamicResource ButtonPrimary}" />
-            <Button
-                Padding="28,7"
-                Command="{Binding CancelCommand}"
-                Content="取 消"
-                oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+RoiEditorDialog.Cancel}" />
-        </StackPanel>
+            Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+RoiEditorDialog.Confirm}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    oplog:OperationLog.Key="{x:Static local:OperationLogKeysHalcon+RoiEditorDialog.Cancel}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

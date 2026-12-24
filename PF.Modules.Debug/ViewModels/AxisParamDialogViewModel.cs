@@ -14,6 +14,9 @@ namespace PF.Modules.Debug.ViewModels
     /// <summary>轴参数对话框 ViewModel</summary>
     public class AxisParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化轴参数对话框 ViewModel</summary>
         public AxisParamDialogViewModel()
         {

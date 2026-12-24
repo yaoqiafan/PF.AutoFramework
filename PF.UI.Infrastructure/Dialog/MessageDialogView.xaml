@@ -3,84 +3,102 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:PF.UI.Infrastructure.Dialog"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
-    Background="{DynamicResource BackgroundBrush}"
-    MaxWidth="450"
-    MinHeight="250"
+    MinWidth="420"
+    MaxWidth="640"
     MaxHeight="600"
     mc:Ignorable="d">
-    <Grid Margin="20">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Margin="0,10,0,20" VerticalAlignment="Stretch">
+        <Grid MinHeight="104" Margin="24,20">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition />
             </Grid.ColumnDefinitions>
-            <TextBlock
-                Grid.Column="0"
-                Margin="10,0,20,0"
+            <pf:PackIcon
+                Width="44"
+                Height="44"
+                Margin="0,0,18,0"
+                VerticalAlignment="Center">
+                <pf:PackIcon.Style>
+                    <Style BasedOn="{StaticResource {x:Type pf:PackIcon}}" TargetType="pf:PackIcon">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Image}" Value="Information">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Kind" Value="Information" />
+                                <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Image}" Value="Warning">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Kind" Value="Alert" />
+                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Image}" Value="Error">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Kind" Value="CloseCircle" />
+                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Image}" Value="Question">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Kind" Value="HelpCircle" />
+                                <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </pf:PackIcon.Style>
+            </pf:PackIcon>
+            <ScrollViewer
+                Grid.Column="1"
                 VerticalAlignment="Center"
-                FontSize="60"
-                Foreground="{Binding IconColor}"
-                Text="{Binding IconText}" />
-            <ScrollViewer Grid.Column="1">
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Auto">
                 <TextBlock
-                    VerticalAlignment="Center"
-                    FontSize="{DynamicResource FontSize.H2.Title}"
+                    Margin="0,0,8,0"
+                    FontSize="18"
+                    Foreground="{DynamicResource PrimaryTextBrush}"
+                    LineHeight="30"
                     Text="{Binding Message}"
                     TextWrapping="Wrap" />
             </ScrollViewer>
-
         </Grid>
 
-        <StackPanel
-            Grid.Row="1"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,0,0"
-                Command="{Binding CloseDialogCommand}"
-                CommandParameter="yes"
-                Content="是(Y)"
-                Style="{DynamicResource ButtonPrimary}"
-                Visibility="{Binding YesVisibility}" />
-
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,0,0"
-                Command="{Binding CloseDialogCommand}"
-                CommandParameter="no"
-                Content="否(N)"
-                Visibility="{Binding NoVisibility}" />
-
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,0,0"
-                Command="{Binding CloseDialogCommand}"
-                CommandParameter="ok"
-                Content="确定"
-                Style="{DynamicResource ButtonPrimary}"
-                Visibility="{Binding OkVisibility}" />
-
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,0,0"
-                Command="{Binding CloseDialogCommand}"
-                CommandParameter="cancel"
-                Content="取消"
-                Style="{DynamicResource ButtonDefault}"
-                Visibility="{Binding CancelVisibility}" />
-        </StackPanel>
+        <Border Grid.Row="1" Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding CloseDialogCommand}"
+                    CommandParameter="yes"
+                    Content="是"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    Visibility="{Binding YesVisibility}" />
+                <Button
+                    Command="{Binding CloseDialogCommand}"
+                    CommandParameter="no"
+                    Content="否"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    Visibility="{Binding NoVisibility}" />
+                <!--  只有「确定」一个按钮时，回车和 Esc 都能关闭；需要选择时回车不代替点击，防止扫码枪误确认  -->
+                <Button
+                    Command="{Binding CloseDialogCommand}"
+                    CommandParameter="ok"
+                    Content="确定"
+                    IsCancel="{Binding IsOkOnly}"
+                    IsDefault="{Binding IsOkOnly}"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    Visibility="{Binding OkVisibility}" />
+                <Button
+                    Command="{Binding CloseDialogCommand}"
+                    CommandParameter="cancel"
+                    Content="取消"
+                    IsCancel="{Binding IsCancelable}"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    Visibility="{Binding CancelVisibility}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

@@ -7,10 +7,10 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.SecsGem"
-    MinWidth="380"
+    MinWidth="420"
    MaxHeight="600"
     oplog:OperationLog.PageName="VidSelectDialog"
-    mc:Ignorable="d" FontSize="{DynamicResource FontSize.Body.Standard}">
+    mc:Ignorable="d" FontSize="{DynamicResource FontSize.H3.Subtitle}">
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -39,26 +39,24 @@
             </ListBox.InputBindings>
         </ListBox>
 
-        <StackPanel
+        <Border
             Grid.Row="2"
-            Margin="0,10,0,0"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal">
-            <Button
-                Width="90"
-                Height="32"
-                Margin="0,0,8,0"
-                Command="{Binding ConfirmCommand}"
-                Content="确定 (OK)"
-                IsDefault="True"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+VidSelectDialog.Confirm}" />
-            <Button
-                Width="90"
-                Height="32"
-                Command="{Binding CancelCommand}"
-                Content="取消"
-                IsCancel="True"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+VidSelectDialog.Cancel}" />
-        </StackPanel>
+            Margin="-12,12,-12,-12"
+            Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    IsDefault="True"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+VidSelectDialog.Confirm}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    IsCancel="True"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+VidSelectDialog.Cancel}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

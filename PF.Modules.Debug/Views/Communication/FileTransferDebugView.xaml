@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.Communication.FileTransferDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -39,7 +40,8 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <icon:PageIcon Grid.Column="0" HorizontalAlignment="Left" Kind="FileSwapOutline" />
+                    <StackPanel Grid.Column="0" Margin="58,0,0,0" VerticalAlignment="Center">
                         <TextBlock
                             FontSize="{DynamicResource FontSize.H2.Title}"
                             FontWeight="Bold"
@@ -71,14 +73,14 @@
                             Command="{Binding StartCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferDebugView.Start}"
                             Content="启动"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonSuccess}" />
                         <Button
                             Height="32"
                             Margin="0,0,10,0"
                             Command="{Binding StopCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferDebugView.Stop}"
                             Content="停止"
-                            Style="{DynamicResource ButtonWarning}" />
+                            Style="{StaticResource ButtonDanger}" />
                         <Button
                             Height="32"
                             Command="{Binding ShowParamDialogCommand}"
@@ -199,7 +201,7 @@
                             Command="{Binding SendFileCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferDebugView.SendFile}"
                             Content="发送文件"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonPrimary}" />
                         <CheckBox
                             Grid.Column="7"
                             VerticalAlignment="Center"

@@ -239,7 +239,7 @@ namespace PF.Modules.Debug.ViewModels
 
                 if (failed.Count > 0)
                 {
-                    MessageService.ShowSystemMessage(
+                    MessageService.ShowMessage(
                         $"以下摄像机保存失败：\n{string.Join("\n", failed)}",
                         "网络摄像机参数",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -263,7 +263,7 @@ namespace PF.Modules.Debug.ViewModels
         private void ShowValidation(string message)
         {
             StatusText = $"保存失败：{message}";
-            MessageService.ShowSystemMessage(message, "网络摄像机参数",
+            MessageService.ShowMessage(message, "网络摄像机参数",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
@@ -271,12 +271,12 @@ namespace PF.Modules.Debug.ViewModels
         {
             if (IsBusy) return;
 
-            var result = MessageService.ShowSystemMessage(
+            var result = await MessageService.ShowMessageAsync(
                 "重新加载将断开【全部】硬件设备并重新实例化（运动轴、工站、其他相机都会被打断）。\n确认继续？",
                 "重新加载全部硬件",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);
-            if (result != MessageBoxResult.Yes) return;
+            if (result != ButtonResult.Yes) return;
 
             IsBusy = true;
             try
@@ -288,7 +288,7 @@ namespace PF.Modules.Debug.ViewModels
             catch (Exception ex)
             {
                 StatusText = $"重新加载失败：{ex.Message}";
-                MessageService.ShowSystemMessage(
+                MessageService.ShowMessage(
                     $"重新加载硬件失败：{ex.Message}\n部分设备可能已断开，请检查后在硬件调试页重新连接。",
                     "重新加载全部硬件",
                     MessageBoxButton.OK, MessageBoxImage.Error);

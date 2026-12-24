@@ -1,6 +1,7 @@
-<UserControl
+﻿<UserControl
     x:Class="PF.Modules.Debug.Views.ResourceRoutineDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -137,14 +138,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Grid
-                        Width="44"
-                        Height="44"
-                        Margin="0,0,14,0"
-                        VerticalAlignment="Center">
-                        <Border Background="{DynamicResource NomalPrimaryBrush}" CornerRadius="10" Opacity="0.15" />
-                        <TextBlock FontSize="{DynamicResource FontSize.H1.Large}" Text="🧭" />
-                    </Grid>
+                    <icon:PageIcon Kind="MonitorDashboard" />
 
                     <StackPanel Grid.Column="1" Margin="0,0,24,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource TextBlockTitleBold}" HorizontalAlignment="Left" Text="资源与例程" />
@@ -277,7 +271,7 @@
                                     </ListBox.ItemTemplate>
                                 </ListBox>
                                 <StackPanel VerticalAlignment="Center" Visibility="{Binding NoResources, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock FontSize="32" Style="{StaticResource EmptyText}" Text="📭" />
+                                    <pf:PackIcon Width="40" Height="40" HorizontalAlignment="Center" Foreground="{DynamicResource ThirdlyTextBrush}" Kind="InboxOutline" />
                                     <TextBlock Margin="0,8,0,0" Style="{StaticResource EmptyText}" Text="没有受监控资源" />
                                     <TextBlock Margin="0,4,0,0" Style="{StaticResource EmptyText}" FontSize="{DynamicResource FontSize.Body.Small}" Text="模组初始化后才注册资源；或模组 / 全局都没有登记" />
                                 </StackPanel>
@@ -357,7 +351,7 @@
                                     Style="{DynamicResource ButtonDanger}"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+ResourceRoutineDebugView.AbortRoutine}" />
                                 <Border Style="{StaticResource SectionBar}" />
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="当前例程" />
+                                <TextBlock HorizontalAlignment="Left" Style="{StaticResource SectionTitle}" Text="当前例程" />
                             </DockPanel>
 
                             <TextBlock

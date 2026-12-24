@@ -8,43 +8,34 @@
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.Debug"
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
-    Width="600"
-    MaxHeight="800"
-    FontSize="{DynamicResource FontSize.H2.Title}"
+    Width="640"
+    MaxHeight="820"
     oplog:OperationLog.PageName="AxisParamDialog"
     mc:Ignorable="d">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition />
-            <RowDefinition Height="45" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <pf:PropertyGrid SelectedObject="{Binding ParamInstence}" />
+        <pf:PropertyGrid Margin="20,14" ShowSearchBar="True" SelectedObject="{Binding ParamInstence}" Style="{DynamicResource Dialog.PropertyGrid}" />
 
 
-        <StackPanel
+        <Border
             Grid.Row="1"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            Orientation="Horizontal">
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,10,0"
-                Command="{Binding CancelCommand}"
-                Content="取消"
-                FontSize="{DynamicResource FontSize.H2.Title}"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisParamDialog.Cancel}"
-                Style="{StaticResource ButtonWarning}" />
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,10,0"
-                Command="{Binding ConfirmCommand}"
-                Content="确认"
-                FontSize="{DynamicResource FontSize.H2.Title}"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisParamDialog.Confirm}"
-                Style="{StaticResource ButtonPrimary}" />
-        </StackPanel>
+            Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisParamDialog.Confirm}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AxisParamDialog.Cancel}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

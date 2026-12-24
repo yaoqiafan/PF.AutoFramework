@@ -593,7 +593,7 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"查询失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"查询失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {

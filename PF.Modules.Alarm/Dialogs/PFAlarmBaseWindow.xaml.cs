@@ -16,6 +16,7 @@ namespace PF.Modules.Alarm.Dialogs
         public PFAlarmBaseWindow()
         {
             InitializeComponent();
+            AlarmPalette.Attach(this);
 
             // 绑定加载事件以触发弹出动画
             this.Loaded += NotificationWindow_Loaded;
@@ -48,6 +49,17 @@ namespace PF.Modules.Alarm.Dialogs
             animation.To = right - this.ActualWidth; // 设定通知从右往左弹出
 
             this.BeginAnimation(Window.LeftProperty, animation);
+        }
+
+        /// <summary>
+        /// 窗口高度随内容变化：排故图片是异步加载的，加载完窗口会变高，此时上移，避免底部按钮落到屏幕外
+        /// </summary>
+        protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+        {
+            base.OnRenderSizeChanged(sizeInfo);
+            if (!IsLoaded || !sizeInfo.HeightChanged) return;
+            double maxTop = System.Windows.SystemParameters.WorkArea.Bottom - 5 - ActualHeight;
+            if (Top > maxTop) Top = maxTop;
         }
 
         /// <summary>

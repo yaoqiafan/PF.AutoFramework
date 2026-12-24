@@ -11,14 +11,31 @@
     Title="{Binding Title}"
     FontSize="30"
     MaxWidth="1080"
+    NonClientAreaBackground="{DynamicResource Alarm.Title}"
+    CloseButtonForeground="White"
+    CloseButtonHoverBackground="#40FFFFFF"
+    CloseButtonHoverForeground="White"
     NonClientAreaHeight="50"
     ShowNonClientArea="True"
-    Background="Transparent"
+    ShowTitle="False"
+    Background="{DynamicResource BackgroundBrush}"
     MouseLeftButtonDown="Grid_MouseLeftButtonDown"
     ResizeMode="NoResize"
     SizeToContent="WidthAndHeight"
     Style="{StaticResource WindowWin10}"
     WindowStyle="ToolWindow">
+
+    <pf:Window.Resources>
+        <ResourceDictionary Source="/PF.UI.Infrastructure;component/Dialog/DialogStyles.xaml" />
+    </pf:Window.Resources>
+
+    <!--  标题栏固定写"设备报警"，报警内容在正文里；Title 仍是报警内容，供任务栏显示  -->
+    <pf:Window.NonClientAreaContent>
+        <DockPanel>
+            <Border Background="White" Style="{DynamicResource Dialog.TitleBar}" />
+            <TextBlock Foreground="White" Style="{DynamicResource Dialog.TitleText}" Text="设备报警" />
+        </DockPanel>
+    </pf:Window.NonClientAreaContent>
 
     <Grid />
 

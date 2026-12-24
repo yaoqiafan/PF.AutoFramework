@@ -12,6 +12,9 @@ namespace PF.Modules.SecsGem.Dialogs.ViewModels
     /// <summary>Secs节点配置对话框视图模型</summary>
     public class SecsNodeConfigDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         private IEnumerable<VIDEntity> _availableVids;
 
         /// <summary>初始化Secs节点配置对话框</summary>

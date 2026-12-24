@@ -49,8 +49,27 @@ namespace PF.Modules.Identity.ViewModels
             RefreshUsersCommand = new DelegateCommand(async () => await LoadUsersAsync());
 
             LoadSystemViewsFromNavigation();
+            _userService.CurrentUserChanged += OnCurrentUserChanged;
             _ = LoadUsersAsync();
         }
+
+        // 页面开着时切换账号：按新账号重新筛选用户和页面，不留下上一个账号能看到的内容
+        private void OnCurrentUserChanged(object? sender, UserInfo? user)
+            => Application.Current?.Dispatcher.BeginInvoke(new Action(() => _ = LoadUsersAsync()));
+
+        /// <summary>页面移除时解绑事件</summary>
+        public override void Destroy()
+        {
+            _userService.CurrentUserChanged -= OnCurrentUserChanged;
+            base.Destroy();
+        }
+
+        /// <summary>
+        /// 当前登录账号能否配置这个页面：自己有权限，且不是仅超级用户可用的页面
+        /// （列表里的账号都不是超级用户，授予了也不生效，所以对谁都不显示）
+        /// </summary>
+        private bool CanConfigureView(string viewName)
+            => _userService.HasPagePermission(viewName) && !DefaultPermissions.IsSuperUserOnlyView(viewName);
 
         /// <summary>保存权限配置命令</summary>
         public DelegateCommand SaveCommand { get; }
@@ -170,7 +189,7 @@ namespace PF.Modules.Identity.ViewModels
                 var visible = users.Where(u => currentLevel == UserLevel.SuperUser || u.Root < currentLevel);
                 Users = new ObservableCollection<UserInfo>(visible);
 
-                if (Users != null && Users.Any()) SelectedUser = Users.First();
+                SelectedUser = Users.FirstOrDefault();
             }
             catch (Exception ex)
             {
@@ -195,7 +214,8 @@ namespace PF.Modules.Identity.ViewModels
                 ? user.AccessibleViews
                 : GetDefaultAllowedViewsByLevel(user.Root);
 
-            var displayList = _allSystemViews.Select(v => new PermissionCheckItem
+            // 只列出当前登录账号自己有权限的页面，看不到的页面也就无从勾选
+            var displayList = _allSystemViews.Where(v => CanConfigureView(v.ViewName)).Select(v => new PermissionCheckItem
             {
                 ViewName = v.ViewName,
                 Description = v.Description,
@@ -232,30 +252,31 @@ namespace PF.Modules.Identity.ViewModels
 
         private async Task SaveConfigAsync()
         {
-            if (SelectedUser == null) return;
+            if (SelectedUser == null || PermissionList == null) return;
+
+            // 列表已按等级筛选，这里是命令层的防御
+            var currentLevel = _userService.CurrentUser?.Root ?? UserLevel.Null;
+            if (currentLevel != UserLevel.SuperUser && SelectedUser.Root >= currentLevel)
+            {
+                MessageService.ShowMessage("只能修改权限等级低于自己的账号。", "操作被拒绝", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
 
             IsProcessing = true;
             IsLoading = true;
             try
             {
-                // 自己没有的页面不能授予别人，也不能替别人取消：这类页面保持该账号原来的状态
-                var original = SelectedUser.AccessibleViews ?? new List<string>();
-                int untouched = 0;
-                var currentAllowed = new List<string>();
-                foreach (var p in PermissionList)
-                {
-                    bool granted;
-                    if (_userService.HasPagePermission(p.ViewName))
-                    {
-                        granted = p.IsAuthorized;
-                    }
-                    else
-                    {
-                        granted = original.Contains(p.ViewName);
-                        if (granted != p.IsAuthorized) untouched++;
-                    }
-                    if (granted) currentAllowed.Add(p.ViewName);
-                }
+                // 自己没有的页面不在列表里：不能授予别人，也不能替别人取消，保持该账号原来的状态
+                //（还没保存过权限的账号按等级默认值）。仅超级用户可用的页面不写入，顺带清掉旧授权
+                var original = SelectedUser.AccessibleViews?.Any() == true
+                    ? SelectedUser.AccessibleViews
+                    : GetDefaultAllowedViewsByLevel(SelectedUser.Root);
+                var configurable = PermissionList.Where(p => CanConfigureView(p.ViewName)).ToList();
+                var configurableNames = configurable.Select(p => p.ViewName).ToHashSet();
+                var currentAllowed = configurable.Where(p => p.IsAuthorized).Select(p => p.ViewName)
+                    .Concat(original.Where(v => !configurableNames.Contains(v) && !DefaultPermissions.IsSuperUserOnlyView(v)))
+                    .Distinct()
+                    .ToList();
                 SelectedUser.AccessibleViews = currentAllowed;
                 bool isSuccess = await _userService.SaveUserAsync(SelectedUser);
 
@@ -263,11 +284,10 @@ namespace PF.Modules.Identity.ViewModels
                 {
                     HasUnsavedDefaults = false;
                     _uiLogger.Info($"用户 [{CurrentUserName}] 修改了 [{SelectedUser.UserName}] 的页面权限（{currentAllowed.Count} 个页面）并持久化到数据库");
-                    LoadPermissionsForUser(SelectedUser); // 回显实际保存的结果（未生效的勾选会被还原）
+                    LoadPermissionsForUser(SelectedUser); // 回显实际保存的结果
                     MessageService.ShowMessage(
-                        $"用户 [{SelectedUser.UserName}] 权限配置已保存！" +
-                        (untouched > 0 ? $"\n\n其中 {untouched} 个页面当前账号自己没有权限，不能授予或取消，已保持原状。" : string.Empty),
-                        "保存成功", MessageBoxButton.OK, untouched > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+                        $"用户 [{SelectedUser.UserName}] 权限配置已保存！",
+                        "保存成功", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 else
                 {

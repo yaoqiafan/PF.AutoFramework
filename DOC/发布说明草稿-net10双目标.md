@@ -1,4 +1,4 @@
-# 发布说明草稿：net8 / net10 双目标
+﻿# 发布说明草稿：net8 / net10 双目标
 
 > 分支 `feature/net10-multitarget`（579bd63、a7ac9f5、ef0328a 及之后的 pf-upgrade 规范修改）。发版时交给 `/pf-release`，逐包写进 `PackageReleaseNotes` 后删除本文件。
 > 私有源现状（2026-12-21 查）：Meta 2.4.0、PF.Core 2.3.0、PF.Services 2.2.0（已含 e417a0e 复位修复）、AgentSkills 1.0.1 均已发布，所以本次要升新版本号。
@@ -107,6 +107,33 @@
 - **字体**：Shell 由思源宋体改为思源黑体（PF.UI.Fonts.SourceHan 1.0.3）。业务项目字体在自己的 App.xaml 里，不会自动变；要换时改包引用和 App.xaml 的字体字典。
 - **PF.Infrastructure / PF.Services / PF.Modules.Logging**：log4net 3.3.2 → 3.6.0，修复 8 条中危公告（NU1902），日志格式、文件名与滚动规则不变。
 - **PF.Modules.Debug / PF.Modules.Halcon / PF.Modules.Parameter**：参数网格补 ShowSearchBar=False，搜索栏保持隐藏。
+
+- **PF.UI.Infrastructure / PF.Modules.Alarm / Debug / Parameter / SecsGem / Identity / Halcon / VisionMaster**：弹窗改版
+  ```
+  [变更]
+  - 弹窗外壳有了底色和标题栏渐变，标题 30 → 20 号字；去掉最小化按钮（弹窗是模态的，最小化后像死机）。
+  - 按钮统一：确定在左、取消在右，取消不再是黄色。参数弹窗原来是取消在左，左右对调了。
+  - 提示弹窗用主题图标；「是(Y) / 否(N)」改为「是 / 否」（字母键本来就不起作用）。只有「确定」时回车和 Esc 可关闭，有「取消」时 Esc 等于取消；需要选择的弹窗回车不会确认，防止扫码枪误触发。
+  - 输入弹窗打开即可输入，回车 = 确定，Esc = 取消。
+  - 报警弹窗重新排版：等级色块（图标、内容、「异常复位」位置不变）+ 来源信息 + 排故指导三张卡片，边框、标题栏和报警内容用等级实色，下方卡片跟随深浅主题并按等级染色；高度随内容变化，正文 18 号、报警内容 24 号。 配图框与排故文字等高，配图自动裁掉透明留白、不再撑高窗口，弹窗内容最高 640。
+   - ScaledImage 新增附加属性 TrimTransparent（默认 false）：显示前裁掉图片四周的透明留白。
+  - 参数弹窗：参数行 18 号字、输入框加高，长名称（单位、可选值）不再截断；参数修改弹窗的名称、描述、类别、类型改为只读说明卡片，宽度固定；除轴参数保留搜索外，不再显示排序和搜索栏。
+  - SECS、网络摄像机页面的系统原生消息框改为框架弹窗。
+  - 异常中心、HALCON 视觉调试、SECS/GEM 调试页统一为同一套卡片、按钮、字号，去掉表情符号图标和写死的颜色；异常中心历史表格修复选中行高亮被等级底色盖住，等级改用徽章显示。
+  - 登录弹窗改为左侧品牌区 + 右侧表单，输入框带图标和占位提示，错误信息有底色；「资源与例程」页图标由表情符号改为矢量图标。
+  - [行为变更]「资源与例程」「VisionMaster 调试」页改为仅超级用户可用；登记为 SuperUser 等级的页面对其他账号一律拒绝，账号里已保存的旧授权不再生效（DefaultPermissions.IsSuperUserOnlyView）。
+  - [修复]「窗体权限更改」列出了当前账号自己没有权限的页面：改为只列自己有权限的，仅超级用户可用的页面不再出现；页面开着时切换账号会重新筛选；保存时不再丢掉未列出的原有授权。
+  - [修复] 注销或换成低权限账号后，原账号打开的页面仍留在界面上可以继续操作：新账号没有该页面权限（或设备运行中该页面锁定）时自动回到运行界面，未保存的修改会丢弃；无操作超时降级后也回到运行界面（原来留空白）。
+  - 新增公共页面样式 PF.UI.Infrastructure/Styles/PageStyles.xaml（Page.Card / Page.Section / Page.Button / Page.PrimaryButton / Page.DangerButton / Page.Tag），业务页面可合并使用。
+  - 新增附加属性 PF.UI.Infrastructure.Controls.ButtonIcon.Kind：按钮加矢量图标（颜色、大小跟随按钮文字；只要图标时写 Content=""）。框架与 Demo 各页面的表情符号图标已全部换成矢量图标；UserLevelToDisplayConverter 的 icon 参数、LogLevelToSymbolConverter、MessageDialogViewModel.IconText 保留不变，框架自身不再使用。
+  - 新增页头图标控件 PF.UI.Infrastructure.Controls.PageIcon（44×44 主题淡色圆角底 + 文字色图标）；框架与 Demo 的调试页面页头统一使用。
+   - 按钮颜色按操作分类统一（连接主题色、启动绿、断开橙、复位蓝、停止红、模拟报警与删除红虚线、其余灰），框架与 Demo 全部调试页、异常中心、参数、生产记录、SECS 页面已对齐；PageStyles 新增 Page.SuccessButton / WarningButton / InfoButton / DashedDangerButton。
+  [新增]
+  - PFDialogViewModelBase.CanResize（默认 true，行为不变）：重写为 false 时弹窗不能拉伸 / 最大化。
+  - Dialog/DialogStyles.xaml：Dialog.Footer / Dialog.PrimaryButton / Dialog.DefaultButton / Dialog.PropertyGrid（弹窗参数表），业务弹窗内容里可直接用 DynamicResource 引用。
+  [升级须知]
+  - 业务弹窗若自己没设底色，现在会显示 RegionBrush（原来是透明 / 黑底）。
+  ```
 
 - **PF.Application.Base**
   ```

@@ -306,7 +306,7 @@ namespace PF.Modules.Debug.ViewModels
             var config = _hardwareManager.GetConfig(cam.DeviceId);
             if (config == null)
             {
-                MessageService.ShowSystemMessage("未找到该设备的配置记录，无法修改参数。", "网络摄像机",
+                MessageService.ShowMessage("未找到该设备的配置记录，无法修改参数。", "网络摄像机",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
@@ -402,7 +402,7 @@ namespace PF.Modules.Debug.ViewModels
         private void SaveParamError(string message)
         {
             CaptureStatus = $"参数保存失败：{message}";
-            MessageService.ShowSystemMessage(message, "网络摄像机参数",
+            MessageService.ShowMessage(message, "网络摄像机参数",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
         }
 
@@ -455,7 +455,7 @@ namespace PF.Modules.Debug.ViewModels
             }
             catch (Exception ex)
             {
-                MessageService.ShowSystemMessage($"操作失败: {ex.Message}", "网络摄像机",
+                MessageService.ShowMessage($"操作失败: {ex.Message}", "网络摄像机",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
             finally

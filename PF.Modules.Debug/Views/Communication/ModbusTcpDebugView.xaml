@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.Communication.ModbusTcpDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -41,7 +42,8 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <icon:PageIcon Grid.Column="0" HorizontalAlignment="Left" Kind="EthernetCable" />
+                    <StackPanel Grid.Column="0" Margin="58,0,0,0" VerticalAlignment="Center">
                         <TextBlock
                             FontSize="{DynamicResource FontSize.H2.Title}"
                             FontWeight="Bold"
@@ -72,7 +74,7 @@
                             Command="{Binding ConnectCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+ModbusTcpDebugView.Connect}"
                             Content="连接"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonPrimary}" />
                         <Button
                             Height="32"
                             Margin="0,0,10,0"
@@ -196,7 +198,7 @@
                             Command="{Binding ExecuteTestCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+ModbusTcpDebugView.ExecuteTest}"
                             Content="执行"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonPrimary}" />
                     </Grid>
 
                     <!--  写多个线圈/寄存器：每个位置独立填值，随"写入个数"自动增删，不再是"全部写同一个值"  -->
@@ -285,7 +287,7 @@
                             Command="{Binding SendRawCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+ModbusTcpDebugView.SendRaw}"
                             Content="发送"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonPrimary}" />
                     </Grid>
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock

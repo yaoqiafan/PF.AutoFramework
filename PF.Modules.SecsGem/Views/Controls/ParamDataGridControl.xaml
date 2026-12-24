@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="PF.Modules.SecsGem.Views.Controls.ParamDataGridControl"
     x:Name="Root"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -19,16 +19,16 @@
 
         <WrapPanel Grid.Row="0" Margin="0,0,0,4">
             <Button
-                Margin="0,0,4,0"
+                Margin="0,0,8,0"
                 Command="{Binding AddCommand, ElementName=Root}"
-                Content="+ 新增行"
+                Content="新增行"
                 Style="{DynamicResource ToolbarButtonStyle}"
                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+SecsGemDebugView.AddParamRow}" />
             <Button
-                Margin="0,0,4,0"
+                Margin="0,0,8,0"
                 Command="{Binding DeleteCommand, ElementName=Root}"
-                Content="- 删除选中"
-                Style="{DynamicResource ToolbarButtonStyle}"
+                Content="删除选中"
+                Style="{DynamicResource Page.DashedDangerButton}"
                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysSecsGem+SecsGemDebugView.DeleteParamRow}" />
         </WrapPanel>
 

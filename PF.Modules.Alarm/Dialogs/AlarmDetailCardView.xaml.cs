@@ -24,6 +24,7 @@ namespace PF.Modules.Alarm.Dialogs
         public AlarmDetailCardView()
         {
             InitializeComponent();
+            AlarmPalette.Attach(this);
         }
     }
 }

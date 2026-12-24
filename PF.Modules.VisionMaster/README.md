@@ -11,7 +11,7 @@ containerRegistry.AddVisionMaster(默认配置);
 moduleCatalog.AddModule<VisionMasterModule>();
 ```
 
-侧边栏「系统调试 → VisionMaster 调试」，工程师及以上可见；运行 / 初始化 / 复位期间对非超级用户锁定（`RegisterProtectedViews`）。
+侧边栏「系统调试 → VisionMaster 调试」，仅超级用户可见。
 
 ## 页面
 

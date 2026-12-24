@@ -52,6 +52,9 @@ DefaultPermissions.RegisterProtectedViews(nameof(XxxView));              // 运�
 ## 6. 文案与样式
 - 文案用 `{DynamicResource App.Xxx}`，键加到 Shell `Languages\App.zh-CN.xaml`（中文地板）及其他语言文件；**不能用 `StaticResource`**（切语言不刷新）。C# 里用 `LanguageManager.GetString("App.Xxx")`；绑定到 VM 字符串属性的文案要存"键"并在 `LanguageChanged` 时通知刷新。
 - 颜色、字体、控件样式用 `PF.UI.Resources` 的资源（`DynamicResource`），不硬编码颜色和字体（全局字体由字体包统一）。
+- 图标用矢量图标，不用表情符号（表情在不同系统上显示不一致，也不跟主题变色）：单独的图标用 `pf:PackIcon`；按钮用 `icon:ButtonIcon.Kind="Play" Content="启动"`（`xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"`，只要图标时写 `Content=""`）。
+- 页面 / 设备标题左侧的图标用 `<icon:PageIcon Kind="Lan" />`（自带主题淡色底，规格统一）；底色方框只给页头用，按钮、提示条、空白提示、表格里的图标不加。
+- **按钮颜色按操作分类**，同一种操作在所有页面同色：连接 / 打开 / 初始化 / 使能 / 保存 / 查询 / 发送 / 执行 `ButtonPrimary`；启动 / 恢复 / 回零 / 触发 / 开始采集 `ButtonSuccess`；断开 / 关闭 / 注销 / 断使能 / 暂停 / 强制信号 `ButtonWarning`；复位 / 清除报警 `ButtonInfo`；停止 / 急停 / 中止 `ButtonDanger`；模拟报警 / 删除 `ButtonDashedDanger`；刷新 / 重置条件 / 清空 / 浏览 / 参数设置 / 导入导出 / 取消 `ButtonDefault`。34 高的页面工具栏用同色的 `Page.*Button`。不要在按钮上写死颜色。
 - 与现有页面保持一致的布局与间距；拿不准就照模板首页 / 程式管理页的结构。
 
 ## 7. 完成前自查

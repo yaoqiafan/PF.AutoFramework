@@ -1,6 +1,7 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.CommunicationDebugView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -26,12 +27,10 @@
                 BorderThickness="3"
                 CornerRadius="5">
                 <DockPanel Grid.Column="0" Margin="5">
-                    <TextBlock
-                        Margin="12,12,12,4"
-                        DockPanel.Dock="Top"
-                        FontSize="{DynamicResource FontSize.H1.Large}"
-                        FontWeight="SemiBold"
-                        Text="通讯综合调试" />
+                    <StackPanel Margin="12,12,12,12" DockPanel.Dock="Top" Orientation="Horizontal">
+                        <icon:PageIcon Kind="Lan" />
+                        <TextBlock VerticalAlignment="Center" FontSize="{DynamicResource FontSize.H1.Large}" FontWeight="SemiBold" Text="通讯综合调试" />
+                    </StackPanel>
 
                     <!--  通讯实例分类树：一级=Category，二级=Role（Server/Client，None时扁平挂在Category下），叶子=实例  -->
                     <Border CornerRadius="5">

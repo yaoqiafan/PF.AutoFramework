@@ -9,9 +9,11 @@
     Title="{Binding Title}"
     FontSize="30"
     MaxWidth="1080"
-     NonClientAreaHeight="50"
+    NonClientAreaBackground="{DynamicResource MenuCardBrush}"
+    NonClientAreaHeight="50"
     ShowNonClientArea="True"
-    Background="Transparent"
+    ShowTitle="False"
+    Background="{DynamicResource RegionBrush}"
     MouseLeftButtonDown="Grid_MouseLeftButtonDown"
     ResizeMode="CanResize"
     SizeToContent="WidthAndHeight"
@@ -19,5 +21,16 @@
     WindowStartupLocation="CenterScreen"
     WindowStyle="ToolWindow"
     mc:Ignorable="d">
+    <pf:Window.Resources>
+        <ResourceDictionary Source="/PF.UI.Infrastructure;component/Dialog/DialogStyles.xaml" />
+    </pf:Window.Resources>
+
+    <pf:Window.NonClientAreaContent>
+        <DockPanel>
+            <Border Style="{DynamicResource Dialog.TitleBar}" />
+            <TextBlock Style="{DynamicResource Dialog.TitleText}" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=pf:Window}}" />
+        </DockPanel>
+    </pf:Window.NonClientAreaContent>
+
     <Grid />
 </pf:Window>

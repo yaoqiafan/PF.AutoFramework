@@ -10,6 +10,9 @@ namespace PF.Modules.Parameter.Dialog.DialogViewModel
     /// <summary>通用参数修改对话框 ViewModel</summary>
     public class CommonChangeParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
      
         /// <summary>初始化通用参数修改对话框 ViewModel</summary>
         public CommonChangeParamDialogViewModel()

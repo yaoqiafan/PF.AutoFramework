@@ -1,6 +1,7 @@
 ﻿<UserControl
     x:Class="PF.WorkStation.AutoOcr.UI.UserControls.AssociateProductListView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:PF.WorkStation.AutoOcr.UI.UserControls"
@@ -21,17 +22,17 @@
                 Padding="15,6"
                 BorderThickness="0"
                 Click="BtnAdd_Click"
-                Content="➕ 添加配方"
+                icon:ButtonIcon.Kind="Plus"
+                Content="添加配方"
                 Cursor="Hand"
                 Style="{DynamicResource ButtonPrimary}" />
-            <Button
+            <Button Style="{StaticResource ButtonDashedDanger}"
                 Padding="15,6"
-                Background="#444444"
                 BorderThickness="0"
                 Click="BtnDelete_Click"
-                Content="✖ 删除选中"
-                Cursor="Hand"
-                Foreground="White" />
+                icon:ButtonIcon.Kind="DeleteOutline"
+                Content="删除选中"
+                Cursor="Hand" />
         </StackPanel>
 
         <ListView

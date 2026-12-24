@@ -103,7 +103,7 @@ namespace PF.WorkStation.AutoOcr.UI.ViewModels
         };
 
         /// <summary>获取 SmartStart 按钮的动态文本</summary>
-        public string SmartStartText => _currentState == MachineState.Paused ? "▶ 恢复" : "▶ 启动";
+        public string SmartStartText => _currentState == MachineState.Paused ? "恢复" : "启动";
 
         #endregion
 

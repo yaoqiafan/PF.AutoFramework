@@ -6,6 +6,9 @@ namespace PF.Modules.Debug.ViewModels
     /// <summary>Modbus TCP 主站参数对话框 ViewModel，用法照抄 TcpClientParamDialogViewModel</summary>
     public class ModbusTcpParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化 Modbus TCP 参数对话框 ViewModel</summary>
         public ModbusTcpParamDialogViewModel()
         {

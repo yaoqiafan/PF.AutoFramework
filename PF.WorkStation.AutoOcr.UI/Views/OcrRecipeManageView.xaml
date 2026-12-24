@@ -53,20 +53,18 @@
                                 Padding="15,0"
                                 Command="{Binding LoadRecipesCommand}"
                                 Content="刷新列表" />
-                            <Button
+                            <Button Style="{StaticResource ButtonPrimary}"
                                 MinHeight="32"
                                 Margin="0,0,10,0"
                                 Padding="15,0"
                                 Command="{Binding NewRecipeCommand}"
                                 Content="新建程式" />
-                            <Button
+                            <Button Style="{StaticResource ButtonDashedDanger}"
                                 MinHeight="32"
                                 Padding="15,0"
-                                Background="#E53E3E"
                                 BorderThickness="0"
                                 Command="{Binding DeleteRecipeCommand}"
-                                Content="删除选中"
-                                Foreground="White" />
+                                Content="删除选中" />
                         </StackPanel>
                     </Grid>
 
@@ -321,7 +319,7 @@
                             Content="复制程式" />
 
 
-                        <Button
+                        <Button Style="{StaticResource ButtonPrimary}"
                             MinHeight="35"
                             Margin="25,0,0,0"
                             Padding="25,0"

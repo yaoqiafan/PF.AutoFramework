@@ -410,7 +410,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 var validateConfig = await SecsConfigSafety.LoadValidateStagedAsync(dlg.FileName, current);
                 if (validateConfig == null)
                 {
-                    MessageBox.Show("读取 Excel 失败，现有变量配置未做任何修改。详见日志。", "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageService.ShowMessage("读取 Excel 失败，现有变量配置未做任何修改。详见日志。", "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 _manager.ParamsManager.SetParam(ParamType.Validate, validateConfig);
@@ -420,7 +420,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"参数导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"参数导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -444,7 +444,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"参数导出失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"参数导出失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -459,7 +459,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
         private bool BlockIfManagedByService()
         {
             if (!SystemParamsManagedByService) return false;
-            MessageBox.Show($"系统参数（Host 地址、端口、DeviceID、超时、MDLN / SOFTREV）{ManagedHint}。\n\n服务会在主程序每次接入时下发配置，在这里修改会被覆盖。",
+            MessageService.ShowMessage($"系统参数（Host 地址、端口、DeviceID、超时、MDLN / SOFTREV）{ManagedHint}。\n\n服务会在主程序每次接入时下发配置，在这里修改会被覆盖。",
                 "系统参数只读", MessageBoxButton.OK, MessageBoxImage.Information);
             return true;
         }
@@ -494,7 +494,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"保存参数失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"保存参数失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -523,14 +523,14 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                     // 选错一个文件，Host IP、端口、DeviceID 等现场配置全部被冲成默认值，与 Host 断联。
                     // 失败就什么都不改。
                     _log.Append(null, $"系统参数导入失败，现有配置未改动: {resoult.errmessage}", isSystem: true);
-                    MessageBox.Show($"系统参数导入失败，现有配置未做任何修改：\n{resoult.errmessage}", "导入失败",
+                    MessageService.ShowMessage($"系统参数导入失败，现有配置未做任何修改：\n{resoult.errmessage}", "导入失败",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -545,7 +545,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 var cfg = await SecsConfigSafety.LoadValidateStagedAsync(dlg.FileName, baseConfig: null);
                 if (cfg == null)
                 {
-                    MessageBox.Show("读取 Excel 失败，现有变量配置未做任何修改。详见日志。", "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageService.ShowMessage("读取 Excel 失败，现有变量配置未做任何修改。详见日志。", "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
                 _manager.ParamsManager.SetParam(ParamType.Validate, cfg);
@@ -556,7 +556,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -571,7 +571,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 var staged = await SecsConfigSafety.LoadFormulaStagedAsync(dlg.FileName);
                 if (staged == null)
                 {
-                    MessageBox.Show("读取 Excel 失败（需包含 IncentiveCommands 与 ResponseCommands 两个工作表），现有命令未做任何修改。详见日志。",
+                    MessageService.ShowMessage("读取 Excel 失败（需包含 IncentiveCommands 与 ResponseCommands 两个工作表），现有命令未做任何修改。详见日志。",
                         "导入失败", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
@@ -583,7 +583,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageService.ShowMessage($"导入失败: {ex.Message}", "错误", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -696,7 +696,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 return;
             }
             _log.Append(null, "⚠ 参数已在内存生效，但写入 SecsGemConfig.db 失败（原因见上一条），重启或 SECS 服务重载后会丢失", isSystem: true);
-            MessageBox.Show("参数已在内存生效，但写入数据库（SecsGemConfig.db）失败，重启后会丢失。\n失败原因见页面日志。",
+            MessageService.ShowMessage("参数已在内存生效，但写入数据库（SecsGemConfig.db）失败，重启后会丢失。\n失败原因见页面日志。",
                 "保存失败", MessageBoxButton.OK, MessageBoxImage.Error);
         }
 

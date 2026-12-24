@@ -7,6 +7,9 @@ namespace PF.Modules.Identity.ViewModels
     /// <summary>登录对话框 ViewModel</summary>
     public class LoginViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         private readonly IUserService _userService;
         private string _userName;
         private string _password;

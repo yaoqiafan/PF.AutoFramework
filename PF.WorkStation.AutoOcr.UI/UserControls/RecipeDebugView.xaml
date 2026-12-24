@@ -239,7 +239,7 @@
                                 Command="{Binding XAxisResetCommand}"
                                 Content="复位"
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                Style="{DynamicResource ButtonDefault}" />
+                                Style="{StaticResource ButtonInfo}" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -404,7 +404,7 @@
                                 Command="{Binding YAxisResetCommand}"
                                 Content="复位"
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                Style="{DynamicResource ButtonDefault}" />
+                                Style="{StaticResource ButtonInfo}" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -569,7 +569,7 @@
                                 Command="{Binding ZAxisResetCommand}"
                                 Content="复位"
                                 FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                Style="{DynamicResource ButtonDefault}" />
+                                Style="{StaticResource ButtonInfo}" />
                         </UniformGrid>
                     </StackPanel>
                 </Border>
@@ -938,7 +938,7 @@
                             VerticalAlignment="Bottom"
                             Command="{Binding TriggerScanCommand}"
                             Content="触发扫码"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonSuccess}" />
                     </Grid>
                 </Border>
 
@@ -978,7 +978,7 @@
                             VerticalAlignment="Bottom"
                             Command="{Binding TriggerOcrCommand}"
                             Content="触发 OCR"
-                            Style="{DynamicResource ButtonDefault}" />
+                            Style="{StaticResource ButtonSuccess}" />
                     </Grid>
                 </Border>
 
@@ -1148,7 +1148,7 @@
                     VerticalAlignment="Center"
                     Click="BtnMiniMode_Click"
                     Content="迷你模式"
-                    Style="{DynamicResource ButtonSuccess}" />
+                    Style="{StaticResource ButtonDefault}" />
 
 
 

@@ -11,6 +11,9 @@ namespace PF.Modules.Debug.ViewModels
     /// </summary>
     public class NetworkCameraParamDialogViewModel : PFDialogViewModelBase
     {
+        /// <inheritdoc />
+        public override bool CanResize => false;
+
         /// <summary>初始化网络摄像机参数对话框 ViewModel。</summary>
         public NetworkCameraParamDialogViewModel()
         {

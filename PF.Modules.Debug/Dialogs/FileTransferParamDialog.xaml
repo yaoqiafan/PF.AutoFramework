@@ -1,4 +1,4 @@
-<UserControl
+﻿<UserControl
     x:Class="PF.Modules.Debug.Dialogs.FileTransferParamDialog"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,16 +8,16 @@
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.Debug"
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
-    Width="800"
-    MaxHeight="650"
-    FontSize="{DynamicResource FontSize.H2.Title}"
+    Width="880"
+    MaxHeight="800"
+    Background="{DynamicResource BackgroundBrush}" FontSize="{DynamicResource FontSize.H3.Subtitle}"
     oplog:OperationLog.PageName="FileTransferParamDialog"
     mc:Ignorable="d">
     <Grid Margin="15">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="45" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!--  通道级参数：角色/接收目录/内存阈值，整个通道只有一份，常驻可见，不随选中的 Lane 变化  -->
@@ -30,16 +30,9 @@
             BorderThickness="1"
             CornerRadius="6">
             <DockPanel>
-                <TextBlock
-                    Margin="0,0,0,6"
-                    DockPanel.Dock="Top"
-                    FontWeight="SemiBold"
-                    Text="通道参数" />
                 <pf:PropertyGrid
-                    pf:TitleElement.TitleWidth="120"
-                    SelectedObject="{Binding ChannelParams}"
-                    ShowSearchBar="False"
-                    ShowSortButton="False" />
+                    MinTitleWidth="210"
+                    SelectedObject="{Binding ChannelParams}" Style="{DynamicResource Dialog.PropertyGrid}" />
             </DockPanel>
         </Border>
 
@@ -68,21 +61,21 @@
                         Margin="0,8,0,0"
                         DockPanel.Dock="Bottom"
                         Orientation="Horizontal">
-                        <Button
+                        <Button FontSize="{DynamicResource FontSize.H3.Subtitle}"
                             Width="80"
-                            Height="32"
+                            Height="38"
                             Margin="0,0,10,0"
                             Command="{Binding AddLaneCommand}"
                             Content="新增"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.AddLane}"
                             Style="{StaticResource ButtonPrimary}" />
-                        <Button
+                        <Button FontSize="{DynamicResource FontSize.H3.Subtitle}"
                             Width="80"
-                            Height="32"
+                            Height="38"
                             Command="{Binding RemoveLaneCommand}"
                             Content="删除"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.RemoveLane}"
-                            Style="{StaticResource ButtonWarning}" />
+                            Style="{StaticResource ButtonDashedDanger}" />
                     </StackPanel>
                     <ListBox
                         pf:Empty.ShowEmpty="True"
@@ -92,13 +85,13 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="0,3">
-                                    <TextBlock FontWeight="SemiBold" Text="{Binding LaneId, StringFormat='Lane {0}'}" />
+                                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding LaneId, StringFormat='Lane {0}'}" />
                                     <TextBlock
-                                        FontSize="12"
+                                        FontSize="16"
                                         Foreground="{DynamicResource SecondaryTextBrush}"
                                         Text="{Binding LocalIp}" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="15"
                                         Foreground="{DynamicResource ThirdlyTextBrush}"
                                         Text="{Binding Port, StringFormat='端口 {0}'}" />
                                 </StackPanel>
@@ -116,43 +109,29 @@
                 BorderThickness="1"
                 CornerRadius="6">
                 <DockPanel>
-                    <TextBlock
-                        Margin="0,0,0,6"
-                        DockPanel.Dock="Top"
-                        FontWeight="SemiBold"
-                        Text="Lane 参数" />
                     <pf:PropertyGrid
-                        pf:TitleElement.TitleWidth="140"
-                        SelectedObject="{Binding SelectedLane}"
-                        ShowSearchBar="False"
-                        ShowSortButton="False" />
+                        MinTitleWidth="210"
+                        SelectedObject="{Binding SelectedLane}" Style="{DynamicResource Dialog.PropertyGrid}" />
                 </DockPanel>
             </Border>
         </Grid>
 
-        <StackPanel
+        <Border
             Grid.Row="2"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Center"
-            Orientation="Horizontal">
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,10,0"
-                Command="{Binding CancelCommand}"
-                Content="取消"
-                FontSize="{DynamicResource FontSize.H2.Title}"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.Cancel}"
-                Style="{StaticResource ButtonWarning}" />
-            <Button
-                Width="80"
-                Height="40"
-                Margin="10,0,10,0"
-                Command="{Binding ConfirmCommand}"
-                Content="确认"
-                FontSize="{DynamicResource FontSize.H2.Title}"
-                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.Confirm}"
-                Style="{StaticResource ButtonPrimary}" />
-        </StackPanel>
+            Margin="-15,15,-15,-15"
+            Style="{DynamicResource Dialog.Footer}">
+            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Command="{Binding ConfirmCommand}"
+                    Content="确定"
+                    Style="{DynamicResource Dialog.PrimaryButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.Confirm}" />
+                <Button
+                    Command="{Binding CancelCommand}"
+                    Content="取消"
+                    Style="{DynamicResource Dialog.DefaultButton}"
+                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferParamDialog.Cancel}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

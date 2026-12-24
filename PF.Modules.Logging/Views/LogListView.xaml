@@ -19,7 +19,7 @@
 
     <UserControl.Resources>
         <local:LogLevelToBrushConverter x:Key="LogLevelToBrushConverter" />
-        <local:LogLevelToSymbolConverter x:Key="LogLevelToSymbolConverter" />
+        <local:LogLevelToIconKindConverter x:Key="LogLevelToIconKindConverter" />
         <local:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
         <local:NullToTextConverter x:Key="NullToTextConverter" NullText="全部" />
@@ -44,7 +44,7 @@
                             Header="复制选中内容"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LoggingListView.CopySelected}">
                             <MenuItem.Icon>
-                                <TextBlock Text="📋" />
+                                <pf:PackIcon Width="16" Height="16" Kind="ContentCopy" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem
@@ -52,7 +52,7 @@
                             Header="复制全部显示内容"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LoggingListView.CopyAll}">
                             <MenuItem.Icon>
-                                <TextBlock Text="📑" />
+                                <pf:PackIcon Width="16" Height="16" Kind="ClipboardTextOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
 
@@ -62,7 +62,7 @@
                             Header="清空日志"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LoggingListView.ClearLogs}">
                             <MenuItem.Icon>
-                                <TextBlock Text="🆑" />
+                                <pf:PackIcon Width="16" Height="16" Kind="Broom" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem
@@ -70,7 +70,7 @@
                             Header="刷新"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LoggingListView.Refresh}">
                             <MenuItem.Icon>
-                                <TextBlock Text="🔄️" />
+                                <pf:PackIcon Width="16" Height="16" Kind="Refresh" />
                             </MenuItem.Icon>
                         </MenuItem>
                     </ContextMenu>
@@ -116,16 +116,7 @@
                         Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss'}" />
 
-                    <TextBlock
-                        Grid.Column="1"
-                        Width="24"
-                        Margin="0,0,8,0"
-                        VerticalAlignment="Top"
-                        FontSize="{DynamicResource FontSize.Body.Standard}"
-                        Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
-                        Text="{Binding Level, Converter={StaticResource LogLevelToSymbolConverter}}"
-                        TextAlignment="Center"
-                        ToolTip="{Binding Level}" />
+                    <pf:PackIcon Grid.Column="1" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Top" Foreground="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}" Kind="{Binding Level, Converter={StaticResource LogLevelToIconKindConverter}}" ToolTip="{Binding Level}" />
 
 
 
@@ -164,10 +155,7 @@
                         CornerRadius="3"
                         Visibility="{Binding Exception, Converter={StaticResource NullToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                                Margin="0,0,2,0"
-                                FontSize="10"
-                                Text="⚠️" />
+                            <pf:PackIcon Margin="0,0,2,0" Width="12" Height="12" VerticalAlignment="Center" Foreground="{DynamicResource DangerTextBrush}" Kind="AlertOutline" />
                             <TextBlock
                                 FontSize="10"
                                 FontWeight="Medium"
@@ -251,11 +239,7 @@
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock
-                                                Width="20"
-                                                Margin="0,0,6,0"
-                                                Text="{Binding Converter={StaticResource LogLevelToSymbolConverter}}"
-                                                TextAlignment="Center" />
+                                            <pf:PackIcon Margin="0,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Kind="{Binding Converter={StaticResource LogLevelToIconKindConverter}}" />
                                             <TextBlock VerticalAlignment="Center" Text="{Binding Converter={StaticResource NullToTextConverter}}" />
                                         </StackPanel>
                                     </DataTemplate>
@@ -286,11 +270,7 @@
                                 BorderThickness="0"
                                 CornerRadius="4">
                                 <StackPanel Orientation="Horizontal">
-                                    <TextBlock
-                                        Margin="0,0,6,0"
-                                        VerticalAlignment="Center"
-                                        FontSize="{DynamicResource FontSize.Body.Standard}"
-                                        Text="📊" />
+                                    <pf:PackIcon Margin="0,0,6,0" VerticalAlignment="Center" Width="18" Height="18" Foreground="{DynamicResource AccentTextBrush}" Kind="ChartBar" />
                                     <TextBlock
                                         VerticalAlignment="Center"
                                         FontWeight="SemiBold"
@@ -339,13 +319,7 @@
                                 Margin="0,0,0,0"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center">
-                                <Path
-                                    Width="50"
-                                    Height="50"
-                                    Margin="0,0,0,0"
-                                    Data="M12,4A4,4 0 0,1 16,8A4,4 0 0,1 12,12A4,4 0 0,1 8,8A4,4 0 0,1 12,4M12,14C16.42,14 20,15.79 20,18V20H4V18C4,15.79 7.58,14 12,14Z"
-                                    Fill="#F1F3F5"
-                                    Stretch="Uniform" />
+                                <pf:PackIcon Width="40" Height="40" HorizontalAlignment="Center" Foreground="{DynamicResource ThirdlyTextBrush}" Kind="InboxOutline" />
                                 <TextBlock Margin="0,12,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="{DynamicResource FontSize.Body.Standard}"
