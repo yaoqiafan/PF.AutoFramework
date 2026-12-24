@@ -4,8 +4,31 @@
     <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFDesktopTargetFrameworks)</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <PackageReleaseNotes>
+v2.5.0 (2026-12-24) — net8 / net10 双目标，界面库 3.1.0 与界面改版
+
+[变更]
+- 依赖升级（全部子包提供 net8 / net10 两套程序集，本包同样双目标）：PF.Core 2.4.0、PF.Infrastructure 2.3.0、PF.Services 2.3.0、PF.Data 2.1.0、
+  PF.CommonTools 2.1.0、PF.SecsGem.DataBase 2.1.0、PF.UI.Infrastructure 2.1.0、PF.Application.Base 2.2.0、PF.Modules.Debug 2.3.0、
+  PF.Modules.Alarm / Identity / Logging / Parameter / Production / SecsGem 2.1.0、PF.AutoFramework.AgentSkills 1.0.2。
+  · 界面库升到 PF.UI.Resources 3.1.0，主窗口、弹窗、报警弹窗、调试页改版，按钮颜色按操作分类统一。
+  · 修复点侧边菜单卡顿、页面权限越级授权、注销后原页面仍可操作。
+  · log4net 3.6.0，修复 8 条中危公告。
+- 可选包（不进 Meta，用到的单独升）：PF.Vision.Halcon / PF.Modules.Halcon / PF.Vision.VisionMaster / PF.Modules.VisionMaster 2.1.0。
+
+[行为变更]
+- 「资源与例程」「VisionMaster 调试」页仅超级用户可用，已保存的授权不再生效；权限变化后自动离开无权限的页面。
+- 参数弹窗的确定 / 取消左右对调（确定在左）；需要选择的弹窗回车不会确认。
+- 点侧边菜单后约 0.3 秒切页；表格默认行高 36 → 40。
+
+[升级须知]
+- 框架包一起升级（各子包版本见 Meta 2.5.0）；项目 Directory.Packages.props 里固定的 log4net 改为 3.6.0（留在 3.3.2 会报 NU1109）、PF.UI.Resources 改为 3.1.0。
+- 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交；现场机器需装 .NET 10 桌面运行时。
+- 直接引用的子包（PF.Core / PF.Infrastructure / PF.Services 等）在 Directory.Packages.props 里一并升到上面的版本。
+- 界面侧要核对的写法（时间选择区宽度、PropertyGrid 搜索栏、已删除的控件、写死的白底）见 PF.UI.Infrastructure 2.1.0。
+- 已知告警：NPOI 2.7.6 带入的 SixLabors.ImageSharp 2.1.11 有 5 条公告，按框架用法评估后屏蔽；项目若经 NPOI / ImageSharp 处理外部来源图片（尤其 TIFF），自行重新评估。
+
 v2.4.0 (2026-12-12) — 受监控资源、例程与主控占用、IO 仿真镜像与输入屏蔽、调试观察页
 
 [变更]

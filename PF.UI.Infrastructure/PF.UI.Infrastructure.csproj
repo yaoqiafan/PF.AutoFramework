@@ -33,8 +33,41 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-12-24) — net8 / net10 双目标，界面库 3.1.0，弹窗改版与公共页面样式（需 PF.UI.Resources 3.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+- ScaledImage.Path 附加属性：大图后台解码、最宽 1920 像素、结果缓存；TrimTransparent（默认 false）显示前裁掉图片四周的透明留白。
+- ThemedLogo 附加属性：透明底单色 LOGO 在深色主题下自动换成亮绿色。
+- PageIcon 页头图标控件、ButtonIcon.Kind 按钮矢量图标附加属性。
+- Styles/PageStyles.xaml（Page.Card / Page.Section / Page.*Button / Page.Tag）与 Dialog/DialogStyles.xaml（Dialog.Footer / Dialog.PrimaryButton / Dialog.DefaultButton / Dialog.PropertyGrid），业务页面和弹窗可直接使用。
+- PFDialogViewModelBase.CanResize（默认 true，行为不变）：重写为 false 时弹窗不能拉伸 / 最大化。
+- MachineStateTextConverter、CommunicationStatusTextConverter：工站状态 / 运行模式 / 通讯状态转中文。
+
+[依赖]
+- PF.UI.Resources 2.2.0 → 3.1.0（PF.UI.Controls / PF.UI.Shared 同为 3.1.0，必须一起升）。外观变化见 PF.UI.Resources 3.0.0、3.1.0 发布说明：浅色主题由近白改为淡橄榄绿，深色主题拉开底色 / 面板 / 边框的明度。
+
+[变更]
+- 菜单分组图标 1.png～11.png 移到本包 Images/MenuGroup/；项目 GroupIcon 写的旧地址自动转换，不用改。
+- 弹窗外壳有了底色和标题栏渐变，标题 20 号字；去掉最小化按钮（弹窗是模态的，最小化后像死机）。
+- 提示弹窗用主题图标，「是(Y) / 否(N)」改为「是 / 否」；输入弹窗打开即可输入，回车 = 确定，Esc = 取消。
+
+[行为变更]
+- 只有「确定」的提示弹窗可用回车和 Esc 关闭；有「取消」时 Esc 等于取消；需要选择的弹窗回车不会确认，防止扫码枪误触发。
+- 下拉框宽度按看得见的项计算，要固定设 pf:DropDownElement.ConsistentWidth=True；代码里取屏幕外下拉项的容器会得到 null。
+- 表格默认行高 36 → 40（自己写了 RowHeight 的不变）。
+
+[升级须知]
+- 框架包一起升级（各子包版本见 Meta 2.5.0）；项目 Directory.Packages.props 里固定的 log4net 改为 3.6.0（留在 3.3.2 会报 NU1109）、PF.UI.Resources 改为 3.1.0。
+- 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交；现场机器需装 .NET 10 桌面运行时。
+- 只升 PF.UI.Resources、不升框架，主窗口加载菜单图标会抛异常。
+- 业务弹窗自己没设底色的，现在显示 RegionBrush（原来是透明 / 黑底）；写死白底的页面会显得突兀，改用 RegionBrush。
+- 项目自己的 PropertyGrid 设了 ShowSortButton=False 的，搜索栏现在会显示出来，要隐藏另加 ShowSearchBar=False。
+- 用了 DateTimeSelectorCardHorizontalStyle 的页面：最小宽度由约 563 px 变为约 681 px，放在 600 px 固定列里会裁掉结束时间的日历按钮。该列改为 Width="Auto"，放不下的改用 DateTimeSelectorLegacyCardHorizontalStyle。
+- 用到 Chip / PopupWindow / pf:NotifyIcon / NullableToVisibilityConverter 等已删除内容的，按 PF.UI 发布说明替换。
+
 v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
 [版本说明]

@@ -12,8 +12,15 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <PackageReleaseNotes>
+v1.0.2 (2026-12-24) — 规范补充（配合框架 Meta 2.5.0）
+
+[变更]
+- pf-upgrade：新增"把项目从 .NET 8 切到 .NET 10"：前提、新老项目各改哪些文件、常见报错处理、验证与回滚。
+- pf-ui-page：图标用矢量图标（ButtonIcon / PageIcon）；按钮颜色按操作分类的对照表。
+- pf-new-station：「资源与例程」页改为仅超级用户可用。
+
 v1.0.1 (2026-12-12) — 规范补充（配合框架 Meta 2.4.0）
 
 [变更]

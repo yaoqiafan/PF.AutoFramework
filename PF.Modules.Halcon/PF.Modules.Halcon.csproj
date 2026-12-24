@@ -4,8 +4,18 @@
   <PropertyGroup>
     <IsModuleProject>true</IsModuleProject>
     <IsPackable>true</IsPackable>
-    <Version>2.0.0</Version>
+    <Version>2.1.0</Version>
     <PackageReleaseNotes>
+v2.1.0 (2026-12-24) — net8 / net10 双目标，调试页改版（需 PF.UI.Infrastructure 2.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+
+[变更]
+- 视觉调试页与视觉包编辑器统一为同一套卡片、按钮、字号，去掉写死的颜色。
+- 按钮颜色按操作分类统一：连接主题色、启动绿、断开橙、复位蓝、停止红、模拟报警与删除红虚线，其余灰；表情符号图标换成矢量图标。
+- net10 依赖组不含 System.Drawing.Common（WindowsDesktop 共享框架已自带）。
+
 v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
 [版本说明]

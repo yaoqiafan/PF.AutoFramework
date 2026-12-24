@@ -3,8 +3,17 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.0</Version>
+		<Version>2.4.0</Version>
 		<PackageReleaseNotes>
+v2.4.0 (2026-12-24) — net8 / net10 双目标，仅超级用户页面判定
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+- DefaultPermissions.IsSuperUserOnlyView：判断页面是否仅超级用户可用（登记在 SuperUser 等级且管理员默认列表里没有）。
+
+[行为变更]
+- IUserService.HasPagePermission 的约定：仅超级用户可用的页面对其他账号一律拒绝，账号里已保存的旧授权不再生效（实现见 PF.Services 2.3.0）。
+
 v2.3.0 (2026-12-12) — 受监控资源、例程与主控占用、IO 仿真镜像与输入屏蔽、HardwareInputConfig 标准实现
 
 [新增 — 受监控资源]

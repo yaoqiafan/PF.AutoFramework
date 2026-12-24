@@ -13,8 +13,18 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-12-24) — net8 / net10 双目标，参数页与参数弹窗改版（需 PF.UI.Infrastructure 2.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+
+[变更]
+- 参数页读取数据时改为骨架屏（200 ms 内完成则不显示），保存时仍为遮罩。
+- 参数修改弹窗的名称、描述、类别、类型改为只读说明卡片，参数行 18 号字、长名称不再截断，不再显示排序和搜索栏。
+- 弹窗统一版式与字号：确定在左、取消在右（参数弹窗原来相反），取消不再是黄色。
+
 v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
 [版本说明]

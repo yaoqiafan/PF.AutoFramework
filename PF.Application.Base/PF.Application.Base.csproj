@@ -3,8 +3,33 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-24) — net8 / net10 双目标，启动屏参数，主窗口改版与菜单卡顿修复（需 PF.Core 2.4.0、PF.Services 2.3.0、PF.UI.Infrastructure 2.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+- 公共参数新增「D.启动屏参数」：窗口样式、背景浓度、浅色 / 深色 LOGO 图片路径，以及五个动画开关；默认值与控件库一致，重启软件后生效。LOGO 图片不存在或损坏时用默认 LOGO 并记 Warn 日志。
+
+[变更]
+- 「启用加载界面详细日志」从系统参数移到启动屏分组，配置键 EnableDetailedLog 不变，现场已保存的值照常生效。
+- 主窗口切换主题只替换色板，不重载整套样式；PFApplicationBase.UpdateSkin 签名不变，Violet 按浅色处理（控件库没有这套色板）。
+- 标题栏、侧边菜单、底部状态栏统一微立体质感：菜单分组可动画展开 / 收起，选中块滑动切换；状态栏高度 35 → 40，设备与报警状态改用胶囊；标题栏徽章增加 UI（控件库）版本，LOGO 跟随深浅主题（项目自己设过 UIIcon 的不受影响）。
+
+[行为变更]
+- 点侧边菜单后等动画播完（0.3 秒）再切页，连点只打开最后一个；关闭系统动画或远程桌面时不等待。
+- 注销、换成低权限账号或无操作超时降级后，当前账号没有权限的页面自动回到运行界面，未保存的修改会丢弃。
+- net10 目标不再设置 ServicePointManager.SecurityProtocol（SYSLIB0014 过时，框架不用）；net8 不变。项目自己用 WebRequest / WebClient 访问 HTTPS 的，切 net10 时改用 HttpClient。
+
+[修复]
+- 点侧边菜单卡顿（大图在界面线程解码、页面生成与动画抢时间）。
+- 主窗口没有标题，任务管理器里显示为无名程序；现取公共参数的软件名（项目自己设过 Title 的不覆盖）。
+- 最大化后窗口边线不可见；没有最大化时四角边线被 Win11 圆角切断。
+
+[升级须知]
+- 框架包一起升级（各子包版本见 Meta 2.5.0）；项目 Directory.Packages.props 里固定的 log4net 改为 3.6.0（留在 3.3.2 会报 NU1109）、PF.UI.Resources 改为 3.1.0。
+- 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交；现场机器需装 .NET 10 桌面运行时。
+
 v2.1.0 (2026-12-12) — 注册受监控资源登记表、例程运行器、IO 输入屏蔽服务（需 PF.Core 2.3.0、PF.Services 2.2.0）
 
 [新增]

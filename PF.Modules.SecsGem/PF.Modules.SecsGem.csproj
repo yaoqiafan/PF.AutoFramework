@@ -14,8 +14,18 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.1</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-12-24) — net8 / net10 双目标，SECS 调试页改版（需 PF.UI.Infrastructure 2.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+
+[变更]
+- SECS/GEM 调试页统一为同一套卡片、按钮、字号；系统消息框改为框架弹窗。报文收发逻辑不变。
+- 按钮颜色按操作分类统一：连接主题色、启动绿、断开橙、复位蓝、停止红、模拟报警与删除红虚线，其余灰；表情符号图标换成矢量图标。
+- 弹窗统一版式与字号：确定在左、取消在右（参数弹窗原来相反），取消不再是黄色。
+
 v2.0.1 (2026-11-20) — 系统参数由 SECS 服务管理时只读（需 PF.Infrastructure 2.1.0）
 
 [变更]

@@ -16,8 +16,19 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-24) — net8 / net10 双目标，log4net 升级，页面权限收紧（需 PF.Core 2.4.0、PF.Infrastructure 2.3.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+
+[变更]
+- log4net 3.3.2 → 3.6.0，修复 8 条中危公告；日志格式、文件名与滚动规则不变。
+
+[行为变更]
+- 仅超级用户可用的页面（「资源与例程」「VisionMaster 调试」等）对其他账号一律拒绝，账号里已保存的旧授权不再生效。
+
 v2.2.0 (2026-12-12) — 受监控资源登记、例程运行、IO 输入屏蔽服务（需 PF.Core 2.3.0、PF.Infrastructure 2.2.0）
 
 [新增]

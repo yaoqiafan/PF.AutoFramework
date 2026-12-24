@@ -11,8 +11,20 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.0.0</Version>
+		<Version>2.1.0</Version>
 		<PackageReleaseNotes>
+v2.1.0 (2026-12-24) — net8 / net10 双目标，报警弹窗与异常中心改版（需 PF.UI.Infrastructure 2.1.0）
+
+[新增]
+- 同时提供 net8.0 与 net10.0 两套程序集（WPF 包为 net8.0-windows / net10.0-windows），业务项目按自己的目标框架自动选用；.NET 8 项目不需要切换。
+
+[变更]
+- 报警弹窗按等级着色（边框、标题栏、报警内容用等级实色，下方卡片跟随深浅主题），正文 18 号、报警内容 24 号；配图与排故文字等高并自动裁掉透明留白，高度随内容变化、内容区最高 640。「异常复位」位置不变。
+- 异常中心与其他页面统一为同一套卡片、按钮、字号；读取数据时显示骨架屏。
+
+[修复]
+- 异常中心历史表格选中行的高亮被等级底色盖住，等级改用徽章显示。
+
 v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
 
 [版本说明]
