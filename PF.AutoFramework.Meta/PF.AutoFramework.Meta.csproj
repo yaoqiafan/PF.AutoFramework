@@ -4,8 +4,17 @@
     <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFDesktopTargetFrameworks)</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.5.0</Version>
+    <Version>2.5.1</Version>
     <PackageReleaseNotes>
+v2.5.1 (2026-12-24) — 修复 SECS 变量参数导入后无法写入数据库
+
+[变更]
+- 依赖升级：PF.SecsGem.DataBase 2.1.1（变量没填默认值时整次保存失败）、PF.Modules.SecsGem 2.1.1（保存失败时显示并记录真正原因），其余同 2.5.0。
+
+[升级须知]
+- 项目 Directory.Packages.props 里直接写了 PF.SecsGem.DataBase 的，一并改为 2.1.1。
+- 之前导入变量参数提示"写入数据库失败"的机台，升级后需重新导入一次。
+
 v2.5.0 (2026-12-24) — net8 / net10 双目标，界面库 3.1.0 与界面改版
 
 [变更]

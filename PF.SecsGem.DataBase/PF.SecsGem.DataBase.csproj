@@ -13,8 +13,15 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <PackageReleaseNotes>
+v2.1.1 (2026-12-24) — 修复变量没填默认值时整次保存失败
+
+[修复 — VIDEntity]
+- 变量（VID）没填默认值时 Value 为 null，而数据库该列不允许为空，导致整次保存回滚（NOT NULL constraint failed: VIDs.Value）。
+  现象：SECS 调试页导入 / 保存变量参数提示"写入数据库（SecsGemConfig.db）失败，重启后会丢失"。现在按空字符串保存。
+- 表结构不变，不需要迁移。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标
 
 [新增]

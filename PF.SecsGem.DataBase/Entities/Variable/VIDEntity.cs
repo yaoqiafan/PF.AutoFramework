@@ -58,7 +58,8 @@ namespace PF.SecsGem.DataBase.Entities.Variable
                 Description = vID.Description,
                 Comment = vID.Comment,
                 Type = vID.DataType.ToString(),
-                Value = vID.Value?.ToString()
+                // 没填默认值的变量 Value 为 null，而库里该列 NOT NULL：不转成空串会让整次保存回滚
+                Value = vID.Value?.ToString() ?? string.Empty
             };
         }
 

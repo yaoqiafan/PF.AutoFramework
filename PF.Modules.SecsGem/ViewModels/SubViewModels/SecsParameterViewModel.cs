@@ -655,7 +655,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 await scope.SaveChangesAsync();
                 return true;
             }
-            catch (Exception ex) { _log.Append(null, $"Validate 参数持久化失败: {ex.Message}", isSystem: true); return false; }
+            catch (Exception ex) { LogPersistFailure("Validate", ex); return false; }
         }
 
         private async Task<bool> SaveSystemToDbAsync(SecsGemSystemParam sys)
@@ -667,7 +667,7 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 await scope.SaveChangesAsync();
                 return true;
             }
-            catch (Exception ex) { _log.Append(null, $"System 参数持久化失败: {ex.Message}", isSystem: true); return false; }
+            catch (Exception ex) { LogPersistFailure("System", ex); return false; }
         }
 
         private async Task<bool> SaveFormulaToDbAsync()
@@ -684,7 +684,21 @@ namespace PF.Modules.SecsGem.ViewModels.SubViewModels
                 await scope.SaveChangesAsync();
                 return true;
             }
-            catch (Exception ex) { _log.Append(null, $"Formula 参数持久化失败: {ex.Message}", isSystem: true); return false; }
+            catch (Exception ex) { LogPersistFailure("Formula", ex); return false; }
+        }
+
+        /// <summary>
+        /// 记录写库失败的原因：页面日志和日志文件各一条。EF 的 DbUpdateException 外层只有"见内部异常"，
+        /// 真正原因（约束、文件被锁等）在最内层，必须取出来。
+        /// </summary>
+        private void LogPersistFailure(string paramKind, Exception ex)
+        {
+            var cause = ex.GetBaseException().Message;
+            _log.Append(null, $"{paramKind} 参数持久化失败: {cause}", isSystem: true);
+            var container = ContainerLocator.Container;
+            if (container != null && container.IsRegistered<PF.Core.Interfaces.Logging.ILogService>())
+                container.Resolve<PF.Core.Interfaces.Logging.ILogService>()
+                    .Error($"[SECS调试] {paramKind} 参数写入 SecsGemConfig.db 失败：{cause}", "SecsGem", ex);
         }
 
         /// <summary>写库成功记成功日志；失败则明确提示"已在内存生效但未写入数据库"。</summary>
