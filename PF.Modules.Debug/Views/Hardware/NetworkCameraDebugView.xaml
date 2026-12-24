@@ -19,6 +19,7 @@
           本页无内嵌参数表单，参数类样式（FieldLabel/ReadOnlyValue 等）不在此声明。  -->
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
             <Setter Property="Padding" Value="15" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -169,7 +170,7 @@
                             Command="{Binding ResetCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+NetworkCameraDebugView.Reset}"
                             Content="复位"
-                            Style="{DynamicResource ButtonWarning}" />
+                            Style="{DynamicResource ButtonDefault}" />
                         <Button
                             Height="32"
                             Command="{Binding ShowParamDialogCommand}"

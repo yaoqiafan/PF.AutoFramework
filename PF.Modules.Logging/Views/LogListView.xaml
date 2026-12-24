@@ -31,7 +31,7 @@
 
             <Setter Property="BorderThickness" Value="1,1,1,1" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Padding" Value="8,3" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
             <Setter Property="Focusable" Value="True" />
             <Setter Property="Background" Value="Transparent" />
@@ -112,8 +112,8 @@
                         Margin="0,0,12,0"
                         VerticalAlignment="Top"
                         FontFamily="Consolas"
-                        FontSize="15"
-                        Foreground="{DynamicResource TextIconBrush}"
+                        FontSize="13"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss'}" />
 
                     <TextBlock
@@ -177,6 +177,7 @@
                     </Border>
 
                     <Border
+                        Background="{DynamicResource SecondaryRegionBrush}"
                         Grid.Row="1"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
@@ -214,7 +215,7 @@
 
     <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
 
-        <Border BorderBrush="{DynamicResource SecondaryBorderBrush}" BorderThickness="2">
+        <Border Background="{DynamicResource RegionBrush}" BorderBrush="{DynamicResource SecondaryBorderBrush}" BorderThickness="2">
             <Grid Margin="5">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />

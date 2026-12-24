@@ -23,6 +23,7 @@
 
             <!-- ── 顶部：设备头部信息卡 ────────────────────────────────────────── -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -44,12 +45,7 @@
                         Height="48"
                         Margin="0,0,15,0"
                         CornerRadius="8">
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"
-                            FontSize="{DynamicResource FontSize.H1.Large}"
-                            Foreground="{DynamicResource TextIconBrush}"
-                            Text="&#xE7FC;" />
+                        <pf:PackIcon Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}" Kind="ExpansionCard" />
                     </Border>
 
                     <!-- 设备名称 + 描述 -->
@@ -89,13 +85,13 @@
                             Command="{Binding ResetCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+CardDebugView.Reset}"
                             Content="板卡复位"
-                            Style="{DynamicResource ButtonWarning}" />
+                            Style="{DynamicResource ButtonDefault}" />
                             <Button
                             Height="32"
                             Command="{Binding SimulateAlarmCommand}"
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+CardDebugView.SimulateAlarm}"
                             Content="模拟报警测试"
-                            Style="{DynamicResource ButtonDanger}" />
+                            Style="{DynamicResource ButtonDefault}" />
                     </StackPanel>
 
                     <!-- 状态指示 -->
@@ -146,6 +142,7 @@
 
             <!-- ── 下方：板卡规格看板 ─────────────────────────────────────────── -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="1"
                 Padding="20"
                 BorderBrush="{DynamicResource BorderBrush}"

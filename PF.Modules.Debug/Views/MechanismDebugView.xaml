@@ -33,7 +33,7 @@
 
                     <ListBox Margin="4,0,4,4"
                              Background="Transparent"
-                             BorderBrush="{DynamicResource TextIconBrush}"
+                             BorderBrush="{DynamicResource BorderBrush}"
                              BorderThickness="1"
                              ItemsSource="{Binding NavItems}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -71,8 +71,18 @@
                                                    VerticalAlignment="Center"
                                                    FontSize="10"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{Binding StateBrush}"
-                                                   Text="{Binding StateText}" />
+                                                   Text="{Binding StateText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{Binding StateBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -156,7 +166,7 @@
                                                     VerticalAlignment="Center"
                                                     FontSize="{DynamicResource FontSize.H3.Subtitle}"
                                                     Foreground="{DynamicResource SecondaryTextBrush}"
-                                                    Text="请选择具体硬件设备进行调试" />
+                                                    Text="请从左侧选择模组进行调试" />
                                             </ControlTemplate>
                                         </Setter.Value>
                                     </Setter>

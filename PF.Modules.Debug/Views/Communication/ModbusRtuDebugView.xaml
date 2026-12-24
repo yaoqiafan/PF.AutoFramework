@@ -29,6 +29,7 @@
 
             <!--  头部信息卡  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -58,8 +59,13 @@
                             Margin="0,0,15,0"
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.Body.Standard}"
-                            FontWeight="SemiBold"
-                            Text="{Binding StatusText, StringFormat='状态：{0}'}" />
+                            FontWeight="SemiBold">
+<TextBlock.Text>
+<Binding Path="StatusText" StringFormat="状态：{0}">
+<Binding.Converter><uiconv:CommunicationStatusTextConverter xmlns:uiconv="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure" /></Binding.Converter>
+</Binding>
+</TextBlock.Text>
+</TextBlock>
                         <Button
                             Height="32"
                             Margin="0,0,10,0"
@@ -86,6 +92,7 @@
 
             <!--  读写测试面板  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
@@ -217,6 +224,7 @@
 
             <!--  原始报文直发：PDU 透传（不校验功能码回显，从站异常响应原样返回），从站地址/CRC 自动补全  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="2"
                 Margin="0,0,0,15"
                 Padding="12"
@@ -265,6 +273,7 @@
 
             <!--  日志：只读多行文本框，支持鼠标框选 + Ctrl+C 复制（含每次事务的原始报文十六进制）  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="3"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"

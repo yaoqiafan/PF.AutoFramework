@@ -22,6 +22,7 @@
 
         <!--  通道级参数：角色/接收目录/内存阈值，整个通道只有一份，常驻可见，不随选中的 Lane 变化  -->
         <Border
+            Background="{DynamicResource RegionBrush}"
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="10"
@@ -51,6 +52,7 @@
             </Grid.ColumnDefinitions>
 
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Column="0"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -107,6 +109,7 @@
             </Border>
 
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Column="2"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"

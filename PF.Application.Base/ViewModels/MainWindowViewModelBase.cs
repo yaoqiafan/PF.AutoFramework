@@ -14,12 +14,14 @@ using PF.UI.Controls;
 using PF.UI.Infrastructure.Navigation;
 using PF.UI.Infrastructure.PrismBase;
 using PF.UI.Shared.Data;
+using PF.UI.Shared.Tools;
 using Prism.Commands;
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace PF.Application.Base.ViewModels
 {
@@ -42,6 +44,10 @@ namespace PF.Application.Base.ViewModels
         private CancellationTokenSource _cts;
         private Task _runningTask;
         private string _currentViewName = string.Empty;
+
+        // 点菜单后等涟漪铺满、选中块滑到位再切页的毫秒数：建页面会占住界面线程，同时进行时动画会停在半路
+        private const int MenuNavigationDelayMs = 300;
+        private DispatcherTimer? _pendingNavigation;
 
         // 子类在 PollDeviceStatuses() 中使用，Splash 后由 OnLoading 延迟解析
         /// <summary>硬件管理服务（Splash 完成后延迟解析，供子类 PollDeviceStatuses 使用）。</summary>
@@ -100,9 +106,12 @@ namespace PF.Application.Base.ViewModels
             });
 
             NavigateToAlarmCenterCmd = new DelegateCommand(() =>
+            {
+                CancelPendingNavigation();
                 RegionManager.RequestNavigate(
                     NavigationConstants.Regions.SoftwareViewRegion,
-                    NavigationConstants.Views.AlarmCenterView));
+                    NavigationConstants.Views.AlarmCenterView);
+            });
 
             // 状态栏「当前权限」点击：弹出登录框切换账号（与侧边栏「权限获取」同一个对话框）
             ShowLoginDialogCmd = new DelegateCommand(() =>
@@ -200,6 +209,7 @@ namespace PF.Application.Base.ViewModels
             {
                 System.Windows.Application.Current.Dispatcher.Invoke(() =>
                 {
+                    CancelPendingNavigation();
                     if (RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion))
                     {
                         var region = RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion];
@@ -216,6 +226,7 @@ namespace PF.Application.Base.ViewModels
             LogService?.Info("检测到无操作超时，权限自动重置为 Operator", "IdleMonitor");
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
+                CancelPendingNavigation();
                 if (RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion))
                 {
                     var region = RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion];
@@ -322,6 +333,7 @@ namespace PF.Application.Base.ViewModels
         {
             if (args?.Info is not SideMenuItem sideMenuItem) return;
             if (sideMenuItem.Tag is not NavigationItem navItem || string.IsNullOrEmpty(navItem.ViewName)) return;
+            CancelPendingNavigation();
 
             string viewName = navItem.ViewName;
             string category = NavigationConstantMapper.GetCategory(viewName);
@@ -354,8 +366,7 @@ namespace PF.Application.Base.ViewModels
                 _currentViewName = viewName;
                 var parameters = new NavigationParameters();
                 parameters.Add("TargetParamType", viewName);
-                RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
-                    NavigationConstants.Views.ParameterView, NavigationComplete, parameters);
+                NavigateAfterMenuAnimation(viewName, NavigationConstants.Views.ParameterView, parameters);
                 return;
             }
 
@@ -363,7 +374,7 @@ namespace PF.Application.Base.ViewModels
             {
                 case nameof(NavigationConstants.Views):
                     _currentViewName = viewName;
-                    RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion, viewName, NavigationComplete);
+                    NavigateAfterMenuAnimation(viewName, viewName);
                     break;
                 case nameof(NavigationConstants.Dialogs):
                     DialogService.ShowDialog(NavigationConstants.Dialogs.LoginView, _ => { });
@@ -373,10 +384,46 @@ namespace PF.Application.Base.ViewModels
                     if (_containerProvider.IsRegistered<object>(viewName))
                     {
                         _currentViewName = viewName;
-                        RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion, viewName, NavigationComplete);
+                        NavigateAfterMenuAnimation(viewName, viewName);
                     }
                     break;
             }
+        }
+
+        /// <summary>
+        /// 等菜单动画播完再切页；期间又点了别的菜单、切换用户或设备开始运行时作废（<see cref="CancelPendingNavigation"/>）。
+        /// 系统关闭动画或远程桌面时不等待。
+        /// </summary>
+        private void NavigateAfterMenuAnimation(string menuViewName, string targetView, NavigationParameters? parameters = null)
+        {
+            void Navigate() => RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
+                targetView, NavigationComplete, parameters ?? new NavigationParameters());
+
+            if (!AnimationAssist.IsEnabled)
+            {
+                Navigate();
+                return;
+            }
+
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MenuNavigationDelayMs) };
+            timer.Tick += (_, _) =>
+            {
+                CancelPendingNavigation();
+                // 等待期间设备可能刚好开始运行：受保护页面不再打开
+                if (DefaultPermissions.IsProtectedView(menuViewName)
+                    && IsMachineLocked(_machineState)
+                    && CurrentUser?.Root < UserLevel.SuperUser)
+                    return;
+                Navigate();
+            };
+            _pendingNavigation = timer;
+            timer.Start();
+        }
+
+        private void CancelPendingNavigation()
+        {
+            _pendingNavigation?.Stop();
+            _pendingNavigation = null;
         }
 
         private static bool IsParameterView(string viewName) =>
@@ -398,6 +445,7 @@ namespace PF.Application.Base.ViewModels
             _currentViewName = NavigationConstants.Views.HomeView;
             System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(() =>
             {
+                CancelPendingNavigation();
                 RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
                     NavigationConstants.Views.HomeView, _ => { });
                 SelectedMenuItem = null;
@@ -435,6 +483,9 @@ namespace PF.Application.Base.ViewModels
 
             // .NET 运行时版本（原样显示，如 8.0.x）
             RuntimeVersion = Environment.Version.ToString();
+
+            // 界面控件库（PF.UI.Controls）版本，三段
+            UIVersion = typeof(SideMenu).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
 
             StartPolling();
         }
@@ -517,6 +568,14 @@ namespace PF.Application.Base.ViewModels
         {
             get => _softWareVersion;
             set => SetProperty(ref _softWareVersion, value);
+        }
+
+        private string _uiVersion = string.Empty;
+        /// <summary>界面控件库（PF.UI.Controls）版本（绑定到主窗口标题栏 UI 徽章）。</summary>
+        public string UIVersion
+        {
+            get => _uiVersion;
+            set => SetProperty(ref _uiVersion, value);
         }
 
         private string _runtimeVersion = string.Empty;

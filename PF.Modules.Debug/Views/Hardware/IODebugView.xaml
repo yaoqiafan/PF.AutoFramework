@@ -244,6 +244,7 @@
             </Grid.RowDefinitions>
 
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -326,12 +327,12 @@
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.Reset}"
                             Command="{Binding ResetCommand}"
                             Content="模块复位"
-                            Style="{DynamicResource ButtonWarning}" />
+                            Style="{DynamicResource ButtonDefault}" />
                         <Button
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+IODebugView.SimulateAlarm}"
                             Command="{Binding SimulateAlarmCommand}"
                             Content="模拟报警测试"
-                            Style="{DynamicResource ButtonDanger}" />
+                            Style="{DynamicResource ButtonDefault}" />
                     </StackPanel>
 
                     <StackPanel
@@ -349,7 +350,7 @@
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"
-                                Text="{Binding IsConnected, StringFormat='{}{0}'}" />
+                                Text="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=未连接;已连接}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -363,6 +364,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Column="0"
                     Padding="15"
                     BorderBrush="{DynamicResource BorderBrush}"
@@ -458,6 +460,7 @@
                 </Border>
 
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Column="2"
                     Padding="15"
                     BorderBrush="{DynamicResource BorderBrush}"

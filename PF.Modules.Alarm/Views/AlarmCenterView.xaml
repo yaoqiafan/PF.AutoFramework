@@ -247,65 +247,56 @@
                     </Border>
 
                     <!--  历史记录表格  -->
-                    <DataGrid
-                        pf:Empty.ShowEmpty="True"
-                        Grid.Row="1"
-                        AutoGenerateColumns="False"
-                        CanUserAddRows="False"
-                        CellStyle="{StaticResource SeverityCellStyle}"
-                        EnableRowVirtualization="True"
-                        Foreground="{DynamicResource PrimaryTextBrush}"
-                        GridLinesVisibility="Horizontal"
-                        HeadersVisibility="Column"
-                        IsReadOnly="True"
-                        ItemsSource="{Binding HistoricalAlarms}"
-                        RowStyle="{StaticResource SeverityRowStyle}"
-                        SelectedItem="{Binding SelectedAlarm}"
-                        SelectionMode="Single">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding SeverityDisplay}"
-                                Header="级别" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding Category}"
-                                Header="分类" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding ErrorCode}"
-                                Header="代码" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding Source}"
-                                Header="来源" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding Message}"
-                                Header="描述" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding TriggerTime, StringFormat='yyyy-MM-dd HH:mm:ss'}"
-                                Header="触发时间" />
-                            <DataGridTextColumn
-                                Width="auto"
-                                Binding="{Binding ClearTime, StringFormat='yyyy-MM-dd HH:mm:ss'}"
-                                Header="清除时间" />
+                    <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                    <pf:SkeletonPanel Grid.Row="1" IsLoading="{Binding IsQuerying}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                        <DataGrid
+                            pf:Empty.ShowEmpty="True"
+                            AutoGenerateColumns="False"
+                            CanUserAddRows="False"
+                            CellStyle="{StaticResource SeverityCellStyle}"
+                            EnableRowVirtualization="True"
+                            Foreground="{DynamicResource PrimaryTextBrush}"
+                            GridLinesVisibility="Horizontal"
+                            HeadersVisibility="Column"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding HistoricalAlarms}"
+                            RowStyle="{StaticResource SeverityRowStyle}"
+                            SelectedItem="{Binding SelectedAlarm}"
+                            SelectionMode="Single">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding SeverityDisplay}"
+                                    Header="级别" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding Category}"
+                                    Header="分类" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding ErrorCode}"
+                                    Header="代码" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding Source}"
+                                    Header="来源" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding Message}"
+                                    Header="描述" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding TriggerTime, StringFormat='yyyy-MM-dd HH:mm:ss'}"
+                                    Header="触发时间" />
+                                <DataGridTextColumn
+                                    Width="auto"
+                                    Binding="{Binding ClearTime, StringFormat='yyyy-MM-dd HH:mm:ss'}"
+                                    Header="清除时间" />
 
-                        </DataGrid.Columns>
-                    </DataGrid>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </pf:SkeletonPanel>
 
-                    <!--  查询中遮罩  -->
-                    <Grid Grid.Row="1" Visibility="{Binding IsQuerying, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <pf:LoadingCircle Width="50" Height="50" />
-                            <TextBlock
-                                Margin="0,15,0,0"
-                                FontSize="{DynamicResource FontSize.Body.Standard}"
-                                Foreground="{DynamicResource SecondaryTextBrush}"
-                                Text="正在查询数据库..." />
-                        </StackPanel>
-                    </Grid>
                 </Grid>
 
                 <!--  分页 Footer  -->
@@ -401,35 +392,29 @@
                                 Width="100"
                                 Height="30"
                                 Margin="0,0,8,0"
-                                Background="#E53935"
-                                BorderThickness="0"
+                                Style="{StaticResource ButtonDefault}"
                                 Command="{Binding ClearAllCommand}"
                                 Content="⟳ 确认全部"
                                 FontWeight="Bold"
-                                Foreground="White"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearAllAlarms}"
                                 ToolTip="清除当前用户有权限清除的所有活跃报警（软确认，不触发硬件复位），权限不足的条目保留" />
                             <Button
                                 Width="100"
                                 Height="30"
                                 Margin="0,0,8,0"
-                                Background="#FB8C00"
-                                BorderThickness="0"
+                                Style="{StaticResource ButtonPrimary}"
                                 Command="{Binding ClearSelectedCommand}"
                                 Content="✓ 确认/清除"
-                                Foreground="White"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearSelectedAlarm}"
                                 ToolTipService.ShowOnDisabled="True"
                                 ToolTip="清除选中的单条报警记录（软确认）；当前用户权限不足时不可用" />
                             <Button
                                 Width="110"
                                 Height="30"
-                                Background="#1565C0"
-                                BorderThickness="0"
+                                Style="{StaticResource ButtonDefault}"
                                 Command="{Binding SystemResetCommand}"
                                 Content="🔄 系统复位"
                                 FontWeight="Bold"
-                                Foreground="White"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SystemReset}"
                                 ToolTip="触发全线系统复位：清除所有活跃报警并执行硬件回待机位；需当前用户权限覆盖所有活跃报警的清除等级" />
                         </StackPanel>

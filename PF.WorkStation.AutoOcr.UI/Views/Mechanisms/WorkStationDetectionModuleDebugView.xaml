@@ -18,7 +18,9 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="15,10"
-            Background="#2C3E50"
+            Background="{DynamicResource RegionBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
             CornerRadius="6">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -35,13 +37,12 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize=" 14"
-                        Foreground=" #AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text=" 当前模组 ：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize=" 18"
                         FontWeight="Bold"
-                        Foreground="White"
                         Text="{Binding DetectionModule.MechanismName}" />
                 </StackPanel>
 
@@ -53,30 +54,28 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize=" 14"
-                        Foreground=" #aab7b8"
-                        Text="已初始化（IsInitial):" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="已初始化：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize=" 16"
                         FontWeight="Bold"
-                        Foreground="#00e676"
-                        Text="{Binding DetectionModule.IsInitialized}" />
+                        Text="{Binding DetectionModule.IsInitialized, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=否;是}" />
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize=" 14"
-                        Foreground=" #aab7b8"
-                        Text=" | 报警状态（HasAlarm):" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="    报警状态：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize=" 16"
-                        FontWeight="Bold"
-                        Text="{Binding DetectionModule.HasAlarm}">
+                        FontWeight="Bold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#00E676" />
+                                <Setter Property="Text" Value="正常" /><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding DetectionModule.HasAlarm}" Value="True">
-                                        <Setter Property="Foreground" Value="#E74C3C" />
+                                        <Setter Property="Text" Value="报警" /><Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -95,14 +94,14 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="最后反馈：" />
                     <TextBlock
                         MaxWidth="300"
                         Margin="5,0,0,0"
                         FontSize="14"
                         FontWeight="Bold"
-                        Foreground="#F1C40F"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding DebugMessage}"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
@@ -116,54 +115,30 @@
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
-                        Background="#3498DB"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonPrimary}"
                         Command="{Binding InitializeModuleCommand}"
-                        Content=" 🔄 初始化 (Init) "
+                        Content="初始化"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
-                        Background="#F39C12"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDefault}"
                         Command="{Binding ResetModuleCommand}"
-                        Content=" ⚠️ 报警复位 (Reset) "
+                        Content="报警复位"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Padding="15,0"
-                        Background="#E74C3C"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDanger}"
                         Command="{Binding StopCommand}"
-                        Content=" ⏹ 模组停止 (Stop) "
+                        Content="停止"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
                 </StackPanel>
 
 
@@ -291,6 +266,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <Border
+                                        Background="{DynamicResource SecondaryRegionBrush}"
                                         Grid.Column=" 0"
                                         Margin="0,0,10,0"
                                         Padding="15"
@@ -304,7 +280,7 @@
                                                     FontSize="16"
                                                     FontWeight="Bold"
                                                     Text="X轴 坐标 :" />
-                                                <TextBlock Margin="10,0,0,0" Text="{Binding XAxisHasAlarm}">
+                                                <TextBlock Margin="10,0,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
@@ -329,6 +305,7 @@
                                     </Border>
 
                                     <Border
+                                        Background="{DynamicResource SecondaryRegionBrush}"
                                         Grid.Column=" 1"
                                         Margin="0,0,10,0"
                                         Padding="15"
@@ -342,7 +319,7 @@
                                                     FontSize="16"
                                                     FontWeight="Bold"
                                                     Text="Y轴 坐标 :" />
-                                                <TextBlock Margin="10,0,0,0" Text="{Binding YAxisHasAlarm}">
+                                                <TextBlock Margin="10,0,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
@@ -368,6 +345,7 @@
 
 
                                     <Border
+                                        Background="{DynamicResource SecondaryRegionBrush}"
                                         Grid.Column=" 2"
                                         Margin="0,0,10,0"
                                         Padding="15"
@@ -381,7 +359,7 @@
                                                     FontSize="16"
                                                     FontWeight="Bold"
                                                     Text="Z轴 坐标 :" />
-                                                <TextBlock Margin="10,0,0,0" Text="{Binding XAxisHasAlarm}">
+                                                <TextBlock Margin="10,0,0,0">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
@@ -410,8 +388,18 @@
                         </GroupBox>
 
 
+
+
+
+                    </Grid>
+
+
+
+                </Grid>
+            </TabItem>
+            <TabItem Header="点位管理">
                         <GroupBox
-                            Grid.Row=" 1"
+                            Margin="10"
                             pf:TitleElement.TitlePlacement="Left"
                             FontSize=" 16"
                             FontWeight="Bold"
@@ -459,18 +447,17 @@
 
                                         <Button
                                             Grid.Column=" 1"
-                                            Height="{Binding ElementName=xgrid, Path=ActualHeight}"
-                                            Margin="0,0,0,5"
-                                            Background="{DynamicResource BorderBrush}"
+                                            MinWidth="110" Height="36" VerticalAlignment="Top"
+                                            Margin="10,0,0,5"
                                             Command="{Binding SaveXAxisPointsCommand}"
-                                            Content="点位保存" />
+                                            Content="保存点位" />
 
 
 
                                     </Grid>
                                 </GroupBox>
                                 <GroupBox
-                                    Grid.Row=" 1"
+                                    Grid.Row="1"
                                     Margin="0,0,0,5"
                                     pf:TitleElement.TitlePlacement="Left"
                                     Header=" Y轴 原始基准点位">
@@ -503,11 +490,10 @@
                                         </DataGrid>
                                         <Button
                                             Grid.Column=" 1"
-                                            Height="{Binding ElementName=xgrid, Path=ActualHeight}"
-                                            Margin="0,0,0,5"
-                                            Background="{DynamicResource BorderBrush}"
+                                            MinWidth="110" Height="36" VerticalAlignment="Top"
+                                            Margin="10,0,0,5"
                                             Command="{Binding SaveYAxisPointsCommand}"
-                                            Content=" 保存点位" />
+                                            Content="保存点位" />
 
                                     </Grid>
                                 </GroupBox>
@@ -548,11 +534,10 @@
                                         </DataGrid>
                                         <Button
                                             Grid.Column=" 1"
-                                            Height="{Binding ElementName=xgrid, Path=ActualHeight}"
-                                            Margin="0,0,0,5"
-                                            Background="{DynamicResource BorderBrush}"
+                                            MinWidth="110" Height="36" VerticalAlignment="Top"
+                                            Margin="10,0,0,5"
                                             Command="{Binding SaveZAxisPointsCommand}"
-                                            Content=" 保存点位" />
+                                            Content="保存点位" />
 
                                     </Grid>
                                 </GroupBox>
@@ -560,14 +545,6 @@
 
                             </Grid>
                         </GroupBox>
-
-
-
-                    </Grid>
-
-
-
-                </Grid>
             </TabItem>
 
 

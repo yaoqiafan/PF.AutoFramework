@@ -17,6 +17,7 @@
 
         <!--  卡片  -->
         <Style x:Key="SpeechCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
             <Setter Property="Padding" Value="15,12" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -703,7 +704,6 @@
                                 HeadersVisibility="Column"
                                 IsReadOnly="True"
                                 ItemsSource="{Binding RecordsView}"
-                                RowHeight="34"
                                 SelectionMode="Single">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn

@@ -281,8 +281,19 @@ namespace PF.Modules.Parameter.ViewModels
         public bool IsLoading
         {
             get => _isLoading;
-            set => SetProperty(ref _isLoading, value);
+            set { if (SetProperty(ref _isLoading, value)) RaisePropertyChanged(nameof(ShowSkeleton)); }
         }
+
+        private bool _isProcessing;
+        /// <summary>是否正在写库（保存 / 删除 / 重置）：表格保持显示，只盖一层淡遮罩拦截操作</summary>
+        public bool IsProcessing
+        {
+            get => _isProcessing;
+            private set { if (SetProperty(ref _isProcessing, value)) RaisePropertyChanged(nameof(ShowSkeleton)); }
+        }
+
+        /// <summary>是否显示骨架屏：只在读取数据时显示，写库过程中（含写完后的自动刷新）不显示</summary>
+        public bool ShowSkeleton => IsLoading && !IsProcessing;
 
         private string _statusMessage;
         /// <summary>
@@ -718,6 +729,7 @@ namespace PF.Modules.Parameter.ViewModels
 
             try
             {
+                IsProcessing = true;
                 IsLoading = true;
                 StatusMessage = "正在保存参数...";
 
@@ -774,6 +786,7 @@ namespace PF.Modules.Parameter.ViewModels
             {
                 _isSaving = false;
                 IsLoading = false;
+                IsProcessing = false;
             }
         }
 
@@ -939,6 +952,7 @@ namespace PF.Modules.Parameter.ViewModels
 
             try
             {
+                IsProcessing = true;
                 IsLoading = true;
 
                 // 改过名但未保存的项，数据库里的记录仍是原名
@@ -965,7 +979,7 @@ namespace PF.Modules.Parameter.ViewModels
             {
                 StatusMessage = $"删除失败: {ex.Message}";
             }
-            finally { IsLoading = false; }
+            finally { IsLoading = false; IsProcessing = false; }
         }
 
         /// <summary>
@@ -987,6 +1001,7 @@ namespace PF.Modules.Parameter.ViewModels
 
             try
             {
+                IsProcessing = true;
                 IsLoading = true;
                 StatusMessage = "正在重置...";
                 bool success = false;
@@ -1019,7 +1034,7 @@ namespace PF.Modules.Parameter.ViewModels
             {
                 StatusMessage = $"重置失败: {ex.Message}";
             }
-            finally { IsLoading = false; }
+            finally { IsLoading = false; IsProcessing = false; }
         }
 
         /// <summary>

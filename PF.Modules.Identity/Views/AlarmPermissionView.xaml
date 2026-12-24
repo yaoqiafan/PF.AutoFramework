@@ -140,86 +140,90 @@
 
             <!--  ── 报警码列表 ───────────────────────────────────────────  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="2"
                 BorderBrush="{DynamicResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6">
                 <Grid>
-                    <DataGrid
-                        pf:Empty.ShowEmpty="True"
-                        x:Name="AlarmGrid"
-                        AutoGenerateColumns="False"
-                        BorderThickness="0"
-                        CanUserAddRows="False"
-                        CanUserDeleteRows="False"
-                        GridLinesVisibility="Horizontal"
-                        HeadersVisibility="Column"
-                        IsReadOnly="True"
-                        ItemsSource="{Binding ItemsView}"
-                        SelectionMode="Extended"
-                        SelectionUnit="FullRow">
-                        <DataGrid.RowStyle>
-                            <Style BasedOn="{StaticResource DataGridRowStyle}" TargetType="DataGridRow">
-                                <Style.Triggers>
-                                    <!--  等级高于当前用户、不可修改的行置灰  -->
-                                    <DataTrigger Binding="{Binding IsEditable}" Value="False">
-                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </DataGrid.RowStyle>
+                    <!--  进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                    <pf:SkeletonPanel EntryDelay="300" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}">
+                        <DataGrid
+                            pf:Empty.ShowEmpty="True"
+                            x:Name="AlarmGrid"
+                            AutoGenerateColumns="False"
+                            BorderThickness="0"
+                            CanUserAddRows="False"
+                            CanUserDeleteRows="False"
+                            GridLinesVisibility="Horizontal"
+                            HeadersVisibility="Column"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding ItemsView}"
+                            SelectionMode="Extended"
+                            SelectionUnit="FullRow">
+                            <DataGrid.RowStyle>
+                                <Style BasedOn="{StaticResource DataGridRowStyle}" TargetType="DataGridRow">
+                                    <Style.Triggers>
+                                        <!--  等级高于当前用户、不可修改的行置灰  -->
+                                        <DataTrigger Binding="{Binding IsEditable}" Value="False">
+                                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </DataGrid.RowStyle>
 
-                        <DataGrid.Columns>
-                            <DataGridTextColumn
-                                Width="170"
-                                Binding="{Binding ErrorCode}"
-                                FontFamily="Consolas"
-                                Header="报警码" />
-                            <DataGridTextColumn
-                                Width="140"
-                                Binding="{Binding Category}"
-                                Header="分类" />
-                            <DataGridTextColumn
-                                Width="*"
-                                MinWidth="200"
-                                Binding="{Binding Message}"
-                                Header="描述" />
-                            <DataGridTextColumn
-                                Width="70"
-                                Binding="{Binding SeverityText}"
-                                Header="严重度" />
-                            <DataGridTextColumn
-                                Width="90"
-                                Binding="{Binding DefaultLevel, Converter={StaticResource LevelToText}}"
-                                Header="默认等级" />
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="170"
+                                    Binding="{Binding ErrorCode}"
+                                    FontFamily="Consolas"
+                                    Header="报警码" />
+                                <DataGridTextColumn
+                                    Width="140"
+                                    Binding="{Binding Category}"
+                                    Header="分类" />
+                                <DataGridTextColumn
+                                    Width="*"
+                                    MinWidth="200"
+                                    Binding="{Binding Message}"
+                                    Header="描述" />
+                                <DataGridTextColumn
+                                    Width="70"
+                                    Binding="{Binding SeverityText}"
+                                    Header="严重度" />
+                                <DataGridTextColumn
+                                    Width="90"
+                                    Binding="{Binding DefaultLevel, Converter={StaticResource LevelToText}}"
+                                    Header="默认等级" />
 
-                            <!--  清除等级只读显示，修改统一走底部批量操作  -->
-                            <DataGridTextColumn
-                                Width="100"
-                                Binding="{Binding Level, Converter={StaticResource LevelToText}}"
-                                Header="清除等级" />
+                                <!--  清除等级只读显示，修改统一走底部批量操作  -->
+                                <DataGridTextColumn
+                                    Width="100"
+                                    Binding="{Binding Level, Converter={StaticResource LevelToText}}"
+                                    Header="清除等级" />
 
-                            <DataGridTemplateColumn Width="80" Header="状态">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Margin="6,0" VerticalAlignment="Center">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Text" Value="" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsCustomized}" Value="True">
-                                                            <Setter Property="Text" Value="自定义" />
-                                                            <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
+                                <DataGridTemplateColumn Width="80" Header="状态">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Margin="6,0" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsCustomized}" Value="True">
+                                                                <Setter Property="Text" Value="自定义" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource InfoTextBrush}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </pf:SkeletonPanel>
 
                     <!--  保存遮罩  -->
                     <Border

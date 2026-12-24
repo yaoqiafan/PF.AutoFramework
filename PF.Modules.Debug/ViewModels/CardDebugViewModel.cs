@@ -120,7 +120,7 @@ namespace PF.Modules.Debug.ViewModels
                 if (_card != null)
                 {
                     DeviceName        = _card.DeviceName;
-                    DeviceDescription = $"类别: {_card.Category}  |  槽位索引: {_card.CardIndex}  |  模拟模式: {_card.IsSimulated}";
+                    DeviceDescription = $"类别: {_card.Category}  |  槽位索引: {_card.CardIndex}  |  模拟模式: {(_card.IsSimulated ? "是" : "否")}";
                     CardIndex         = _card.CardIndex;
                     AxisCount         = _card.AxisCount;
                     InputCount        = _card.InputCount;

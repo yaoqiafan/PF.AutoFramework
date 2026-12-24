@@ -22,6 +22,7 @@
             </Grid.RowDefinitions>
 
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -76,10 +77,10 @@
                             CornerRadius="4">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#EF4444" />
+                                    <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsAlarm}" Value="True">
-                                            <Setter Property="Background" Value="#02AD8B" />
+                                            <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -87,7 +88,7 @@
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"
-                                Text="{Binding IsAlarm, StringFormat='{}{0}'}" />
+                                Text="{Binding IsAlarm, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=正常;报警}" />
                         </Border>
 
 
@@ -101,10 +102,10 @@
                             CornerRadius="4">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#EF4444" />
+                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                            <Setter Property="Background" Value="#02AD8B" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -112,7 +113,7 @@
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"
-                                Text="{Binding IsConnected, StringFormat='{}{0}'}" />
+                                Text="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=未连接;已连接}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -133,6 +134,7 @@
                     </Grid.RowDefinitions>
 
                     <Border
+                        Background="{DynamicResource RegionBrush}"
                         Grid.Row="0"
                         Margin="0,0,0,15"
                         Padding="15"
@@ -168,18 +170,19 @@
                                 Command="{Binding ResetCommand}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+CameraDebugView.Reset}"
                                 Content="清除报警 (RESET)"
-                                Style="{DynamicResource ButtonWarning}" />
+                                Style="{DynamicResource ButtonDefault}" />
                             <Button
                                 Height="36"
                                 Margin="0,5"
                                 Command="{Binding SimulateAlarmCommand}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+CameraDebugView.SimulateAlarm}"
                                 Content="模拟报警测试"
-                                Style="{DynamicResource ButtonDanger}" />
+                                Style="{DynamicResource ButtonDefault}" />
                         </StackPanel>
                     </Border>
 
                     <Border
+                        Background="{DynamicResource RegionBrush}"
                         Grid.Row="1"
                         Padding="15"
                         BorderBrush="{DynamicResource BorderBrush}"
@@ -240,6 +243,7 @@
                     </Grid.RowDefinitions>
 
                     <Border
+                        Background="{DynamicResource RegionBrush}"
                         Grid.Row="0"
                         Margin="0,0,0,10"
                         Padding="15"

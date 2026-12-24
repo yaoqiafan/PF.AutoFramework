@@ -152,7 +152,7 @@ namespace PF.Modules.Debug.ViewModels
             string cardText = parent is IAnalogCarrier carrier
                 ? (carrier.AnalogCard?.DeviceName ?? "不支持模拟量")
                 : "-";
-            DeviceDescription = $"设备类别: {_baseDevice.Category} | 模拟状态: {_baseDevice.IsSimulated} | 节点: {node} | 父设备: {parentText} | 落点板卡: {cardText}";
+            DeviceDescription = $"设备类别: {_baseDevice.Category} | 模拟状态: {(_baseDevice.IsSimulated ? "是" : "否")} | 节点: {node} | 父设备: {parentText} | 落点板卡: {cardText}";
         }
 
         #endregion

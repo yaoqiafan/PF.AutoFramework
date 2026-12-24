@@ -109,7 +109,7 @@ namespace PF.Modules.Debug.ViewModels
                 if (_baseDevice != null)
                 {
                     DeviceName = _lightController.DeviceName;
-                    DeviceDescription = $"设备类别: {_lightController.Category} | 模拟状态: {_lightController.IsSimulated}";
+                    DeviceDescription = $"设备类别: {_lightController.Category} | 模拟状态: {(_lightController.IsSimulated ? "是" : "否")}";
                 }
                 else
                 {

@@ -23,6 +23,7 @@
                 SelectedObject="{Binding Params}"
                 ShowSortButton="True" />
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="1"
                 Margin="10,0"
                 BorderBrush="{DynamicResource BorderBrush}"

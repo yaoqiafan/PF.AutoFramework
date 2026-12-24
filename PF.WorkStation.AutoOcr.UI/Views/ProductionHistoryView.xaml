@@ -195,127 +195,129 @@
 
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0">
-                            <DataGrid
-                                pf:Empty.ShowEmpty="True"
-                                AutoGenerateColumns="False"
-                                BorderThickness="1"
-                                CanUserAddRows="False"
-                                GridLinesVisibility="Horizontal"
-                                HeadersVisibility="All"
-                                HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
-                                HorizontalScrollBarVisibility="Auto"
-                                IsReadOnly="True"
-                                ItemsSource="{Binding DataList}"
-                                RowHeight="36"
-                                SelectedItem="{Binding CurrentMachineDetection}"
-                                SelectionMode="Single"
-                                VerticalScrollBarVisibility="Auto">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding RecordTime, StringFormat=\{0:yyyy-MM-dd HH:mm:ss\}}"
-                                        Header="记录时间" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.InternalBatchId}"
-                                        Header="内部批次号" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.CustomerBatch}"
-                                        Header="客户批次" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.WaferId}"
-                                        Header="晶圆ID" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.ProductModel}"
-                                        Header="产品型号" />
+                            <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                            <pf:SkeletonPanel IsLoading="{Binding IsBusy}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                                <DataGrid
+                                    pf:Empty.ShowEmpty="True"
+                                    AutoGenerateColumns="False"
+                                    BorderThickness="1"
+                                    CanUserAddRows="False"
+                                    GridLinesVisibility="Horizontal"
+                                    HeadersVisibility="All"
+                                    HorizontalGridLinesBrush="{DynamicResource BorderBrush}"
+                                    HorizontalScrollBarVisibility="Auto"
+                                    IsReadOnly="True"
+                                    ItemsSource="{Binding DataList}"
+                                    SelectedItem="{Binding CurrentMachineDetection}"
+                                    SelectionMode="Single"
+                                    VerticalScrollBarVisibility="Auto">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding RecordTime, StringFormat=\{0:yyyy-MM-dd HH:mm:ss\}}"
+                                            Header="记录时间" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.InternalBatchId}"
+                                            Header="内部批次号" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.CustomerBatch}"
+                                            Header="客户批次" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.WaferId}"
+                                            Header="晶圆ID" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.ProductModel}"
+                                            Header="产品型号" />
 
-                                    <DataGridTemplateColumn Width="90" Header="匹配结果">
-                                        <DataGridTemplateColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <Border
-                                                    Margin="10,4"
-                                                    HorizontalAlignment="Stretch"
-                                                    CornerRadius="4">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
-                                                                    <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                    <TextBlock
-                                                        HorizontalAlignment="Center"
-                                                        VerticalAlignment="Center"
-                                                        FontWeight="Bold">
-                                                        <TextBlock.Style>
-                                                            <Style TargetType="TextBlock">
-                                                                <Setter Property="Text" Value="OK" />
-                                                                <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+                                        <DataGridTemplateColumn Width="90" Header="匹配结果">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Margin="10,4"
+                                                        HorizontalAlignment="Stretch"
+                                                        CornerRadius="4">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Setter Property="Background" Value="{DynamicResource SuccessTintBrush}" />
                                                                 <Style.Triggers>
                                                                     <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
-                                                                        <Setter Property="Text" Value="NG" />
-                                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                        <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
-                                                        </TextBlock.Style>
-                                                    </TextBlock>
-                                                </Border>
-                                            </DataTemplate>
-                                        </DataGridTemplateColumn.CellTemplate>
-                                    </DataGridTemplateColumn>
+                                                        </Border.Style>
+                                                        <TextBlock
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            FontWeight="Bold">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="OK" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
+                                                                            <Setter Property="Text" Value="NG" />
+                                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn
-                                        Width="150"
-                                        Binding="{Binding Data.ErrorMessage}"
-                                        Header="异常信息">
-                                        <DataGridTextColumn.ElementStyle>
-                                            <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
-                                                <Setter Property="VerticalAlignment" Value="Center" />
-                                                <Setter Property="Margin" Value="5,0" />
-                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
-                                                        <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </DataGridTextColumn.ElementStyle>
-                                    </DataGridTextColumn>
+                                        <DataGridTextColumn
+                                            Width="150"
+                                            Binding="{Binding Data.ErrorMessage}"
+                                            Header="异常信息">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                                    <Setter Property="Margin" Value="5,0" />
+                                                    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Data.IsMatch}" Value="False">
+                                                            <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
 
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.OcrText}"
-                                        Header="OCR文本" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.Barcode1}"
-                                        Header="条码1" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.Barcode2}"
-                                        Header="条码2" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.Barcode3}"
-                                        Header="条码3" />
-                                    <DataGridTextColumn
-                                        Width="auto"
-                                        Binding="{Binding Data.OperatorId}"
-                                        Header="操作员工号" />
-                                    <DataGridTextColumn
-                                        Width="*"
-                                        Binding="{Binding Data.RecipeName}"
-                                        Header="配方名称" />
-                                </DataGrid.Columns>
-                            </DataGrid>
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.OcrText}"
+                                            Header="OCR文本" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.Barcode1}"
+                                            Header="条码1" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.Barcode2}"
+                                            Header="条码2" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.Barcode3}"
+                                            Header="条码3" />
+                                        <DataGridTextColumn
+                                            Width="auto"
+                                            Binding="{Binding Data.OperatorId}"
+                                            Header="操作员工号" />
+                                        <DataGridTextColumn
+                                            Width="*"
+                                            Binding="{Binding Data.RecipeName}"
+                                            Header="配方名称" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </pf:SkeletonPanel>
 
 
                         </Grid>
@@ -330,21 +332,6 @@
                         </Grid>
 
 
-                        <Grid
-                            Grid.Column="0"
-                            Grid.ColumnSpan="3"
-                            Background="{DynamicResource DarkOpacityBrush}"
-                            Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <pf:LoadingCircle Width="50" Height="50" />
-                                <TextBlock
-                                    Margin="0,15,0,0"
-                                    FontSize="{DynamicResource FontSize.Body.Standard}"
-                                    FontWeight="SemiBold"
-                                    Foreground="{DynamicResource PrimaryTextBrush}"
-                                    Text="正在查询生产数据..." />
-                            </StackPanel>
-                        </Grid>
                     </Grid>
 
 

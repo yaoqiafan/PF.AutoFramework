@@ -95,7 +95,7 @@ namespace PF.Modules.Debug.ViewModels
                 if (_baseDevice != null)
                 {
                     DeviceName = _baseDevice.DeviceName;
-                    DeviceDescription = $"设备类别: {_baseDevice.Category} | 模拟状态: {_baseDevice.IsSimulated}";
+                    DeviceDescription = $"设备类别: {_baseDevice.Category} | 模拟状态: {(_baseDevice.IsSimulated ? "是" : "否")}";
                 }
                 else
                 {

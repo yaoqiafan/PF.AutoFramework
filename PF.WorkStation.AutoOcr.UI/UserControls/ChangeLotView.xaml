@@ -127,6 +127,7 @@
 
             <!-- 指定层选择面板（仅指定层模式下可见） -->
             <Border
+                Background="{DynamicResource SecondaryRegionBrush}"
                 Grid.Row="7"
                 Margin="0,8,0,0"
                 Padding="8"

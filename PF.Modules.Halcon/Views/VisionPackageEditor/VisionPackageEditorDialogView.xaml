@@ -109,6 +109,7 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Column="0"
                     Padding="4"
                     BorderBrush="{DynamicResource BorderBrush}"
@@ -145,6 +146,7 @@
 
             <!--  校验栏  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="2"
                 Margin="0,10,0,0"
                 Padding="8,6"

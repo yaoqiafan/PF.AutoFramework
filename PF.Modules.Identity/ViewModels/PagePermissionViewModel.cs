@@ -63,8 +63,19 @@ namespace PF.Modules.Identity.ViewModels
         public bool IsLoading
         {
             get => _isLoading;
-            set => SetProperty(ref _isLoading, value);
+            set { if (SetProperty(ref _isLoading, value)) RaisePropertyChanged(nameof(ShowSkeleton)); }
         }
+
+        private bool _isProcessing;
+        /// <summary>是否正在写库（保存 / 删除 / 重置）：表格保持显示，只盖一层淡遮罩拦截操作</summary>
+        public bool IsProcessing
+        {
+            get => _isProcessing;
+            private set { if (SetProperty(ref _isProcessing, value)) RaisePropertyChanged(nameof(ShowSkeleton)); }
+        }
+
+        /// <summary>是否显示骨架屏：只在读取数据时显示，写库过程中（含写完后的自动刷新）不显示</summary>
+        public bool ShowSkeleton => IsLoading && !IsProcessing;
 
         /// <summary>
         /// 当当前选中的用户尚无持久化的 AccessibleViews 时为 true，
@@ -223,6 +234,7 @@ namespace PF.Modules.Identity.ViewModels
         {
             if (SelectedUser == null) return;
 
+            IsProcessing = true;
             IsLoading = true;
             try
             {
@@ -270,6 +282,7 @@ namespace PF.Modules.Identity.ViewModels
             finally
             {
                 IsLoading = false;
+                IsProcessing = false;
             }
         }
     }

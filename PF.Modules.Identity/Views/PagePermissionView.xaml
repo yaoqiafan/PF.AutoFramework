@@ -141,10 +141,7 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Visibility="{Binding SelectedUser, Converter={StaticResource NullToVisibilityInvert}}">
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        FontSize="36"
-                        Text="&#xE77B;" />
+                    <pf:PackIcon Width="40" Height="40" HorizontalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Kind="CursorDefaultClickOutline" />
                     <TextBlock
                         Margin="0,8,0,0"
                         HorizontalAlignment="Center"
@@ -219,55 +216,58 @@
                     CornerRadius="6"
                     Visibility="{Binding SelectedUser, Converter={StaticResource NullToVisibility}}">
                     <Grid>
-                        <DataGrid
-                            pf:Empty.ShowEmpty="True"
-                            AutoGenerateColumns="False"
-                            BorderThickness="0"
-                            CanUserAddRows="False"
-                            CanUserSortColumns="False"
-                            GridLinesVisibility="Horizontal"
-                            HeadersVisibility="Column"
-                            ItemsSource="{Binding PermissionList}"
-                            RowHeight="40"
-                            SelectionUnit="FullRow">
-                            <DataGrid.Columns>
-                                <DataGridTemplateColumn Width="80" Header="授权">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <!--  Key 挂在勾选框上而不是列上：模板内直改绑定不进编辑模式，CellEditEnding 不会触发；走 Click 类处理器并附加行标识  -->
-                                            <CheckBox
-                                                Width="16"
-                                                Height="16"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center"
-                                                IsChecked="{Binding IsAuthorized, UpdateSourceTrigger=PropertyChanged}"
-                                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysIdentity+PagePermissionView.Authorize}" />
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
+                        <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                        <pf:SkeletonPanel IsLoading="{Binding ShowSkeleton}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                            <DataGrid
+                                pf:Empty.ShowEmpty="True"
+                                AutoGenerateColumns="False"
+                                BorderThickness="0"
+                                CanUserAddRows="False"
+                                CanUserSortColumns="False"
+                                GridLinesVisibility="Horizontal"
+                                HeadersVisibility="Column"
+                                ItemsSource="{Binding PermissionList}"
+                                RowHeight="40"
+                                SelectionUnit="FullRow">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Width="80" Header="授权">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <!--  Key 挂在勾选框上而不是列上：模板内直改绑定不进编辑模式，CellEditEnding 不会触发；走 Click 类处理器并附加行标识  -->
+                                                <CheckBox
+                                                    Width="16"
+                                                    Height="16"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    IsChecked="{Binding IsAuthorized, UpdateSourceTrigger=PropertyChanged}"
+                                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysIdentity+PagePermissionView.Authorize}" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
 
-                                <DataGridTextColumn
-                                    Width="220"
-                                    Binding="{Binding Description}"
-                                    FontWeight="Medium"
-                                    Header="模块名称"
-                                    IsReadOnly="True" />
+                                    <DataGridTextColumn
+                                        Width="220"
+                                        Binding="{Binding Description}"
+                                        FontWeight="Medium"
+                                        Header="模块名称"
+                                        IsReadOnly="True" />
 
-                                <DataGridTextColumn
-                                    Width="*"
-                                    Binding="{Binding ViewName}"
-                                    FontFamily="Consolas"
-                                    Foreground="#999999"
-                                    Header="路由代码 (ViewName)"
-                                    IsReadOnly="True" />
-                            </DataGrid.Columns>
-                        </DataGrid>
+                                    <DataGridTextColumn
+                                        Width="*"
+                                        Binding="{Binding ViewName}"
+                                        FontFamily="Consolas"
+                                        Foreground="#999999"
+                                        Header="路由代码 (ViewName)"
+                                        IsReadOnly="True" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </pf:SkeletonPanel>
 
-                        <!--  加载遮罩  -->
+                        <!--  保存遮罩：表格照常显示，只拦截操作  -->
                         <Border
                             Background="{DynamicResource RegionBrush}"
-                            Opacity="0.8"
-                            Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}">
+                            Opacity="0.45"
+                            Visibility="{Binding IsProcessing, Converter={StaticResource BoolToVisibility}}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <pf:LoadingCircle
                                     Width="36"
@@ -277,7 +277,7 @@
                                     Margin="0,12,0,0"
                                     HorizontalAlignment="Center"
                                     FontSize="13"
-                                    Text="正在处理..." />
+                                    Text="正在保存..." />
                             </StackPanel>
                         </Border>
                     </Grid>

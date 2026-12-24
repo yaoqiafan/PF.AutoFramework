@@ -34,18 +34,19 @@
                     <Setter Property="Background" Value="#F59E0B" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="WireBreak">
-                    <Setter Property="Background" Value="#EF4444" />
+                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="CommError">
-                    <Setter Property="Background" Value="#EF4444" />
+                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="Stale">
-                    <Setter Property="Background" Value="#EF4444" />
+                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
 
         <Style x:Key="CardBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
             <Setter Property="Margin" Value="0,0,0,10" />
             <Setter Property="Padding" Value="12" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
@@ -71,7 +72,7 @@
                         <TextBlock Margin="6,0,0,4" VerticalAlignment="Bottom" FontSize="14" Foreground="{DynamicResource SecondaryTextBrush}" Text="{Binding Unit}" />
                     </StackPanel>
 
-                    <ProgressBar Height="6" Maximum="100" Minimum="0" Value="{Binding Percent, Mode=OneWay}" />
+                    <ProgressBar Height="6" pf:VisualElement.Text="" Maximum="100" Minimum="0" Value="{Binding Percent, Mode=OneWay}" />
 
                     <TextBlock Margin="0,6,0,0" FontSize="{DynamicResource FontSize.Body.Small}" Foreground="{DynamicResource SecondaryTextBrush}">
                         <Run Text="原始值 " /><Run Text="{Binding RawText, Mode=OneWay}" /><Run Text="   采样 " /><Run Text="{Binding TimeText, Mode=OneWay}" />
@@ -183,7 +184,7 @@
             </Grid.RowDefinitions>
 
             <!--  设备头信息 + 操作按钮  -->
-            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <Border Background="{DynamicResource RegionBrush}" Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -204,9 +205,9 @@
                     <StackPanel Grid.Column="2" Margin="0,0,20,0" VerticalAlignment="Center" Orientation="Horizontal">
                         <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Connect}" Command="{Binding ConnectCommand}" Content="连接硬件" Style="{DynamicResource ButtonDefault}" />
                         <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Disconnect}" Command="{Binding DisconnectCommand}" Content="断开连接" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Reset}" Command="{Binding ResetCommand}" Content="模块复位" Style="{DynamicResource ButtonWarning}" />
+                        <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.Reset}" Command="{Binding ResetCommand}" Content="模块复位" Style="{DynamicResource ButtonDefault}" />
                         <Button Height="32" Margin="0,0,10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.ApplySafeOutputs}" Command="{Binding ApplySafeOutputsCommand}" Content="全部回安全值" Style="{DynamicResource ButtonWarning}" ToolTip="把所有配置了安全值的 AO 写回安全值" />
-                        <Button Height="32" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SimulateAlarm}" Command="{Binding SimulateAlarmCommand}" Content="模拟报警测试" Style="{DynamicResource ButtonDanger}" />
+                        <Button Height="32" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SimulateAlarm}" Command="{Binding SimulateAlarmCommand}" Content="模拟报警测试" Style="{DynamicResource ButtonDefault}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
@@ -222,7 +223,7 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <TextBlock FontWeight="SemiBold" Foreground="White" Text="{Binding IsConnected, StringFormat='{}{0}'}" />
+                            <TextBlock FontWeight="SemiBold" Foreground="White" Text="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=未连接;已连接}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -297,7 +298,7 @@
                             <Button Height="30" Margin="0,0,8,0" Padding="10,0" Command="{Binding ApplySignalDefaultsCommand}" Content="按信号类型填原始量程" Style="{DynamicResource ButtonDefault}" />
                             <Button Height="30" Margin="0,0,20,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SaveAsPreset}" Command="{Binding SaveAsPresetCommand}" Content="选中行存为预设" Style="{DynamicResource ButtonDefault}" />
 
-                            <Button Height="30" Margin="0,0,8,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.RevertChannels}" Command="{Binding RevertChannelsCommand}" Content="撤销修改" Style="{DynamicResource ButtonWarning}" />
+                            <Button Height="30" Margin="0,0,8,0" Padding="10,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.RevertChannels}" Command="{Binding RevertChannelsCommand}" Content="撤销修改" Style="{DynamicResource ButtonDefault}" />
                             <Button Height="30" Padding="14,0" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AnalogIODebugView.SaveChannels}" Command="{Binding SaveChannelsCommand}" Content="校验并保存" Style="{DynamicResource ButtonPrimary}" ToolTip="需工程师及以上权限；校验通过后立即热更新到设备并写入硬件配置" />
                         </WrapPanel>
 

@@ -34,7 +34,7 @@
             <Border
                 Grid.Row="1"
                 Padding="10,6"
-                Background="{DynamicResource BorderBrush}">
+                Background="{DynamicResource SecondaryRegionBrush}">
                 <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
                     <TextBlock
                         Margin="0,0,4,0"

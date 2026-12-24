@@ -1,5 +1,6 @@
 <UserControl
     x:Class="PF.Modules.Debug.Views.StationDebugView"
+    xmlns:uiconv="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -15,6 +16,9 @@
     d:DesignWidth="1000"
     oplog:OperationLog.PageName="StationDebugView"
     mc:Ignorable="d">
+    <UserControl.Resources>
+        <uiconv:MachineStateTextConverter x:Key="MachineStateText" />
+    </UserControl.Resources>
     <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
         <Grid Margin="5">
             <Grid.ColumnDefinitions>
@@ -58,7 +62,7 @@
                                         Margin="0,0,5,0"
                                         VerticalAlignment="Center"
                                         Fill="{Binding StatusBrush}" />
-                                    <TextBlock Text="{Binding ControllerState}" />
+                                    <TextBlock Text="{Binding ControllerState, Converter={StaticResource MachineStateText}}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -66,7 +70,7 @@
                         <Border Grid.Column="1" Margin="3,0,0,0">
                             <StackPanel>
                                 <TextBlock Text="运行模式" />
-                                <TextBlock Text="{Binding CurrentMode}" />
+                                <TextBlock Text="{Binding CurrentMode, Converter={StaticResource MachineStateText}}" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -77,10 +81,20 @@
                         Margin="12,5,12,0"
                         DockPanel.Dock="Top"
                         FontSize="{DynamicResource FontSize.H2.Title}"
-                        Foreground="{DynamicResource LightWarningBrush}"
                         Text="{Binding LastAlarmMessage, StringFormat='报警: {0}'}"
                         TextTrimming="WordEllipsis"
-                        ToolTip="{Binding LastAlarmMessage}" />
+                        ToolTip="{Binding LastAlarmMessage}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding LastAlarmMessage}" Value="无">
+                                        <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                        </TextBlock>
 
                     <Separator
                         Margin="8,10"
@@ -137,7 +151,7 @@
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+StationDebugView.StopAll}"
                         Content="⏹ 停止"
                         DockPanel.Dock="Top"
-                        Style="{DynamicResource ButtonWarning}" />
+                        Style="{DynamicResource ButtonDanger}" />
 
 
                     <Separator
@@ -157,7 +171,7 @@
                     <ListBox
                         Margin="4,0,4,4"
                         Background="Transparent"
-                        BorderBrush="{DynamicResource TextIconBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         ItemsSource="{Binding NavItems}"
                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -208,8 +222,18 @@
                                             VerticalAlignment="Center"
                                             FontSize="10"
                                             FontWeight="SemiBold"
-                                            Foreground="{Binding StateBrush}"
-                                            Text="{Binding State}" />
+                                            Text="{Binding State, Converter={StaticResource MachineStateText}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{Binding StateBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -236,7 +260,7 @@
                         x:Name="SyncTreeView"
                         Margin="4,0,4,4"
                         Background="Transparent"
-                        BorderBrush="{DynamicResource TextIconBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="1"
                         DockPanel.Dock="Top"
                         ItemsSource="{Binding ScopeNodes}"
@@ -289,7 +313,7 @@
                                         Height="8"
                                         Margin="0,0,8,0"
                                         VerticalAlignment="Center"
-                                        Fill="#4CAF50" />
+                                        Fill="{DynamicResource SuccessBrush}" />
                                     <TextBlock
                                         x:Name="TxtStatus"
                                         VerticalAlignment="Center"
@@ -301,8 +325,8 @@
 
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding CurrentCount}" Value="0">
-                                        <Setter TargetName="StatusDot" Property="Fill" Value="#F44336" />
-                                        <Setter TargetName="TxtStatus" Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                                        <Setter TargetName="StatusDot" Property="Fill" Value="{DynamicResource BorderStrongBrush}" />
+                                        <Setter TargetName="TxtStatus" Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
@@ -321,10 +345,7 @@
                                         <Setter.Value>
                                             <ControlTemplate TargetType="ContentControl">
                                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <TextBlock
-                                                        HorizontalAlignment="Center"
-                                                        FontSize="36"
-                                                        Text="&#xE71B;" />
+                                                    <pf:PackIcon Width="40" Height="40" HorizontalAlignment="Center" Foreground="{DynamicResource SecondaryTextBrush}" Kind="CursorDefaultClickOutline" />
                                                     <TextBlock
                                                         Margin="0,8,0,0"
                                                         HorizontalAlignment="Center"

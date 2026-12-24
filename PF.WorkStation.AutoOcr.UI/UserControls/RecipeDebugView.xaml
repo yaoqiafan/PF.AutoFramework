@@ -81,6 +81,7 @@
 
                 <!--  视觉X轴卡片  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="0"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -245,6 +246,7 @@
 
                 <!--  视觉Y轴卡片  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="1"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -409,6 +411,7 @@
 
                 <!--  视觉Z轴卡片  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="2"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -585,6 +588,7 @@
 
                 <!--  模组调试步骤  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="0"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -900,6 +904,7 @@
 
                 <!--  扫码调试  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="1"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -939,6 +944,7 @@
 
                 <!--  OCR调试  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="2"
                     Margin="0,0,0,6"
                     Padding="12,10"
@@ -978,6 +984,7 @@
 
                 <!--  光源控制  -->
                 <Border
+                    Background="{DynamicResource RegionBrush}"
                     Grid.Row="3"
                     Padding="12,10"
                     BorderBrush="{DynamicResource BorderBrush}"

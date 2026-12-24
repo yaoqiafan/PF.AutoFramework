@@ -35,7 +35,7 @@
             <Border
                 Grid.Row="1"
                 Padding="10,8"
-                Background="{DynamicResource BorderBrush}">
+                Background="{DynamicResource SecondaryRegionBrush}">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -137,33 +137,35 @@
                 </Grid.ColumnDefinitions>
 
                 <!--  结果列表  -->
-                <ListView
-                    pf:Empty.ShowEmpty="True"
-                    Grid.Column="0"
+                <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                <pf:SkeletonPanel Grid.Column="0" IsLoading="{Binding IsLoading}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                    <ListView
+                        pf:Empty.ShowEmpty="True"
 
-                    BorderThickness="0"
-                    Foreground="{DynamicResource SecondaryTextBrush}"
-                    ItemsSource="{Binding QueryResults}"
-                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysProduction+ProductionHistoryView.ResultList}"
-                    SelectedItem="{Binding SelectedRecord}"
-                    SelectionMode="Single">
-                    <ListView.View>
-                        <GridView>
-                            <GridViewColumn
-                                Width="155"
-                                DisplayMemberBinding="{Binding RecordTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}"
-                                Header="采集时间" />
-                            <GridViewColumn
-                                Width="100"
-                                DisplayMemberBinding="{Binding RecordType}"
-                                Header="类型" />
-                            <GridViewColumn
-                                Width="200"
-                                DisplayMemberBinding="{Binding TypeFullName}"
-                                Header="数据类型" />
-                        </GridView>
-                    </ListView.View>
-                </ListView>
+                        BorderThickness="0"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        ItemsSource="{Binding QueryResults}"
+                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysProduction+ProductionHistoryView.ResultList}"
+                        SelectedItem="{Binding SelectedRecord}"
+                        SelectionMode="Single">
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn
+                                    Width="155"
+                                    DisplayMemberBinding="{Binding RecordTime, StringFormat={}{0:yyyy-MM-dd HH:mm:ss}}"
+                                    Header="采集时间" />
+                                <GridViewColumn
+                                    Width="100"
+                                    DisplayMemberBinding="{Binding RecordType}"
+                                    Header="类型" />
+                                <GridViewColumn
+                                    Width="200"
+                                    DisplayMemberBinding="{Binding TypeFullName}"
+                                    Header="数据类型" />
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                </pf:SkeletonPanel>
 
                 <GridSplitter
                     Grid.Column="1"

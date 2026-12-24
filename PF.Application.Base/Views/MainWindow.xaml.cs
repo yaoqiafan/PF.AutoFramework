@@ -20,6 +20,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -66,6 +67,29 @@ namespace PF.Application.Base.Views
             UpdateUIIcon();
             ThemeManager.ThemeChanged += OnThemeChanged;
             Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
+        }
+
+        /// <inheritdoc />
+        public override void OnApplyTemplate()
+        {
+            base.OnApplyTemplate();
+            ApplyLogoRelief();
+        }
+
+        /// <summary>标题栏 LOGO 的微立体：图片上缘一道高光，外层按钮再加一道向下的投影（一个元素只能有一个 Effect，分两层放）。</summary>
+        private void ApplyLogoRelief()
+        {
+            if (GetTemplateChild("ButtonIcon") is not System.Windows.Controls.Button { Content: Image logo } holder) return;
+
+            var isDark = ThemeManager.IsDark;
+            logo.Effect = new DropShadowEffect
+            {
+                Color = isDark ? Color.FromRgb(0xC8, 0xFF, 0xF0) : Colors.White, Direction = 90, ShadowDepth = isDark ? 0.7 : 1.5, BlurRadius = isDark ? 0 : 1, Opacity = isDark ? 0.7 : 1
+            };
+            holder.Effect = new DropShadowEffect
+            {
+                Color = Colors.Black, Direction = 285, ShadowDepth = 3.5, BlurRadius = 4, Opacity = isDark ? 1 : 0.6
+            };
         }
 
         private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -125,6 +149,7 @@ namespace PF.Application.Base.Views
                 {
                     var childItem = new SideMenuItem
                     {
+                        FontSize = 14,
                         Header = $" {child.Title}",
                         Tag = child,
                         DataContext = child,
@@ -162,7 +187,7 @@ namespace PF.Application.Base.Views
         private static readonly TimeSpan ChildIconGrowDuration = TimeSpan.FromSeconds(0.18);
         private static readonly TimeSpan ChildIconShrinkDuration = TimeSpan.FromSeconds(0.15);
         private const double ChildIconHoverScale = 1.18;
-        private const double ChildIconBoxSize = 20;
+        private const double ChildIconBoxSize = 18;
 
         /// <summary>
         /// 侧边栏子菜单项图标：静止状态正常显示完整填充图标；鼠标进入子项的瞬间，
@@ -399,7 +424,11 @@ namespace PF.Application.Base.Views
             _commonSettings.Save();
         }
 
-        private void OnThemeChanged(object? sender, EventArgs e) => UpdateUIIcon();
+        private void OnThemeChanged(object? sender, EventArgs e)
+        {
+            UpdateUIIcon();
+            ApplyLogoRelief();
+        }
 
         /// <summary>标题栏 LOGO 跟随主题：深色主题用亮绿版本。</summary>
         private void UpdateUIIcon()

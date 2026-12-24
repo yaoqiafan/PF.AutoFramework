@@ -16,6 +16,7 @@
 
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
             <Setter Property="Padding" Value="15" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -119,10 +120,10 @@
                         <Border>
                             <Border.Style>
                                 <Style BasedOn="{StaticResource StatePill}" TargetType="Border">
-                                    <Setter Property="Background" Value="#02AD8B" />
+                                    <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsAlarm}" Value="True">
-                                            <Setter Property="Background" Value="#EF4444" />
+                                            <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -130,7 +131,7 @@
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"
-                                Text="{Binding IsAlarm}" />
+                                Text="{Binding IsAlarm, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=正常;报警}" />
                         </Border>
 
                         <TextBlock
@@ -141,10 +142,10 @@
                             <Border.Style>
                                 <Style BasedOn="{StaticResource StatePill}" TargetType="Border">
                                     <Setter Property="Margin" Value="0" />
-                                    <Setter Property="Background" Value="#EF4444" />
+                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                            <Setter Property="Background" Value="#02AD8B" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -152,7 +153,7 @@
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"
-                                Text="{Binding IsConnected}" />
+                                Text="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=未连接;已连接}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -220,14 +221,14 @@
                                 Command="{Binding ResetCommand}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FrameGrabberDebugView.Reset}"
                                 Content="复位 (RESET)"
-                                Style="{DynamicResource ButtonWarning}" />
+                                Style="{DynamicResource ButtonDefault}" />
                             <Button
                                 Height="34"
                                 Margin="0,0,0,8"
                                 Command="{Binding SimulateAlarmCommand}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FrameGrabberDebugView.SimulateAlarm}"
                                 Content="模拟报警测试"
-                                Style="{DynamicResource ButtonDanger}" />
+                                Style="{DynamicResource ButtonDefault}" />
                             <Button
                                 Height="32"
                                 Command="{Binding RefreshStateCommand}"

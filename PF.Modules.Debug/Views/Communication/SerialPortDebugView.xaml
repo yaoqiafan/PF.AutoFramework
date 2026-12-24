@@ -24,6 +24,7 @@
 
             <!--  头部信息卡  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -53,8 +54,13 @@
                             Margin="0,0,15,0"
                             VerticalAlignment="Center"
                             FontSize="{DynamicResource FontSize.Body.Standard}"
-                            FontWeight="SemiBold"
-                            Text="{Binding StatusText, StringFormat='状态：{0}'}" />
+                            FontWeight="SemiBold">
+<TextBlock.Text>
+<Binding Path="StatusText" StringFormat="状态：{0}">
+<Binding.Converter><uiconv:CommunicationStatusTextConverter xmlns:uiconv="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure" /></Binding.Converter>
+</Binding>
+</TextBlock.Text>
+</TextBlock>
                         <Button
                             Height="32"
                             Margin="0,0,10,0"
@@ -81,6 +87,7 @@
 
             <!--  发送测试数据  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
@@ -120,6 +127,7 @@
 
             <!--  日志  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="2"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"

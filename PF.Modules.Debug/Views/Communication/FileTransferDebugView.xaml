@@ -26,6 +26,7 @@
 
             <!--  头部信息卡：名称/角色/状态 + 启停/参数设置  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="0"
                 Margin="0,0,0,15"
                 Padding="15"
@@ -53,8 +54,13 @@
                         Margin="0,0,15,0"
                         VerticalAlignment="Center"
                         FontSize="{DynamicResource FontSize.Body.Standard}"
-                        FontWeight="SemiBold"
-                        Text="{Binding StatusText, StringFormat='状态：{0}'}" />
+                        FontWeight="SemiBold">
+<TextBlock.Text>
+<Binding Path="StatusText" StringFormat="状态：{0}">
+<Binding.Converter><uiconv:CommunicationStatusTextConverter xmlns:uiconv="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure" /></Binding.Converter>
+</Binding>
+</TextBlock.Text>
+</TextBlock>
                     <StackPanel
                         Grid.Column="2"
                         VerticalAlignment="Center"
@@ -85,6 +91,7 @@
 
             <!--  测试发送区：内存数据（SendAsync）/ 磁盘文件（SendFileAsync）两种发送入口 + 接收消费方式  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="1"
                 Margin="0,0,0,15"
                 Padding="12"
@@ -222,6 +229,7 @@
                             VerticalAlignment="Center"
                             Text="接收消费方式：" />
                         <RadioButton
+                                    Style="{StaticResource RadioButtonBaseStyle}"
                             Grid.Column="1"
                             Margin="0,0,12,0"
                             VerticalAlignment="Center"
@@ -230,6 +238,7 @@
                             oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+FileTransferDebugView.ConsumeMode}"
                             IsChecked="{Binding ConsumeModeLogOnly}" />
                         <RadioButton
+                                    Style="{StaticResource RadioButtonBaseStyle}"
                             Grid.Column="2"
                             Margin="0,0,12,0"
                             VerticalAlignment="Center"
@@ -239,6 +248,7 @@
                             IsChecked="{Binding ConsumeModeOpenStream}"
                             ToolTip="e.OpenReadStream()：拿到统一只读流按业务协议解析，大文件不整块占用内存" />
                         <RadioButton
+                                    Style="{StaticResource RadioButtonBaseStyle}"
                             Grid.Column="3"
                             Margin="0,0,12,0"
                             VerticalAlignment="Center"
@@ -248,6 +258,7 @@
                             IsChecked="{Binding ConsumeModeSaveToFile}"
                             ToolTip="e.SaveToFileAsync(path)：落盘模式同卷零拷贝改名且所有权转移，内存模式写盘" />
                         <RadioButton
+                                    Style="{StaticResource RadioButtonBaseStyle}"
                             Grid.Column="4"
                             VerticalAlignment="Center"
                             Content="GetBytesAsync 读回内存"
@@ -282,6 +293,7 @@
 
             <!--  Lane 状态表  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="2"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"
@@ -305,8 +317,8 @@
                                 Binding="{Binding LaneId}"
                                 Header="LaneId" />
                             <DataGridTextColumn
-                                Width="60"
-                                Binding="{Binding IsConnected}"
+                                Width="80"
+                                Binding="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=否;是}"
                                 Header="已连接" />
                             <DataGridTextColumn
                                 Width="*"
@@ -335,6 +347,7 @@
 
             <!--  事件日志  -->
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Row="4"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"

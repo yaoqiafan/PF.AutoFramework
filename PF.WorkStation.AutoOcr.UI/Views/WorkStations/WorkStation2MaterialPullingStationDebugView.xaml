@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
+    xmlns:uiconv="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure"
     xmlns:vm="clr-namespace:PF.WorkStation.AutoOcr.UI.ViewModels.WorkStations"
     d:DataContext="{d:DesignInstance vm:WS2MaterialPullingStationDebugViewModel,
                                      IsDesignTimeCreatable=False}"
@@ -43,7 +44,13 @@
                                     Margin="0,0,6,0"
                                     VerticalAlignment="Center"
                                     Fill="{Binding StatusBrush}" />
-                                <TextBlock Text="{Binding CurrentState}" />
+                                <TextBlock>
+<TextBlock.Text>
+<Binding Path="CurrentState">
+<Binding.Converter><uiconv:MachineStateTextConverter /></Binding.Converter>
+</Binding>
+</TextBlock.Text>
+</TextBlock>
                             </StackPanel>
                         </StackPanel>
                     </Border>
@@ -52,7 +59,13 @@
                     <Border Grid.Column="1" Margin="3,0,3,0">
                         <StackPanel>
                             <TextBlock Text="运行模式" />
-                            <TextBlock Text="{Binding CurrentMode}" />
+                            <TextBlock>
+<TextBlock.Text>
+<Binding Path="CurrentMode">
+<Binding.Converter><uiconv:MachineStateTextConverter /></Binding.Converter>
+</Binding>
+</TextBlock.Text>
+</TextBlock>
                         </StackPanel>
                     </Border>
 

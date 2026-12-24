@@ -129,7 +129,7 @@ namespace PF.WorkStation.AutoOcr.UI.UserControls
             var drawing = new GeometryDrawing
             {
                 Geometry = DefaultInfoGeometry,
-                Brush = new SolidColorBrush(Color.FromArgb(255, 255, 255, 255))
+                Brush = new SolidColorBrush(Color.FromRgb(0x8A, 0x93, 0x9F))
             };
 
             var drawingImage = new DrawingImage(drawing);

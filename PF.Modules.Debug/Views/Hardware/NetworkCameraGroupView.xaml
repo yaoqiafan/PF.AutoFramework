@@ -188,11 +188,12 @@
                                         CornerRadius="6">
                                         <Border.Style>
                                             <Style TargetType="Border" >
-                                                <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+                                                <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
                                                 <Style.Triggers>
                                                     <!--  有未保存改动的卡片标黄，一眼看出改了哪几台  -->
                                                     <DataTrigger Binding="{Binding IsDirty}" Value="True">
-                                                        <Setter Property="Background" Value="{DynamicResource SecondaryBorderBrush}" />
+                                                        <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
                                                         <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>

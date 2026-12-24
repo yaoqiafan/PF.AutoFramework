@@ -46,7 +46,8 @@
                 VerticalAlignment="Top"
                 Background="{DynamicResource DarkOpacityBrush}"
                 CornerRadius="4"
-                IsHitTestVisible="False">
+                IsHitTestVisible="False"
+                Visibility="{Binding AnnotationContent, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource Object2VisibilityConverter}}">
                 <ContentPresenter Content="{Binding AnnotationContent, RelativeSource={RelativeSource AncestorType=UserControl}}">
                     <ContentPresenter.Resources>
                         <DataTemplate DataType="{x:Type sys:String}">

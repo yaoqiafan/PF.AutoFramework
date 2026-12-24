@@ -18,7 +18,9 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="15,10"
-            Background="#2C3E50"
+            Background="{DynamicResource RegionBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
             CornerRadius="6">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -36,13 +38,12 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="当前模组：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize="18"
                         FontWeight="Bold"
-                        Foreground="White"
                         Text="{Binding MaterialPullingModule.MechanismName}" />
                 </StackPanel>
 
@@ -53,32 +54,30 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
-                        Text="已初始化 (IsInitialized)：" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="已初始化：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize="16"
                         FontWeight="Bold"
-                        Foreground="#00E676"
-                        Text="{Binding MaterialPullingModule.IsInitialized}" />
+                        Text="{Binding MaterialPullingModule.IsInitialized, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=否;是}" />
 
                     <TextBlock
                         Margin="15,0,0,0"
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
-                        Text=" | 报警状态 (HasAlarm)：" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="报警状态：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize="16"
-                        FontWeight="Bold"
-                        Text="{Binding MaterialPullingModule.HasAlarm}">
+                        FontWeight="Bold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#00E676" />
+                                <Setter Property="Text" Value="正常" /><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding MaterialPullingModule.HasAlarm}" Value="True">
-                                        <Setter Property="Foreground" Value="#E74C3C" />
+                                        <Setter Property="Text" Value="报警" /><Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -95,14 +94,14 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="最后反馈：" />
                     <TextBlock
                         MaxWidth="300"
                         Margin="5,0,0,0"
                         FontSize="14"
                         FontWeight="Bold"
-                        Foreground="#F1C40F"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding DebugMessage}"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
@@ -115,54 +114,30 @@
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
-                        Background="#3498DB"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonPrimary}"
                         Command="{Binding InitializeModuleCommand}"
-                        Content=" 🔄 初始化 (Init) "
+                        Content="初始化"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
-                        Background="#F39C12"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDefault}"
                         Command="{Binding ResetModuleCommand}"
-                        Content=" ⚠️ 报警复位 (Reset) "
+                        Content="报警复位"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Padding="15,0"
-                        Background="#E74C3C"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDanger}"
                         Command="{Binding StopCommand}"
-                        Content=" ⏹ 模组停止 (Stop) "
+                        Content="停止"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -364,9 +339,7 @@
 
                     <Grid Grid.Column=" 2">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height=" auto" />
-                            <RowDefinition Height=" *" />
-                            <RowDefinition Height=" 40" />
+                            <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <GroupBox
                             Grid.Row=" 0"
@@ -379,6 +352,7 @@
                                     Foreground="{DynamicResource SecondaryTextBrush}"
                                     Text="机械轴实时坐标" />
                                 <Border
+                                    Background="{DynamicResource SecondaryRegionBrush}"
                                     Grid.Column="0"
                                     Margin="0,0,10,0"
                                     Padding="15"
@@ -391,7 +365,7 @@
                                                 FontSize="16"
                                                 FontWeight="Bold"
                                                 Text="Y轴 坐标 :" />
-                                            <TextBlock Margin="10,0,0,0" Text="{Binding YAxisHasAlarm}">
+                                            <TextBlock Margin="10,0,0,0">
                                                 <TextBlock.Style>
                                                     <Style TargetType="TextBlock">
                                                         <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
@@ -422,6 +396,7 @@
                                     Text=" 关键 IO 状态" />
 
                                 <Border
+                                    Background="{DynamicResource SecondaryRegionBrush}"
                                     Padding="20"
                                     BorderBrush="{DynamicResource BorderBrush}"
                                     BorderThickness="1"
@@ -431,8 +406,8 @@
                                             <Style x:Key="IoLightBaseStyle" TargetType="Ellipse">
                                                 <Setter Property="Width" Value="24" />
                                                 <Setter Property="Height" Value="24" />
-                                                <Setter Property="Fill" Value="#E5E7E9" />
-                                                <Setter Property="Stroke" Value="#BDC3C7" />
+                                                <Setter Property="Fill" Value="{DynamicResource ThirdlyRegionBrush}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource BorderStrongBrush}" />
                                                 <Setter Property="StrokeThickness" Value="1" />
                                             </Style>
                                         </StackPanel.Resources>
@@ -444,7 +419,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding GipperOpen}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -463,7 +438,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding GipperClose}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -482,7 +457,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AdjustedOpen}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -501,7 +476,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding AdjustedClose}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -520,7 +495,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsIronTested}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -539,7 +514,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding Stackingdetection}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -558,7 +533,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding WafeInPlace1}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -577,7 +552,7 @@
                                                         <Style BasedOn="{StaticResource IoLightBaseStyle}" TargetType="Ellipse">
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding WafeInPlace1}" Value="True">
-                                                                    <Setter Property="Fill" Value="#2ECC71" />
+                                                                    <Setter Property="Fill" Value="{DynamicResource SuccessBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
@@ -598,8 +573,19 @@
 
 
                         </GroupBox>
+                    </Grid>
+
+
+                </Grid>
+            </TabItem>
+            <TabItem Header="点位管理">
+                <Grid Margin="10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="45" />
+                    </Grid.RowDefinitions>
                         <GroupBox
-                            Grid.Row=" 1"
+                            Grid.Row="0"
                             FontSize=" 16"
                             FontWeight="Bold"
                             Header=" 点位管理">
@@ -633,14 +619,10 @@
 
                         </GroupBox>
                         <Button
-                            Grid.Row=" 2"
+                            Grid.Row="1"
                             Height=" 35"
                             Command="{Binding SavePointCommand}"
                             Content=" 保存点位" />
-
-                    </Grid>
-
-
                 </Grid>
             </TabItem>
         </TabControl>

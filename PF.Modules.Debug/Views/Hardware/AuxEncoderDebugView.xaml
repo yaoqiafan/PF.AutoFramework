@@ -22,7 +22,7 @@
             </Grid.RowDefinitions>
 
             <!--  设备头信息 + 操作按钮  -->
-            <Border Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+            <Border Background="{DynamicResource RegionBrush}" Grid.Row="0" Margin="0,0,0,15" Padding="15" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -47,14 +47,14 @@
                     <StackPanel Grid.Column="2" Margin="0,0,20,0" VerticalAlignment="Center" Orientation="Horizontal">
                         <Button Height="32" Margin="0,0,10,0" Command="{Binding ConnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Connect}" Content="连接硬件" Style="{DynamicResource ButtonDefault}" />
                         <Button Height="32" Margin="0,0,10,0" Command="{Binding DisconnectCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Disconnect}" Content="断开连接" Style="{DynamicResource ButtonDefault}" />
-                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ResetCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Reset}" Content="模块复位" Style="{DynamicResource ButtonWarning}" />
-                        <Button Height="32" Command="{Binding SimulateAlarmCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SimulateAlarm}" Content="模拟报警测试" Style="{DynamicResource ButtonDanger}" />
+                        <Button Height="32" Margin="0,0,10,0" Command="{Binding ResetCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.Reset}" Content="模块复位" Style="{DynamicResource ButtonDefault}" />
+                        <Button Height="32" Command="{Binding SimulateAlarmCommand}" oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+AuxEncoderDebugView.SimulateAlarm}" Content="模拟报警测试" Style="{DynamicResource ButtonDefault}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="3" VerticalAlignment="Center" Orientation="Horizontal">
                         <TextBlock Margin="0,0,5,0" VerticalAlignment="Center" Text="通讯状态:" />
                         <Border Padding="8,4" Background="#10B981" CornerRadius="4">
-                            <TextBlock FontWeight="SemiBold" Foreground="White" Text="{Binding IsConnected, StringFormat='{}{0}'}" />
+                            <TextBlock FontWeight="SemiBold" Foreground="White" Text="{Binding IsConnected, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=未连接;已连接}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -69,7 +69,7 @@
                 </Grid.ColumnDefinitions>
 
                 <!--  当前位置 + 写入位置  -->
-                <Border Grid.Column="0" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+                <Border Background="{DynamicResource RegionBrush}" Grid.Column="0" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Margin="0,0,0,15" FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="编码器位置" />
 
@@ -94,7 +94,7 @@
                 </Border>
 
                 <!--  编码器模式设置  -->
-                <Border Grid.Column="2" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+                <Border Background="{DynamicResource RegionBrush}" Grid.Column="2" Padding="15" VerticalAlignment="Top" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                     <StackPanel>
                         <TextBlock Margin="0,0,0,15" FontSize="{DynamicResource FontSize.H2.Title}" FontWeight="Bold" Text="编码器模式设置" />
 

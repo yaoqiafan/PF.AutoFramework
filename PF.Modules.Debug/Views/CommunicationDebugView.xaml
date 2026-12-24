@@ -37,7 +37,7 @@
                     <Border CornerRadius="5">
                         <TreeView
                             pf:Empty.ShowEmpty="True"
-                            BorderBrush="{DynamicResource TextIconBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1"
                             ItemsSource="{Binding TreeNodes}"
                             SelectedItemChanged="TreeView_SelectedItemChanged"

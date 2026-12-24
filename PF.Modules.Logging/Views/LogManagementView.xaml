@@ -137,116 +137,108 @@
                             ToolTip="将当前筛选出的日志导出为 CSV" />
                     </Grid>
 
-                    <DataGrid
-                        pf:Empty.ShowEmpty="True"
-                        x:Name="LogDataGrid"
-                        Grid.Row="2"
-                        AutoGenerateColumns="False"
-                        BorderThickness="1"
-                        EnableRowVirtualization="True"
-                        GridLinesVisibility="Horizontal"
-                        HeadersVisibility="Column"
-                        IsReadOnly="True"
-                        ItemsSource="{Binding DataList}"
-                        RowHeight="NaN"
-                        ScrollViewer.CanContentScroll="True"
-                        SelectionMode="Extended"
-                        SelectionUnit="FullRow"
-                        VirtualizingPanel.IsVirtualizing="True"
-                        VirtualizingPanel.ScrollUnit="Pixel"
-                        VirtualizingPanel.VirtualizationMode="Recycling">
-                        <!--  DataGrid 自带的 Ctrl+C 只复制文本列，消息列是模板列会被漏掉，改走与右键菜单相同的命令  -->
-                        <DataGrid.InputBindings>
-                            <KeyBinding
-                                Key="C"
-                                Command="{Binding CopySelectedCommand}"
-                                CommandParameter="{Binding SelectedItems, ElementName=LogDataGrid}"
-                                Modifiers="Control" />
-                        </DataGrid.InputBindings>
-                        <DataGrid.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem
-                                    Command="{Binding PlacementTarget.DataContext.CopySelectedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    Header="复制选中"
-                                    InputGestureText="Ctrl+C"
-                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.CopySelected}">
-                                    <MenuItem.Icon>
-                                        <TextBlock Text="📋" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem
-                                    Command="{Binding PlacementTarget.DataContext.ExportSelectedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                    Header="导出选中"
-                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.ExportSelected}">
-                                    <MenuItem.Icon>
-                                        <TextBlock Text="📤" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                            </ContextMenu>
-                        </DataGrid.ContextMenu>
-                        <DataGrid.RowStyle>
-                            <Style BasedOn="{StaticResource DataGridRowStyle}" TargetType="DataGridRow">
-                                <Setter Property="MinHeight" Value="36" />
-                                <Setter Property="SnapsToDevicePixels" Value="True" />
-                                <Setter Property="Height" Value="Auto" />
-                            </Style>
-                        </DataGrid.RowStyle>
+                    <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
+                    <pf:SkeletonPanel Grid.Row="2" IsLoading="{Binding IsQuerying}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                        <DataGrid
+                            pf:Empty.ShowEmpty="True"
+                            x:Name="LogDataGrid"
+                            AutoGenerateColumns="False"
+                            BorderThickness="1"
+                            EnableRowVirtualization="True"
+                            GridLinesVisibility="Horizontal"
+                            HeadersVisibility="Column"
+                            IsReadOnly="True"
+                            ItemsSource="{Binding DataList}"
+                            RowHeight="NaN"
+                            ScrollViewer.CanContentScroll="True"
+                            SelectionMode="Extended"
+                            SelectionUnit="FullRow"
+                            VirtualizingPanel.IsVirtualizing="True"
+                            VirtualizingPanel.ScrollUnit="Pixel"
+                            VirtualizingPanel.VirtualizationMode="Recycling">
+                            <!--  DataGrid 自带的 Ctrl+C 只复制文本列，消息列是模板列会被漏掉，改走与右键菜单相同的命令  -->
+                            <DataGrid.InputBindings>
+                                <KeyBinding
+                                    Key="C"
+                                    Command="{Binding CopySelectedCommand}"
+                                    CommandParameter="{Binding SelectedItems, ElementName=LogDataGrid}"
+                                    Modifiers="Control" />
+                            </DataGrid.InputBindings>
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem
+                                        Command="{Binding PlacementTarget.DataContext.CopySelectedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        Header="复制选中"
+                                        InputGestureText="Ctrl+C"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.CopySelected}">
+                                        <MenuItem.Icon>
+                                            <TextBlock Text="📋" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem
+                                        Command="{Binding PlacementTarget.DataContext.ExportSelectedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        Header="导出选中"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.ExportSelected}">
+                                        <MenuItem.Icon>
+                                            <TextBlock Text="📤" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.RowStyle>
+                                <Style BasedOn="{StaticResource DataGridRowStyle}" TargetType="DataGridRow">
+                                    <Setter Property="MinHeight" Value="40" />
+                                    <Setter Property="SnapsToDevicePixels" Value="True" />
+                                    <Setter Property="Height" Value="Auto" />
+                                </Style>
+                            </DataGrid.RowStyle>
 
-                        <DataGrid.Columns>
-                            <DataGridTextColumn
-                                Width="170"
-                                Binding="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
-                                Header="时间" />
+                            <DataGrid.Columns>
+                                <DataGridTextColumn
+                                    Width="170"
+                                    Binding="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
+                                    Header="时间" />
 
-                            <DataGridTemplateColumn Width="80" Header="等级">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Border
-                                            Padding="5,2"
-                                            HorizontalAlignment="Left"
-                                            Background="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
-                                            CornerRadius="4">
+                                <DataGridTemplateColumn Width="80" Header="等级">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border
+                                                Padding="5,2"
+                                                HorizontalAlignment="Left"
+                                                Background="{Binding Level, Converter={StaticResource LogLevelToBrushConverter}}"
+                                                CornerRadius="4">
+                                                <TextBlock
+                                                    FontSize="{DynamicResource FontSize.Caption.Mini}"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{DynamicResource PrimaryTextBrush}"
+                                                    Text="{Binding Level}" />
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+
+                                <DataGridTextColumn
+                                    Width="120"
+                                    Binding="{Binding Category}"
+                                    FontWeight="Medium"
+                                    Header="分类" />
+
+                                <DataGridTemplateColumn Width="*" Header="消息内容">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
                                             <TextBlock
-                                                FontSize="{DynamicResource FontSize.Caption.Mini}"
-                                                FontWeight="SemiBold"
-                                                Foreground="{DynamicResource PrimaryTextBrush}"
-                                                Text="{Binding Level}" />
-                                        </Border>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
+                                                Padding="5"
+                                                Text="{Binding Message, Converter={StaticResource LogMessageDisplayConverter}}"
+                                                TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </pf:SkeletonPanel>
 
-                            <DataGridTextColumn
-                                Width="120"
-                                Binding="{Binding Category}"
-                                FontWeight="Medium"
-                                Header="分类" />
-
-                            <DataGridTemplateColumn Width="*" Header="消息内容">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock
-                                            Padding="5"
-                                            Text="{Binding Message, Converter={StaticResource LogMessageDisplayConverter}}"
-                                            TextWrapping="Wrap" />
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-
-                    <Grid Grid.Row="2" Visibility="{Binding IsQuerying, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                            <pf:LoadingCircle Width="50" Height="50" />
-                            <TextBlock
-                                Margin="0,15,0,0"
-                                FontSize="{DynamicResource FontSize.Body.Standard}"
-                                Foreground="{DynamicResource SecondaryTextBrush}"
-                                Text="正在扫描文件..." />
-                        </StackPanel>
-                    </Grid>
 
                 </Grid>
 

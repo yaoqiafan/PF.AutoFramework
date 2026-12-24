@@ -16,6 +16,7 @@
 
     <UserControl.Resources>
         <Style x:Key="GroupBorder" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
             <Setter Property="Padding" Value="15" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -70,7 +71,9 @@
             Grid.Row="0"
             Margin="0,0,0,10"
             Padding="15,10"
-            Background="#2C3E50"
+            Background="{DynamicResource RegionBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1"
             CornerRadius="6">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -88,7 +91,7 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="当前模组：" />
                     <ComboBox
                         Grid.Column="1"
@@ -107,32 +110,30 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
-                        Text="已初始化 (IsInitialized)：" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="已初始化：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize="16"
                         FontWeight="Bold"
-                        Foreground="#00E676"
-                        Text="{Binding IsInitialized}" />
+                        Text="{Binding IsInitialized, Converter={StaticResource Boolean2StringConverter}, ConverterParameter=否;是}" />
 
                     <TextBlock
                         Margin="15,0,0,0"
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
-                        Text=" | 报警状态 (HasAlarm)：" />
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="报警状态：" />
                     <TextBlock
                         Margin="5,0,0,0"
                         FontSize="16"
-                        FontWeight="Bold"
-                        Text="{Binding HasAlarm}">
+                        FontWeight="Bold">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#00E676" />
+                                <Setter Property="Text" Value="正常" /><Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding HasAlarm}" Value="True">
-                                        <Setter Property="Foreground" Value="#E74C3C" />
+                                        <Setter Property="Text" Value="报警" /><Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>
@@ -149,14 +150,14 @@
                     <TextBlock
                         VerticalAlignment="Center"
                         FontSize="14"
-                        Foreground="#AAB7B8"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
                         Text="最后反馈：" />
                     <TextBlock
                         MaxWidth="300"
                         Margin="5,0,0,0"
                         FontSize="14"
                         FontWeight="Bold"
-                        Foreground="#F1C40F"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
                         Text="{Binding DebugMessage}"
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
@@ -170,56 +171,32 @@
                         Margin="0,0,10,0"
                         Padding="15,0"
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+LineScanDetectionModuleDebugView.InitializeModule}"
-                        Background="#3498DB"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonPrimary}"
                         Command="{Binding InitializeModuleCommand}"
-                        Content=" 🔄 初始化 (Init) "
+                        Content="初始化"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Margin="0,0,10,0"
                         Padding="15,0"
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+LineScanDetectionModuleDebugView.ResetModule}"
-                        Background="#F39C12"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDefault}"
                         Command="{Binding ResetModuleCommand}"
-                        Content=" ⚠️ 报警复位 (Reset) "
+                        Content="报警复位"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
 
                     <Button
                         Height="35"
                         Padding="15,0"
                         oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysDebug+LineScanDetectionModuleDebugView.Stop}"
-                        Background="#E74C3C"
-                        BorderThickness="0"
+                        Style="{StaticResource ButtonDanger}"
                         Command="{Binding StopCommand}"
-                        Content=" ⏹ 模组停止 (Stop) "
+                        Content="停止"
                         FontSize="14"
-                        FontWeight="Bold"
-                        Foreground="White">
-                        <Button.Resources>
-                            <Style TargetType="Border">
-                                <Setter Property="CornerRadius" Value="4" />
-                            </Style>
-                        </Button.Resources>
-                    </Button>
+                        FontWeight="Bold" />
                 </StackPanel>
             </Grid>
         </Border>

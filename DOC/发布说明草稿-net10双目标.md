@@ -5,7 +5,7 @@
 
 ## 建议版本号
 
-新增 `lib\net10.0*` 属于新增能力、net8 一侧依赖组除 log4net（3.6.0）和界面库（3.0.0）外不变 → 各包**升次版本**。
+新增 `lib\net10.0*` 属于新增能力、net8 一侧依赖组除 log4net（3.6.0）和界面库（3.1.0）外不变 → 各包**升次版本**。
 
 | 包 | 当前 | 建议 | 说明 |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | PF.Infrastructure | 2.2.0 | 2.3.0 | 同上 |
 | PF.Services | 2.2.0 | 2.3.0 | 同上 |
 | PF.CommonTools / PF.Data / PF.SecsGem.DataBase | 2.0.0 | 2.1.0 | 同上 |
-| PF.UI.Infrastructure | 2.0.0 | 2.1.0 | 另：界面库升到 3.0.0，菜单分组图标移入本包 |
+| PF.UI.Infrastructure | 2.0.0 | 2.1.0 | 另：界面库升到 3.1.0，菜单分组图标移入本包 |
 | PF.Modules.Alarm / Identity / Logging / Parameter / Production | 2.0.0 | 2.1.0 | 同上 |
 | PF.Modules.Debug | 2.2.0 | 2.3.0 | 同上 |
 | PF.Modules.SecsGem | 2.0.1 | 2.1.0 | 同上 |
@@ -24,17 +24,17 @@
 | PF.AutoFramework.Meta | 2.4.0 | 2.5.0 | 依赖全部更新，本身也双目标 |
 | PF.Vendor.Halcon / PF.Vendor.Infrastructure | — | **不升** | csproj 只是把目标框架固定为 net8.0，打出来的包内容不变 |
 
-`PF.UI.Controls` / `PF.UI.Resources` / `PF.UI.Shared` 3.0.0 已在 nuget.org（同样 net8 / net10 双目标），框架已改为引用 `PF.UI.Resources` 3.0.0。
+框架已改为引用 `PF.UI.Resources` 3.1.0（net8 / net10 双目标）。⚠ 3.1.0 还没发布到 nuget.org，必须先发三个 PF.UI 包，再推送 / 发布框架，否则别的机器还原不了。
 
 ## 通用条目（每个升版本的代码包都写）
 
 ```
 [新增]
 - 同时提供 net8.0 与 net10.0（WPF 包为 net8.0-windows / net10.0-windows）两套程序集，业务项目按自己的目标框架自动选用。
-  net8 依赖组除 log4net 升到 3.6.0、界面库升到 3.0.0 外与上一版相同；net10 依赖组用 EF Core 10.0.16、Microsoft.Extensions.* 10.0.16。
+  net8 依赖组除 log4net 升到 3.6.0、界面库升到 3.1.0 外与上一版相同；net10 依赖组用 EF Core 10.0.16、Microsoft.Extensions.* 10.0.16。
 
 [升级须知]
-- .NET 8 项目升框架包版本号，并把项目 Directory.Packages.props 里固定的 log4net 一起改为 3.6.0（留在 3.3.2 会报 NU1109 降级错误）、PF.UI.Resources 改为 3.0.0。
+- .NET 8 项目升框架包版本号，并把项目 Directory.Packages.props 里固定的 log4net 一起改为 3.6.0（留在 3.3.2 会报 NU1109 降级错误）、PF.UI.Resources 改为 3.1.0。
 - 想切到 .NET 10 的项目按 pf-upgrade 规范第 9 节做，与升框架分两次提交。现场机器需装 .NET 10 桌面运行时。
 ```
 
@@ -43,13 +43,13 @@
 - **PF.UI.Infrastructure**
   ```
   [依赖]
-  - PF.UI.Resources 2.2.0 → 3.0.0（PF.UI.Controls / PF.UI.Shared 同为 3.0.0，必须一起升）。主题、按钮、输入框等外观有变化，见 PF.UI.Resources 3.0.0 发布说明。
+  - PF.UI.Resources 2.2.0 → 3.1.0（PF.UI.Controls / PF.UI.Shared 同为 3.1.0，必须一起升）。主题、按钮、输入框等外观有变化，见 PF.UI.Resources 3.0.0 发布说明。
   [变更]
   - 菜单分组图标 1.png～11.png 移到本包 Images/MenuGroup/（PF.UI.Resources 3.0.0 已删除）；项目 GroupIcon 写的旧地址自动转换，不用改。
   [新增]
   - ThemedLogo 附加属性：透明底单色 LOGO 在深色主题下自动换成亮绿色，切换主题即时更新（PF.Modules.Identity 登录页已使用）。
   [升级须知]
-  - 项目的 PF.UI.Resources 要与框架包一起升到 3.0.0。只升 PF.UI.Resources、不升框架，主窗口加载菜单图标会抛异常。
+  - 项目的 PF.UI.Resources 要与框架包一起升到 3.1.0。只升 PF.UI.Resources、不升框架，主窗口加载菜单图标会抛异常。
   - 项目自己的 PropertyGrid 设了 ShowSortButton=False 的，搜索栏现在会显示出来，要隐藏另加 ShowSearchBar=False。
   - 用了 DateTimeSelectorCardHorizontalStyle 的页面（含按 Demo 抄的生产记录页）：3.0.0 起最小宽度由约 563 px 变为约 681 px，
     放在 600 px 固定列里会裁掉结束时间的日历按钮。把该列改为 Width="Auto"；放不下的改用 DateTimeSelectorLegacyCardHorizontalStyle（旧外观）。
@@ -77,12 +77,34 @@
     点「主显界面」不再因大图解码卡顿。项目 ProductImagePath / 报警 ImagePath 的写法不变。
   [变更]
   - 状态栏的设备状态、报警状态与设备条目改用控件库 StatusCapsule 胶囊；DeviceStatusItem 用法不变，StatusBrush 仍决定圆点与文字颜色。
-  - 侧边菜单改用控件库 3.0 样式（圆角选中块、滑动色条），分组头保留展开箭头。
+  - 侧边菜单改用控件库 3.1 样式：分组标题为微立体卡片，展开 / 收起有动画，选中块滑动切换，当前页所在分组加深；主窗口不再自带分组头模板。
+  - 主窗口标题栏改为与菜单卡片一致的渐变底色和底部投影；软件名去掉灰底，LOGO 加微立体效果，徽章增加 UI（控件库）版本；最大化后窗口边线恢复可见，没有最大化时四角边线不再被 Win11 圆角切断。
+  - 底部状态栏与标题栏统一质感，高度 35 → 40，设备状态胶囊不再被上下裁掉。
+  - 控件库 3.1 的性能改进随之生效：选项多的下拉框打开快很多（虚拟化）、图标按需读取、启动时不再多载入一份主题、表格增删列和行号更新更快。
+  - [行为变更] 下拉框宽度按看得见的项计算，滚动到更长的文字时会变宽，要固定设 pf:DropDownElement.ConsistentWidth=True；代码里取屏幕外下拉项的容器会得到 null。
+  - [行为变更] 表格单元格的字体改为跟随 DataGrid；项目用同名键覆盖过控件库资源的，库内部现在也会用覆盖后的。
   - 页面写死的颜色改为主题色，修正多处引用了不存在的颜色键；深色日志面板、实色按钮、状态灯保持原样。
   - 表格、列表没有数据时显示"暂无数据"。
   [修复]
   - 主窗口没有标题，任务管理器里显示为无名程序；现取公共参数的软件名（项目自己设过 Title 的不覆盖）。
   ```
+- **界面层次、字体与加载占位**（PF.UI.Infrastructure / PF.Application.Base / 各界面模块）
+  ```
+  [行为变更]
+  - 浅色主题由近白改为淡橄榄绿，深色主题拉开底色 / 面板 / 边框的明度（色值见 PF.UI.Resources 3.1.0 发布说明）。项目里写死白底的页面会显得突兀，改用 RegionBrush。
+  - 参数、报警历史、日志查询、生产记录、窗体权限页读取数据时改为骨架屏（200 ms 内完成则不显示）；保存时仍为遮罩，表格保持可见。
+  - 点侧边菜单后等涟漪和选中块动画播完（0.3 秒）再切页，上述表格页和异常权限页打开时先显示骨架 0.3 秒再生成表格，点菜单时动画不再停顿；连点只打开最后一个。关闭系统动画或远程桌面时点菜单不等待。
+  - 表格默认行高 36 → 40（自己写了 RowHeight 的不变）。
+  [变更]
+  - 只有边框没有底色的面板补上 RegionBrush / SecondaryRegionBrush，边框保留；不再拿 BorderBrush 当底色。
+  - 调试页状态文字改为中文，常规按钮统一为普通样式，红色只用于停止、急停、删除。
+  - 底部日志列表加大行间距。
+  [新增]
+  - MachineStateTextConverter（工站状态 / 运行模式 → 中文）、CommunicationStatusTextConverter（通讯状态 → 中文）。
+  [修复]
+  - 基恩士相机调试页报警颜色写反（正常显示红、报警显示绿）。
+  ```
+- **字体**：Shell 由思源宋体改为思源黑体（PF.UI.Fonts.SourceHan 1.0.3）。业务项目字体在自己的 App.xaml 里，不会自动变；要换时改包引用和 App.xaml 的字体字典。
 - **PF.Infrastructure / PF.Services / PF.Modules.Logging**：log4net 3.3.2 → 3.6.0，修复 8 条中危公告（NU1902），日志格式、文件名与滚动规则不变。
 - **PF.Modules.Debug / PF.Modules.Halcon / PF.Modules.Parameter**：参数网格补 ShowSearchBar=False，搜索栏保持隐藏。
 

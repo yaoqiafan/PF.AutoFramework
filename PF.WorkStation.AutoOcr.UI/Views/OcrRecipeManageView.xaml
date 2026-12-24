@@ -21,6 +21,7 @@
             </Grid.ColumnDefinitions>
 
             <Border
+                Background="{DynamicResource RegionBrush}"
                 Grid.Column="0"
                 Padding="10"
                 BorderBrush="{DynamicResource BorderBrush}"
