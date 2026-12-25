@@ -11,8 +11,18 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.0</Version>
+		<Version>2.3.1</Version>
 		<PackageReleaseNotes>
+v2.3.1 (2026-12-24) — 调试页颜色跟随界面风格，修复通讯状态颜色（需 PF.UI.Infrastructure 2.2.0）
+
+[修复]
+- 轴、辅助编码器、IO 调试页的「通讯状态」未连接时也显示绿色：现在未连接为红色，已连接为绿色。
+- 「资源与例程」页「资源详情」标题居中，改为靠左。
+
+[变更]
+- IO、模拟量、扫码枪、线阵相机、语音播报调试页写死的颜色改为主题颜色，跟随深浅主题与界面风格；IO 点位仍是亮绿灭灰。
+- 「资源与例程」页列表改用公共卡片样式。
+
 v2.3.0 (2026-12-24) — net8 / net10 双目标，调试页改版（需 PF.Core 2.4.0、PF.UI.Infrastructure 2.1.0）
 
 [新增]

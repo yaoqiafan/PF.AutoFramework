@@ -12,8 +12,13 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <PackageReleaseNotes>
+v1.0.3 (2026-12-24) — 规范补充（配合框架 Meta 2.6.0）
+
+[变更]
+- pf-ui-page：界面风格（微浮雕 / 扁平）的页面写法、公共列表卡片样式 Page.ListCardItem，新页面要在四种外观下各看一遍。
+
 v1.0.2 (2026-12-24) — 规范补充（配合框架 Meta 2.5.0）
 
 [变更]

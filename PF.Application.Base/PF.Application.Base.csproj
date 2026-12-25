@@ -3,8 +3,22 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-24) — 界面风格切换：微浮雕 / 扁平（需 PF.UI.Resources 3.2.0、PF.UI.Infrastructure 2.2.0）
+
+[新增]
+- 公共参数新增「7.界面风格」（CommonSettings.UIStyle）：微浮雕（默认）/ 扁平，与深浅主题互相独立，共四种外观。保存后立即切换，不用重启；老配置文件里没有这一项时为微浮雕。
+- 标题栏右上角新增风格切换按钮（深浅主题按钮左侧）：实心图标为微浮雕，空心为扁平；点击立即切换、写入配置并记操作日志。
+- 扁平风格下主窗口使用扁平排版：标题栏高 80、状态栏高 35，不显示「功能导航」标题，LOGO 无立体效果，设备与报警状态为圆点加文字。
+
+[变更]
+- 公共参数里改「6.软件主题」，保存后立即生效（此前要重启）。
+- 「启用详细操作日志」序号由 7 改为 8，配置键不变，现场已保存的值照常生效。
+
+[升级须知]
+- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.2.0，否则还原报包降级。
+
 v2.2.0 (2026-12-24) — net8 / net10 双目标，启动屏参数，主窗口改版与菜单卡顿修复（需 PF.Core 2.4.0、PF.Services 2.3.0、PF.UI.Infrastructure 2.1.0）
 
 [新增]

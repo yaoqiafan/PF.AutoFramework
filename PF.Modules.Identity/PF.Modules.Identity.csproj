@@ -12,8 +12,13 @@
 		<PropertyGroup>
 			<IsModuleProject>true</IsModuleProject>
 			<IsPackable>true</IsPackable>
-			<Version>2.1.0</Version>
+			<Version>2.1.1</Version>
 			<PackageReleaseNotes>
+v2.1.1 (2026-12-24) — 窗体权限更改页说明文字颜色跟随主题（需 PF.UI.Infrastructure 2.2.0）
+
+[变更]
+- 「窗体权限更改」页写死的灰色说明文字改为主题颜色，深色主题下也看得清。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，登录弹窗改版，修复页面权限越级授权（需 PF.Core 2.4.0、PF.UI.Infrastructure 2.1.0）
 
 [新增]

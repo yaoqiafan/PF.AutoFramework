@@ -4,8 +4,13 @@
   <PropertyGroup>
     <IsModuleProject>true</IsModuleProject>
     <IsPackable>true</IsPackable>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <PackageReleaseNotes>
+v2.1.1 (2026-12-24) — 配置弹窗的实例列表跟随界面风格（需 PF.UI.Infrastructure 2.2.0）
+
+[变更]
+- 配置弹窗左侧实例列表改用公共卡片样式，跟随微浮雕 / 扁平风格。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，调试页改版（需 PF.Vision.VisionMaster 2.1.0、PF.UI.Infrastructure 2.1.0）
 
 [新增]

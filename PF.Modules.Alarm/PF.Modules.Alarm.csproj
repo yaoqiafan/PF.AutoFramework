@@ -11,8 +11,16 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-24) — 报警弹窗跟随界面风格（需 PF.UI.Infrastructure 2.2.0）
+
+[新增]
+- 扁平风格下报警弹窗使用扁平排版：只有报警内容一块用等级实色，标题栏和底色为主题色，「异常复位」在报警内容右侧；下方依次为来源信息、排故指导与配图。微浮雕风格的弹窗不变。
+
+[变更]
+- 弹窗开着时切换深浅主题，配色立即跟随；切换界面风格时已打开的弹窗保持原排版，下一次弹出才用新风格。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，报警弹窗与异常中心改版（需 PF.UI.Infrastructure 2.1.0）
 
 [新增]

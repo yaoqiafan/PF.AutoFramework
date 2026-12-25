@@ -4,8 +4,21 @@
     <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFDesktopTargetFrameworks)</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.5.1</Version>
+    <Version>2.6.0</Version>
     <PackageReleaseNotes>
+v2.6.0 (2026-12-24) — 界面风格切换（微浮雕 / 扁平），界面库 3.2.0
+
+[变更]
+- 依赖升级：PF.Application.Base 2.3.0（公共参数与标题栏切换界面风格）、PF.UI.Infrastructure 2.2.0（界面库 3.2.0、列表卡片样式）、
+  PF.Modules.Alarm 2.2.0（报警弹窗跟随风格）、PF.Modules.Debug 2.3.1（通讯状态颜色修复、颜色跟随风格）、PF.Modules.Identity 2.1.1、
+  PF.AutoFramework.AgentSkills 1.0.3，其余同 2.5.1。
+- 可选包（不进 Meta，用到的单独升）：PF.Modules.VisionMaster 2.1.1。
+
+[升级须知]
+- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.2.0，否则还原报包降级；直接写了 PF.UI.Infrastructure 等子包的一并改为上面的版本。
+- 默认仍是微浮雕，不改设置也能用；要扁平的现场，点标题栏右上角的风格按钮或在公共参数里选。
+- 项目自己的页面写死了颜色、列表项模板或表格网格线颜色的，升级后在两种风格下各看一遍。
+
 v2.5.1 (2026-12-24) — 修复 SECS 变量参数导入后无法写入数据库
 
 [变更]

@@ -33,8 +33,20 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-24) — 界面库 3.2.0，列表卡片公共样式（需 PF.UI.Resources 3.2.0）
+
+[新增]
+- Styles/PageStyles.xaml 增加 Page.ListCardItem：卡片式列表项（ListBox.ItemContainerStyle），跟随界面风格，微浮雕下凸起、扁平下为纯色细边框。
+
+[依赖]
+- PF.UI.Resources 3.1.0 → 3.2.0（PF.UI.Controls / PF.UI.Shared 同为 3.2.0，必须一起升）。新增扁平风格；默认的微浮雕风格下部分控件外观也有调整，见 PF.UI.Resources 3.2.0 发布说明。
+
+[升级须知]
+- 页面用主题画刷（DynamicResource）的自动跟随风格。写死颜色、自己写了列表项模板或表格网格线颜色的页面，升级后在两种风格下各看一遍。
+- 不要给 SideMenu 自己写 Style，否则它不再跟随风格。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，界面库 3.1.0，弹窗改版与公共页面样式（需 PF.UI.Resources 3.1.0）
 
 [新增]
