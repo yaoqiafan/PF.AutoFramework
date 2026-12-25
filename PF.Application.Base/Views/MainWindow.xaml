@@ -9,6 +9,7 @@
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     xmlns:prism="http://prismlibrary.com/"
     xmlns:tokens="clr-namespace:PF.Core.Constants;assembly=PF.Core"
+    xmlns:tools="clr-namespace:PF.UI.Shared.Tools;assembly=PF.UI.Shared"
     xmlns:uiConverter="clr-namespace:PF.UI.Shared.Tools.Converter;assembly=PF.UI.Shared"
     xmlns:userConverter="clr-namespace:PF.UI.Infrastructure.Converters;assembly=PF.UI.Infrastructure"
     Width="1900"
@@ -82,6 +83,11 @@
                     <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                     <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
                 </DataTrigger>
+                <!--  扁平风格：不画胶囊底色，只留圆点和文字  -->
+                <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="5,0,0,0" />
+                </DataTrigger>
             </Style.Triggers>
         </Style>
         <Style
@@ -108,6 +114,11 @@
                     <Setter Property="Background" Value="{DynamicResource DangerTintBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}" />
                     <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+                <!--  扁平风格：不画胶囊底色，只留圆点和文字  -->
+                <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="5,0,0,0" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -139,6 +150,11 @@
                     <Setter Property="Background" Value="{DynamicResource WarningTintBrush}" />
                     <Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}" />
                     <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                </DataTrigger>
+                <!--  扁平风格：不画胶囊底色，只留圆点和文字  -->
+                <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="Padding" Value="5,0,0,0" />
                 </DataTrigger>
             </Style.Triggers>
         </Style>
@@ -197,6 +213,15 @@
                 Height="31"
                 Margin="4,0,14,0"
                 VerticalAlignment="Center">
+                <Grid.Style>
+                    <Style TargetType="Grid">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Grid.Style>
                 <Border
                     Width="3"
                     Margin="1,1,0,0"
@@ -211,13 +236,27 @@
                     CornerRadius="1.5" />
             </Grid>
 
-            <TextBlock
-                Grid.Column="1"
-                VerticalAlignment="Center"
-                FontSize="20"
-                FontWeight="Bold"
-                Foreground="{DynamicResource PrimaryTextBrush}"
-                Text="{Binding SoftWareName}" />
+            <!--  扁平风格：软件名放在浅底色块里  -->
+            <Border Grid.Column="1" VerticalAlignment="Center">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                                <Setter Property="Margin" Value="5,0,0,0" />
+                                <Setter Property="Padding" Value="10,4" />
+                                <Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}" />
+                                <Setter Property="CornerRadius" Value="2" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource PrimaryTextBrush}"
+                    Text="{Binding SoftWareName}" />
+            </Border>
 
             <!--  版本徽章：软件 / 界面库 / .NET 运行时  -->
             <StackPanel
@@ -244,11 +283,34 @@
                     Color="{DynamicResource PrimaryBrush}" />
             </StackPanel>
 
+            <StackPanel
+                Grid.Column="4"
+                VerticalAlignment="Top"
+                Orientation="Horizontal">
+            <!--  图标表示当前风格：实心 = 微浮雕，空心 = 扁平，由后台设置  -->
+            <Button
+                x:Name="StyleBtn"
+                Height="30"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="ToggleStyleBtn_Click"
+                Cursor="Hand"
+                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysBase+MainWindow.ToggleStyle}">
+                <pf:Ripple
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
+                    pf:RippleAssist.IsCentered="True">
+                    <pf:PackIcon
+                        x:Name="StyleIcon"
+                        Width="20"
+                        Height="20"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Kind="Layers" />
+                </pf:Ripple>
+            </Button>
             <Button
                 x:Name="ThemeBtn"
-                Grid.Column="4"
                 Height="30"
-                VerticalAlignment="Top"
                 Background="Transparent"
                 BorderThickness="0"
                 Click="ToggleThemeBtn_Click"
@@ -267,13 +329,25 @@
                         Kind="WeatherNight" />
                 </pf:Ripple>
             </Button>
+            </StackPanel>
         </Grid>
     </pf:Window.NonClientAreaContent>
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition />
-            <RowDefinition Height="40" />
+            <RowDefinition>
+                <RowDefinition.Style>
+                    <Style TargetType="RowDefinition">
+                        <Setter Property="Height" Value="40" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                                <Setter Property="Height" Value="35" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </RowDefinition.Style>
+            </RowDefinition>
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
@@ -302,6 +376,15 @@
                                 Background="{DynamicResource SecondaryRegionBrush}"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="0,0,0,1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                                 <StackPanel Orientation="Horizontal">
                                     <pf:PackIcon
                                         Width="16"
@@ -317,10 +400,20 @@
                                         Text="功能导航" />
                                 </StackPanel>
                             </Border>
+                            <!--  边距写在外层：给 SideMenu 自己写 Style 会让它不再跟随界面风格  -->
+                            <Border Grid.Row="1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Padding" Value="0,8,0,4" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}" Value="True">
+                                                <Setter Property="Padding" Value="0" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
                             <pf:SideMenu
                                 x:Name="MainSideMenu"
-                                Grid.Row="1"
-                                Margin="0,8,0,4"
                                 AutoSelect="False"
                                 BorderThickness="0"
                                 ExpandMode="Freedom"
@@ -332,6 +425,7 @@
                                     </pf:EventTrigger>
                                 </pf:Interaction.Triggers>
                             </pf:SideMenu>
+                            </Border>
                         </Grid>
                     </Border>
                 </Grid>

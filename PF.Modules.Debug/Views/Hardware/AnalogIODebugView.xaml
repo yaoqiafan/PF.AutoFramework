@@ -23,16 +23,16 @@
         <Style x:Key="StatusBadge" TargetType="Border">
             <Setter Property="Padding" Value="6,2" />
             <Setter Property="CornerRadius" Value="3" />
-            <Setter Property="Background" Value="#94A3B8" />
+            <Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Status}" Value="Ok">
-                    <Setter Property="Background" Value="#10B981" />
+                    <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="BelowRange">
-                    <Setter Property="Background" Value="#F59E0B" />
+                    <Setter Property="Background" Value="{DynamicResource DarkWarningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="AboveRange">
-                    <Setter Property="Background" Value="#F59E0B" />
+                    <Setter Property="Background" Value="{DynamicResource DarkWarningBrush}" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Status}" Value="WireBreak">
                     <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
@@ -214,10 +214,10 @@
                         <Border Padding="8,4" CornerRadius="4">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#94A3B8" />
+                                    <Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                            <Setter Property="Background" Value="#10B981" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

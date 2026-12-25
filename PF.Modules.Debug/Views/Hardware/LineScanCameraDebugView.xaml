@@ -116,10 +116,10 @@
                             <Border>
                                 <Border.Style>
                                     <Style BasedOn="{StaticResource StatePill}" TargetType="Border">
-                                        <Setter Property="Background" Value="#94A3B8" />
+                                        <Setter Property="Background" Value="{DynamicResource BorderStrongBrush}" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsGrabbing}" Value="True">
-                                                <Setter Property="Background" Value="#0284C7" />
+                                                <Setter Property="Background" Value="{DynamicResource InfoBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

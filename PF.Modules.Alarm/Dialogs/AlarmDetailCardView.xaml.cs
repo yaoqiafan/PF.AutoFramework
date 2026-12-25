@@ -12,6 +12,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
+using PF.UI.Shared.Tools;
 
 namespace PF.Modules.Alarm.Dialogs
 {
@@ -24,6 +25,8 @@ namespace PF.Modules.Alarm.Dialogs
         public AlarmDetailCardView()
         {
             InitializeComponent();
+            // XAML 里是微浮雕排版；扁平风格换成另一份排版，数据、尺寸和配色共用
+            if (ThemeManager.State.IsFlat) Content = new AlarmDetailFlatLayout();
             AlarmPalette.Attach(this);
         }
     }

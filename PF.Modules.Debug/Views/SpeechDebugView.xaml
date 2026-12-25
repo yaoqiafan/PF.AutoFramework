@@ -157,10 +157,10 @@
                         <Border Padding="10,4" CornerRadius="4">
                             <Border.Style>
                                 <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#E81123" />
+                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsAvailable}" Value="True">
-                                            <Setter Property="Background" Value="#02AD8B" />
+                                            <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -805,7 +805,7 @@
                                     <DataGridTextColumn
                                         Width="200"
                                         Binding="{Binding SourceText}"
-                                        Foreground="#888888"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                         Header="来源" />
                                 </DataGrid.Columns>
                             </DataGrid>

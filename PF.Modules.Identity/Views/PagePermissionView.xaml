@@ -252,7 +252,7 @@
                                         Width="*"
                                         Binding="{Binding ViewName}"
                                         FontFamily="Consolas"
-                                        Foreground="#999999"
+                                        Foreground="{DynamicResource SecondaryTextBrush}"
                                         Header="路由代码 (ViewName)"
                                         IsReadOnly="True" />
                                 </DataGrid.Columns>

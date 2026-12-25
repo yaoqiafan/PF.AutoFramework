@@ -34,6 +34,7 @@
                     HorizontalAlignment="Stretch"
                     pf:IconElement.Geometry="{StaticResource ClockGeometry}"
                     Command="{Binding SaveCommmand}"
+                    CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
                     Content="保存"
                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysBase+CommonParamView.Save}"
                     Style="{StaticResource ButtonPrimary}" />

@@ -1,5 +1,6 @@
 using PF.UI.Controls;
 using PF.UI.Resources;
+using PF.UI.Shared.Data;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 
@@ -15,6 +16,28 @@ namespace PF.Application.Base.Configuration
             new(SplashWindowMode.Wallpaper, "壁纸底色（仿 Mica）"),
             new(SplashWindowMode.MaterialCard, "圆角卡片"),
             new(SplashWindowMode.SystemSolid, "纯色背景（最省资源）"),
+        ];
+
+        /// <inheritdoc/>
+        public override FrameworkElement CreateElement(PropertyItem propertyItem) => new System.Windows.Controls.ComboBox
+        {
+            IsEnabled = !propertyItem.IsReadOnly,
+            ItemsSource = Options,
+            SelectedValuePath = "Key",
+            DisplayMemberPath = "Value"
+        };
+
+        /// <inheritdoc/>
+        public override DependencyProperty GetDependencyProperty() => Selector.SelectedValueProperty;
+    }
+
+    /// <summary>界面风格的下拉编辑器：显示中文名，存的仍是 <see cref="UIStyle"/>。</summary>
+    public class UIStylePropertyEditor : PropertyEditorBase
+    {
+        private static readonly KeyValuePair<UIStyle, string>[] Options =
+        [
+            new(UIStyle.Emboss, "微浮雕"),
+            new(UIStyle.Flat, "扁平"),
         ];
 
         /// <inheritdoc/>

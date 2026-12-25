@@ -473,7 +473,7 @@ namespace PF.Application.Base
         {
             this.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             var commonParam = Container.Resolve<CommonSettings>();
-            ApplyConfiguration(commonParam.Skin);
+            ApplyConfiguration(commonParam.Skin, commonParam.UIStyle);
 
             var splash = Container.Resolve<Splash>();
             splash.WelcomeText = $"欢迎使用{commonParam.SoftWareName}";
@@ -1254,8 +1254,9 @@ namespace PF.Application.Base
 
         #region 界面皮肤
 
-        private void ApplyConfiguration(SkinType skinType)
+        private void ApplyConfiguration(SkinType skinType, UIStyle style)
         {
+            ThemeManager.ApplyStyle(style, Resources);
             UpdateSkin(skinType.ToString());
             ConfigHelper.Instance.SetWindowDefaultStyle();
             ConfigHelper.Instance.SetNavigationWindowDefaultStyle();

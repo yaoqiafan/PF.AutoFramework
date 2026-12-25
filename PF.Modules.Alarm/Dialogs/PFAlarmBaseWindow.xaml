@@ -12,8 +12,8 @@
     FontSize="30"
     MaxWidth="1080"
     NonClientAreaBackground="{DynamicResource Alarm.Title}"
-    CloseButtonForeground="White"
-    CloseButtonHoverBackground="#40FFFFFF"
+    CloseButtonForeground="{DynamicResource Alarm.TitleText}"
+    CloseButtonHoverBackground="{DynamicResource Alarm.CloseHover}"
     CloseButtonHoverForeground="White"
     NonClientAreaHeight="50"
     ShowNonClientArea="True"
@@ -32,8 +32,8 @@
     <!--  标题栏固定写"设备报警"，报警内容在正文里；Title 仍是报警内容，供任务栏显示  -->
     <pf:Window.NonClientAreaContent>
         <DockPanel>
-            <Border Background="White" Style="{DynamicResource Dialog.TitleBar}" />
-            <TextBlock Foreground="White" Style="{DynamicResource Dialog.TitleText}" Text="设备报警" />
+            <Border Background="{DynamicResource Alarm.TitleMark}" Style="{DynamicResource Dialog.TitleBar}" />
+            <TextBlock Foreground="{DynamicResource Alarm.TitleText}" Style="{DynamicResource Dialog.TitleText}" Text="设备报警" />
         </DockPanel>
     </pf:Window.NonClientAreaContent>
 

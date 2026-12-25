@@ -175,6 +175,8 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 5. `OnInitialized()` — 仅附加调试器时静默登录 SuperUser（`AutoLoginSuperUser` 虚属性，默认 `Debugger.IsAttached`；直接运行 exe 为操作员），Prism EventAggregator 桥接，启动 `AppTimerService`，注册日常定时任务（磁盘告警 08:00 / 图片清理 08:00）
 
+**界面风格**（公共参数「7.界面风格」，`CommonSettings.UIStyle`：微浮雕 `Emboss` 默认 / 扁平 `Flat`，与深浅主题独立，共四种外观）：启动时 `PFApplicationBase.ApplyConfiguration` 先 `ThemeManager.ApplyStyle` 再套主题；公共参数保存后或点标题栏右上角的风格按钮立即切换，从按钮处扩散。颜色差异全在控件库色板里，页面用 `DynamicResource` 即自动跟随；排版差异用 `{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}` 触发器（主窗口标题栏 / 状态栏 / 导航头），报警弹窗扁平排版是 `AlarmDetailFlatLayout`（弹出时定下，开着时切换不变）。不要给 `SideMenu` 自己写 `Style`，否则它不再跟随风格
+
 **Prism 事件桥接**（解耦 Infrastructure 与 Prism）：
 ```
 HardwareResetRequestedEvent → BaseMasterController.OnHardwareResetRequested()

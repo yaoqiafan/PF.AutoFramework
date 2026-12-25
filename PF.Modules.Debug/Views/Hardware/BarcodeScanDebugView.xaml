@@ -200,7 +200,7 @@
                     <Border Grid.Row="1" Margin="0,0,0,15" Padding="20" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource SecondaryRegionBrush}">
                         <StackPanel>
                             <TextBlock Margin="0,0,0,10" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource SecondaryTextBrush}" Text="最新采集图像 (Latest Image)" />
-                            <Border Height="260" Padding="5" Background="#0F172A" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="6">
+                            <Border Height="260" Padding="5" Background="#0F172A" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                                 <Grid>
                                     <Image Source="{Binding ScanImage}" Stretch="Uniform" />
                                     <TextBlock
@@ -241,7 +241,7 @@
                                 ItemsSource="{Binding ScanHistory}"
                                 SelectionMode="Single">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Width="120" Binding="{Binding Time}" Header="触发时间" Foreground="#64748B" />
+                                    <DataGridTextColumn Width="120" Binding="{Binding Time}" Header="触发时间" Foreground="{DynamicResource SecondaryTextBrush}" />
                                     <DataGridTextColumn Width="*" Binding="{Binding Barcode}" Header="条码数据 / 反馈信息" FontFamily="Consolas" FontWeight="Medium" />
                                 </DataGrid.Columns>
                             </DataGrid>

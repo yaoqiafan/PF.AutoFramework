@@ -70,12 +70,19 @@ namespace PF.Application.Base.Configuration
         [BrowsableAttribute(true)]
         public SkinType Skin { get; set; } = SkinType.Dark;
 
+        /// <summary>界面风格（微浮雕 / 扁平），与深浅主题互相独立。保存后立即切换；老配置文件里没有这一项时为微浮雕。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("7.界面风格")]
+        [BrowsableAttribute(true)]
+        [Editor(typeof(UIStylePropertyEditor), typeof(UIStylePropertyEditor))]
+        public UIStyle UIStyle { get; set; } = UIStyle.Emboss;
+
         /// <summary>
         /// 是否记录详细界面操作日志（ViewModelBase.SetLoggedProperty / LoggedCommand 选择性埋点）。
         /// 关闭后所有选择性操作日志埋点直接跳过，不产生反射与日志开销。
         /// </summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("7.启用详细操作日志")]
+        [DisplayNameAttribute("8.启用详细操作日志")]
         [BrowsableAttribute(true)]
         public bool EnableOperationLog { get; set; } = true;
 

@@ -65,6 +65,7 @@ namespace PF.Application.Base.Views
 
             _defaultUIIcon = UIIcon;
             UpdateUIIcon();
+            ApplyTitleBarHeight();
             ThemeManager.ThemeChanged += OnThemeChanged;
             Closed += (_, _) => ThemeManager.ThemeChanged -= OnThemeChanged;
         }
@@ -80,6 +81,12 @@ namespace PF.Application.Base.Views
         private void ApplyLogoRelief()
         {
             if (GetTemplateChild("ButtonIcon") is not System.Windows.Controls.Button { Content: Image logo } holder) return;
+
+            if (ThemeManager.State.IsFlat)
+            {
+                logo.Effect = holder.Effect = null;
+                return;
+            }
 
             var isDark = ThemeManager.IsDark;
             logo.Effect = new DropShadowEffect
@@ -411,16 +418,23 @@ namespace PF.Application.Base.Views
 
         private void ToggleThemeBtn_Click(object sender, RoutedEventArgs e)
         {
-            var skin = _commonSettings.Skin == SkinType.Dark ? SkinType.Default : SkinType.Dark;
+            var skin = ThemeManager.IsDark ? SkinType.Default : SkinType.Dark;
             _commonSettings.Skin = skin;
 
             // 新主题从按钮处以圆形扩散到整个窗口；系统关闭动画、远程桌面下直接切换
             ThemeTransition.Run(ThemeBtn, () =>
             {
                 ((PFApplicationBase)System.Windows.Application.Current).UpdateSkin(skin.ToString());
-                UpdateThemeIcon();
             });
 
+            _commonSettings.Save();
+        }
+
+        private void ToggleStyleBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var style = ThemeManager.State.IsFlat ? UIStyle.Emboss : UIStyle.Flat;
+            _commonSettings.UIStyle = style;
+            ThemeTransition.Apply(style, StyleBtn);
             _commonSettings.Save();
         }
 
@@ -428,7 +442,12 @@ namespace PF.Application.Base.Views
         {
             UpdateUIIcon();
             ApplyLogoRelief();
+            ApplyTitleBarHeight();
+            UpdateThemeIcon();
         }
+
+        /// <summary>标题栏高度跟随界面风格：扁平 80，微浮雕 64。</summary>
+        private void ApplyTitleBarHeight() => NonClientAreaHeight = ThemeManager.State.IsFlat ? 80 : 64;
 
         /// <summary>标题栏 LOGO 跟随主题：深色主题用亮绿版本。</summary>
         private void UpdateUIIcon()
@@ -437,8 +456,14 @@ namespace PF.Application.Base.Views
             UIIcon = _appliedUIIcon = ThemedLogo.ForCurrentTheme(_defaultUIIcon);
         }
 
-        private void UpdateThemeIcon() =>
-            ThemeIcon.Kind = _commonSettings.Skin == SkinType.Dark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+        private void UpdateThemeIcon()
+        {
+            ThemeIcon.Kind = ThemeManager.IsDark ? PackIconKind.WeatherSunny : PackIconKind.WeatherNight;
+
+            var isFlat = ThemeManager.State.IsFlat;
+            StyleIcon.Kind = isFlat ? PackIconKind.LayersOutline : PackIconKind.Layers;
+            StyleBtn.ToolTip = isFlat ? "切换到微浮雕风格" : "切换到扁平风格";
+        }
 
         #endregion
 

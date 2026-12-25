@@ -61,10 +61,17 @@
                             Margin="0,0,5,0"
                             VerticalAlignment="Center"
                             Text="通讯状态:" />
-                        <Border
-                            Padding="8,4"
-                            Background="#10B981"
-                            CornerRadius="4">
+                        <Border Padding="8,4" CornerRadius="4">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource SuccessBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                             <TextBlock
                                 FontWeight="SemiBold"
                                 Foreground="White"

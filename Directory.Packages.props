@@ -34,7 +34,7 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="$(PFRuntimePackageVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="$(PFRuntimePackageVersion)" />
     <PackageVersion Include="PF.UI.Fonts.SourceHan" Version="1.0.3" />
-    <PackageVersion Include="PF.UI.Resources" Version="3.1.0" />
+    <PackageVersion Include="PF.UI.Resources" Version="3.2.0" />
     <PackageVersion Include="Prism.Core" Version="9.0.537" />
     <PackageVersion Include="Prism.DryIoc" Version="9.0.537" />
 

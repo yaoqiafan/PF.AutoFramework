@@ -45,7 +45,7 @@ namespace PF.Application.Base.ViewModels
         private Task _runningTask;
         private string _currentViewName = string.Empty;
 
-        // 点菜单后等涟漪铺满、选中块滑到位再切页的毫秒数：建页面会占住界面线程，同时进行时动画会停在半路
+        // 点菜单后等选中效果播完（扁平风格的滑块 250 ms）再切页的毫秒数：建页面会占住界面线程，同时进行时动画会停在半路
         private const int MenuNavigationDelayMs = 300;
         private DispatcherTimer? _pendingNavigation;
 

@@ -85,4 +85,51 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
     </Style>
+    <!--
+        列表里的卡片项（ListBox.ItemContainerStyle）：微浮雕下凸起，扁平下纯色加细边框。选中为主色浅底 + 主色边框，
+        底色浅，项里的文字颜色不用跟着变。
+    -->
+    <Style x:Key="Page.ListCardItem" TargetType="ListBoxItem">
+        <Setter Property="Margin" Value="0,0,0,8" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Grid>
+                        <Border
+                            Margin="0,2,0,-1"
+                            Background="{DynamicResource EmbossShadowBrush}"
+                            CornerRadius="6"
+                            IsHitTestVisible="False"
+                            Opacity="0.5" />
+                        <Border
+                            x:Name="Bd"
+                            Background="{DynamicResource ItemBrush}"
+                            BorderBrush="{DynamicResource RowStrokeBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6" />
+                        <Border
+                            Height="1"
+                            Margin="5,1,5,0"
+                            VerticalAlignment="Top"
+                            Background="{DynamicResource EmbossHighlightBrush}"
+                            IsHitTestVisible="False" />
+                        <ContentPresenter Margin="{TemplateBinding Padding}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHoverBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowActiveBrush}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

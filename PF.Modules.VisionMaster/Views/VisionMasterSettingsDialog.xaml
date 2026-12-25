@@ -13,6 +13,10 @@
     oplog:OperationLog.PageName="VisionMasterSettingsDialog"
     mc:Ignorable="d">
     <UserControl.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/PF.UI.Infrastructure;component/Styles/PageStyles.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <Style x:Key="Hint" BasedOn="{StaticResource TextBlockDefaultSecLight}" TargetType="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Body.Standard}" />
@@ -24,41 +28,11 @@
             <Setter Property="HorizontalAlignment" Value="Left" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style x:Key="InstanceItem" TargetType="ListBoxItem">
+        <Style x:Key="InstanceItem" BasedOn="{StaticResource Page.ListCardItem}" TargetType="ListBoxItem">
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Padding" Value="12,9" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <Border
-                                x:Name="Bd"
-                                Background="{DynamicResource SecondaryRegionBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6" />
-                            <Border
-                                x:Name="Tint"
-                                Background="{DynamicResource NomalPrimaryBrush}"
-                                CornerRadius="6"
-                                Opacity="0" />
-                            <ContentPresenter Margin="{TemplateBinding Padding}" />
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
-                                <Setter TargetName="Tint" Property="Opacity" Value="0.06" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
-                                <Setter TargetName="Tint" Property="Opacity" Value="0.15" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <Grid Margin="14">

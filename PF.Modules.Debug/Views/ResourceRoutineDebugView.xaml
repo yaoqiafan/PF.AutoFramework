@@ -18,6 +18,10 @@
         普通文字不设 Foreground，跟随主题，深色主题下也能看清。状态色（绿 / 红 / 蓝 / 灰）由 ViewModel 给。
     -->
     <UserControl.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary Source="/PF.UI.Infrastructure;component/Styles/PageStyles.xaml" />
+        </ResourceDictionary.MergedDictionaries>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
         <!--  区块卡片  -->
@@ -68,43 +72,8 @@
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
 
-        <!--  列表项：去掉默认蓝底，选中时用主题浅主色底 + 主色边  -->
-        <Style x:Key="CardItem" TargetType="ListBoxItem">
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Padding" Value="12,10" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <Border
-                                x:Name="Bd"
-                                Background="{DynamicResource SecondaryRegionBrush}"
-                                BorderBrush="{DynamicResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="6" />
-                            <!--  主色半透明叠层：选中 / 悬停时显出，深浅主题都不刺眼  -->
-                            <Border
-                                x:Name="Tint"
-                                Background="{DynamicResource NomalPrimaryBrush}"
-                                CornerRadius="6"
-                                Opacity="0" />
-                            <ContentPresenter Margin="{TemplateBinding Padding}" />
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
-                                <Setter TargetName="Tint" Property="Opacity" Value="0.06" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource NomalPrimaryBrush}" />
-                                <Setter TargetName="Tint" Property="Opacity" Value="0.15" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <!--  列表项：用公共卡片样式，跟随界面风格  -->
+        <Style x:Key="CardItem" BasedOn="{StaticResource Page.ListCardItem}" TargetType="ListBoxItem" />
         <Style x:Key="PlainItem" BasedOn="{StaticResource CardItem}" TargetType="ListBoxItem">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="IsHitTestVisible" Value="True" />
@@ -117,6 +86,7 @@
             <Setter Property="Padding" Value="0" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
         </Style>
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
@@ -288,7 +258,7 @@
                         <StackPanel>
                             <DockPanel Margin="0,0,0,10">
                                 <Border Style="{StaticResource SectionBar}" />
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="资源详情" />
+                                <TextBlock HorizontalAlignment="Left" Style="{StaticResource SectionTitle}" Text="资源详情" />
                             </DockPanel>
                             <Grid Margin="14,0,0,0" DataContext="{Binding SelectedResource}">
                                 <Grid.ColumnDefinitions>

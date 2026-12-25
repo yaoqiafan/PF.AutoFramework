@@ -19,6 +19,9 @@ namespace PF.Application.Base
             /// <summary>切换深色/浅色主题</summary>
             [Description("切换深色/浅色主题")]
             public const string ToggleTheme = nameof(ToggleTheme);
+            /// <summary>切换微浮雕/扁平界面风格</summary>
+            [Description("切换微浮雕/扁平界面风格")]
+            public const string ToggleStyle = nameof(ToggleStyle);
             [Description("切换导航页面"), OperationLogCritical]
             public const string SwitchNavigation = nameof(SwitchNavigation);
         }
