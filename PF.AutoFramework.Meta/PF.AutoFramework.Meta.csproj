@@ -1,12 +1,17 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFDesktopTargetFrameworks)</TargetFrameworks>
-    <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFDesktopTargetFrameworks)</TargetFramework>
+    <!-- 两类目标：-windows 带全部子包；不带 -windows 的只带核心包，供业务项目的工站工程（net8.0 / net10.0，非 WPF）
+         直接引用，这样整个业务仓库只需要声明 Meta 一个框架版本号 -->
+    <TargetFrameworks>$(PFTargetFrameworks);$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <IsPackable>true</IsPackable>
     <Version>2.7.0</Version>
     <PackageReleaseNotes>
-v2.7.0 (2026-12-25) — 海康读码器多帧选取与异常图保存，品牌主色与界面密度，界面库 3.3.0
+v2.7.0 (2026-12-25) — 海康读码器多帧选取与异常图保存，品牌主色与界面密度，界面库 3.3.0，工站工程可直接引用 Meta
+
+[新增 — 工站工程可直接引用 Meta]
+- 增加 net8.0 / net10.0（非 WPF）依赖组，含 PF.Core、PF.Data、PF.SecsGem.DataBase、PF.Infrastructure、PF.Services。
+  此前只有 -windows 目标，工站工程只能逐个引用子包，每次升级要改多处版本号，漏改就编译失败或停留在旧子包。
 
 [变更]
 - 依赖升级：PF.Infrastructure 2.4.0（海康读码器多帧选取、扫码异常图保存、扫码枪返回数据写入日志）、PF.Modules.Parameter 2.2.0（对应的读码器参数）、
@@ -14,7 +19,11 @@ v2.7.0 (2026-12-25) — 海康读码器多帧选取与异常图保存，品牌�
   PF.AutoFramework.AgentSkills 1.0.4，其余同 2.6.0。
 
 [升级须知]
-- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.3.0，否则还原报包降级；直接写了 PF.Infrastructure 等子包的一并改为上面的版本。
+- 建议业务仓库改为只声明 Meta 一个框架版本：工站、工站 UI、Shell 三个工程都引用 PF.AutoFramework.Meta，删掉对框架子包、PF.UI.Resources、
+  Prism.*、Microsoft.Extensions.Hosting、NPOI 等的直接引用，以及 Directory.Packages.props 里对应的版本号。以后升级框架只改一行。
+  不在 Meta 内、仍需自己声明的：PF.Vendor.*、PF.UI.Fonts.*、PF.Vision.*、PF.Modules.Halcon、PF.Modules.VisionMaster，以及项目自用的第三方包。
+  工站 UI 工程改完后，代码里简写的 Application.Current 会与 PF.Application 命名空间冲突（CS0234），改写为 System.Windows.Application.Current。
+- 暂不调整的项目：PF.UI.Resources 改为 3.3.0，否则还原报包降级；直接写了 PF.Infrastructure 等子包的一并改为上面的版本。
 - 读码器的新功能默认不开，要用的项目需改扫码枪工厂，见 PF.Infrastructure 2.4.0；⚠ 需上机确认等待时长。
 - 导航栏底部默认多出资源占用显示，可在公共参数里关闭。
 
@@ -153,6 +162,10 @@ v2.0.0 (2026-11-19) — PF.AutoFramework 2.0：2026-11 全框架审计修复版
     <ProjectReference Include="..\PF.Data\PF.Data.csproj" />
     <ProjectReference Include="..\PF.Infrastructure\PF.Infrastructure.csproj" />
     <ProjectReference Include="..\PF.Services\PF.Services.csproj" />
+  </ItemGroup>
+
+  <!-- 以下为 WPF 相关包，仅 -windows 目标 -->
+  <ItemGroup Condition="$(TargetFramework.Contains('-windows'))">
     <ProjectReference Include="..\PF.CommonTools\PF.CommonTools.csproj" />
     <ProjectReference Include="..\PF.UI.Infrastructure\PF.UI.Infrastructure.csproj" />
     <ProjectReference Include="..\PF.Modules.Debug\PF.Modules.Debug.csproj" />

@@ -30,7 +30,8 @@ argument-hint: "[目标版本，如 Meta 2.3.0]"
 
 ## 3. 改版本号
 - `PF.AutoFramework.Meta` 升到目标版本。
-- **直接引用的子包也要一起升**：模板关闭了传递依赖钉版本（`CentralPackageTransitivePinningEnabled=false`），`PF.Core` / `PF.Infrastructure` / `PF.Services` / `PF.SecsGem.DataBase` / `PF.UI.Infrastructure` 等在 props 里有 `PackageVersion` 的，必须改成目标 Meta 对应的子包版本（看 Meta nuspec 的 `<dependency>`）。漏改会停在旧版本，"升级了却没修好"。
+- **优先改成只声明 Meta 一个框架版本**（目标 Meta ≥ 2.7.0）：工站、工站 UI、Shell 三个工程的 NuGet 分支都引用 `PF.AutoFramework.Meta`，删掉对框架子包、`PF.UI.Resources`、`Prism.*`、`Microsoft.Extensions.Hosting`、`NPOI` 等的直接引用和 `Directory.Packages.props` 里对应的版本号；只留 Meta、`PF.Vendor.*`、`PF.UI.Fonts.*`、`PF.Vision.*` / `PF.Modules.Halcon` / `PF.Modules.VisionMaster` 和项目自用的第三方包。本地联调分支（`PFLocalDev`）的 `ProjectReference` 不变。工站 UI 里简写的 `Application.Current` 会报 CS0234（与 `PF.Application` 命名空间冲突），改成 `System.Windows.Application.Current`。
+- **没有改成上面那样的，直接引用的子包也要一起升**：模板关闭了传递依赖钉版本（`CentralPackageTransitivePinningEnabled=false`），`PF.Core` / `PF.Infrastructure` / `PF.Services` / `PF.SecsGem.DataBase` / `PF.UI.Infrastructure` 等在 props 里有 `PackageVersion` 的，必须改成目标 Meta 对应的子包版本（看 Meta nuspec 的 `<dependency>`）。漏改会停在旧版本，"升级了却没修好"。
 - 工站业务项目只引用 `PF.Services` 时，要有 `PF.Core` / `PF.Infrastructure` 的直接 `PackageReference` 才能吃到新版（模板已带，老项目核对）。
 - 界面包（`PF.UI.Resources` / `PF.UI.Fonts.*` / `PF.UI.Controls`）在 nuget.org，版本线独立，按需升；字体包换版本注意三处一致（props、Shell csproj、`App.xaml` 字典）。
 - 用到 `PF.Vendor.*` 的，按说明里的"需 Vendor ≥"升。

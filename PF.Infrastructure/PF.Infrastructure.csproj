@@ -96,7 +96,7 @@ v2.4.0 (2026-12-25) — 海康读码器多帧选取、扫码异常图保存、�
 [升级须知]
 - 要用多帧等待和异常图保存，需在项目 App.xaml.cs 的扫码枪工厂里赋值：FrameCollectMs = 连接参数 FrameCollectMs，
   ImageSave = BarcodeImageSaveOptions.FromParameters(cfg.ConnectionParameters)。不改则行为与之前相同。
-- 只经 PF.Services 间接引用本包的工程（如工站工程）编译时拿到的仍是 2.3.0，要用新接口须在该工程里直接加 PackageReference PF.Infrastructure。
+- 只经 PF.Services 间接引用本包的工程（如工站工程）编译时拿到的仍是 2.3.0，要用新接口须让该工程直接引用 PF.AutoFramework.Meta 2.7.0（推荐，已支持非 WPF 工程）或 PF.Infrastructure。
 - ⚠ 多帧选取与存图需上机确认：看 Hardware 日志里带码的帧"距触发"多少毫秒，据此设置等待时长。
 - 迟到帧若正好落在下一次触发的等待期内，仍无法与本次的帧区分，等待时长要设够。
 

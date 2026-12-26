@@ -277,6 +277,7 @@ D:\PFConfig\PFAutoFrameWork\
 **框架自身包的版本**（2026-11-19 起）：除 `PF.Vendor.*` 外全部框架包统一为 **2.0.0**（框架大版本），各包 `<Version>` 仍写在自己的 `.csproj`。
 `PackageReleaseNotes` 只记录 2.0.0 起的变更；2.0.0 之前的记录在各项目目录下的 `历史版本记录.md`（不打进包）。
 之后某个包有改动只升它自己的补丁 / 次版本号；再做全框架不兼容升级时统一升主版本。Meta 元包每次子包升级后都要跟着重发。
+Meta 有两类目标（2.7.0 起）：`net8.0-windows` / `net10.0-windows` 带全部子包，`net8.0` / `net10.0` 只带核心包（Core / Data / SecsGem.DataBase / Infrastructure / Services），业务项目的工站工程也能直接引用，整个业务仓库只需声明 Meta 一个框架版本。
 
 核心版本：Prism 9.0.537（其容器实现 `DryIoc.dll` 5.4.3 由 Prism.DryIoc 传递引入，无需显式声明）/ EF Core 9.0.18（net8）· 10.0.16（net10）/ Stateless 5.20.1 / log4net 3.6.0 / NPOI 2.7.6 / Microsoft.Extensions.* 与 System.Drawing.Common、System.IO.Ports、System.IO.Hashing、System.ServiceProcess.ServiceController 10.0.10（net8）· 10.0.16（net10）。按目标框架分版本由 `Directory.Packages.props` 顶部的 `PFEfCoreVersion` / `PFRuntimePackageVersion` 两个属性控制
 
