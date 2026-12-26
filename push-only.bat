@@ -7,12 +7,23 @@ exit /b %errorlevel%
 __PS__
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 
-$API_KEY     = "PowerFocus20240930"
-$PUSH_URL    = "https://nuget.powerfocus.com.cn:8443/api/v2/package"
-$SCRIPT_DIR  = Split-Path $env:_SELF
-$NUPKG_DIR   = Join-Path $SCRIPT_DIR "nupkg"
-$SERVER_ROOT = $PUSH_URL -replace '/api/v2/package$', ''
-$INDEX_URL   = "$SERVER_ROOT/v3/index.json"
+# --- API Key 只从环境变量读取，不要写进本文件（会随提交推到远端）---
+#   设置一次即可（设完重新打开窗口）：
+#   setx PF_NUGET_API_KEY  "私服 Key"
+$API_KEY    = $env:PF_NUGET_API_KEY
+$PUSH_URL   = "https://nuget.powerfocus.com.cn:8443/api/v2/package"
+
+# --- 查询已发布版本用的服务索引 ---
+$INDEX_URL  = "https://nuget.powerfocus.com.cn:8443/v3/index.json"
+
+if ([string]::IsNullOrWhiteSpace($API_KEY)) {
+    Write-Host "[错误] 未设置环境变量 PF_NUGET_API_KEY，无法推送到 PowerFocus 私服。" -ForegroundColor Red
+    Write-Host "       请运行 setx PF_NUGET_API_KEY ""你的 Key""，然后重新打开窗口再试。" -ForegroundColor Red
+    Read-Host "按回车键退出"; exit 1
+}
+
+$SCRIPT_DIR = Split-Path $env:_SELF
+$NUPKG_DIR  = Join-Path $SCRIPT_DIR "nupkg"
 
 # --- 缺失时自动生成 nuget.config ---
 $nugetConfig = Join-Path $SCRIPT_DIR "nuget.config"
@@ -75,32 +86,26 @@ Write-Host "  PF.AutoFramework NuGet 包推送工具  (PowerFocus)"
 Write-Host "========================================================"
 Write-Host ""
 
-# --- VPN 检测 ---
 $vpnOk = [bool](Test-Connection -ComputerName "10.0.0.1" -Count 1 -Quiet -ErrorAction SilentlyContinue)
-# --resolve 的端口必须与 URL 端口一致才会生效；本机设了 http(s)_proxy 时 curl 会把域名交给代理解析、
-# --resolve 被绕过，所以 VPN 模式同时 --noproxy，保证真的走内网隧道
+# --resolve 的端口必须与 URL 端口一致；本机设了代理时 --resolve 会被绕过，所以 VPN 模式同时 --noproxy
 $resolveArg = if ($vpnOk) { '--noproxy "*" --resolve "nuget.powerfocus.com.cn:8443:10.0.0.1"' } else { "" }
 if ($vpnOk) {
-    Write-Host "[VPN]  WireGuard 已连接 —— 通过内网隧道推送" -ForegroundColor Green
+    Write-Host "[VPN]  WireGuard 已连接 —— 私服通过内网隧道推送" -ForegroundColor Green
 } else {
     Write-Host "[直连] 未检测到 VPN —— 通过公网线路推送" -ForegroundColor Yellow
 }
-Write-Host "目标源 : $PUSH_URL"
-Write-Host ""
 
-# --- 扫描待推送的包 ---
-$packages = @(Get-ChildItem -Path $NUPKG_DIR -Filter "*.nupkg" -ErrorAction SilentlyContinue | Sort-Object Name)
-if ($packages.Count -eq 0) {
-    Write-Host "[错误] 目录下没有找到任何 .nupkg 包：$NUPKG_DIR" -ForegroundColor Red
-    Write-Host "       请先运行 publish-only.bat 完成编译打包。" -ForegroundColor Red
-    Read-Host "按回车键退出"; exit 1
-}
+# --- 推送目标：框架包只发私服 ---
+$targets = @(
+    [pscustomobject]@{ Name = "PowerFocus"; Url = $PUSH_URL; ApiKey = $API_KEY; ResolveArg = $resolveArg; IndexUrl = $INDEX_URL }
+)
+Write-Host "推送目标: $($targets.Name -join ', ')"
+Write-Host ""
 
 # ================================================================
 #  解析本地包的 Id / Version（读 nupkg 内部 .nuspec，不猜文件名）
 # ================================================================
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-
 function Get-NupkgIdVersion([string]$path) {
     try {
         $zip = [System.IO.Compression.ZipFile]::OpenRead($path)
@@ -115,137 +120,211 @@ function Get-NupkgIdVersion([string]$path) {
     } catch { return $null }
 }
 
-$pkgInfo = foreach ($pkg in $packages) {
-    $info = Get-NupkgIdVersion $pkg.FullName
-    [pscustomobject]@{
-        Name          = $pkg.Name
-        FullName      = $pkg.FullName
-        Length        = $pkg.Length
-        Id            = $(if ($info) { $info.Id } else { $null })
-        Version       = $(if ($info) { $info.Version } else { "" })
-        RemoteVersion = $null
-        RemoteStatus  = "本地解析失败"
-        NeedsPush     = $false
+# 同一行原地刷新的进度：列出还没完成的，超出窗口宽度的部分截掉
+function Write-Status([string]$text) {
+    $max = 100
+    try { if ([Console]::WindowWidth -gt 20) { $max = [Console]::WindowWidth - 1 } } catch { }
+    $sb = New-Object Text.StringBuilder
+    $w  = 0
+    foreach ($ch in $text.ToCharArray()) {
+        $cw = 1
+        if ([int]$ch -gt 0x2E7F) { $cw = 2 }
+        if ($w + $cw -gt $max) { break }
+        [void]$sb.Append($ch)
+        $w += $cw
     }
+    Write-Host ("`r" + $sb.ToString() + (' ' * ($max - $w)) + "`r") -NoNewline -ForegroundColor DarkGray
 }
 
-# ================================================================
-#  查询远程仓库版本（BaGet v3 flat container API）
-#  —— 全部走 curl.exe（含 VPN --resolve），不用 Invoke-RestMethod：
-#     Windows PowerShell 5.1 的 ServicePointManager 默认协议可能不含
-#     TLS1.2，握手容易失败；curl 走系统 schannel，和推送环节保持一致。
-#  —— 子进程显式声明 StandardOutputEncoding=UTF8：这里要真正解析 JSON
-#     内容（不只是读一个状态码数字），编码不对会出乱码。
-# ================================================================
-Write-Host "[检测] 正在查询远程仓库版本..." -ForegroundColor DarkGray
+function Start-Curl([string]$arguments) {
+    $psi = New-Object System.Diagnostics.ProcessStartInfo
+    $psi.FileName               = "curl.exe"
+    $psi.Arguments              = $arguments
+    $psi.UseShellExecute        = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.RedirectStandardError  = $true
+    $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $proc = [System.Diagnostics.Process]::Start($psi)
+    # 启动后马上开始读两个输出：等进程结束再读的话，返回内容一长缓冲区写满，curl 会一直卡着不退出
+    $proc | Add-Member -NotePropertyName OutTask -NotePropertyValue $proc.StandardOutput.ReadToEndAsync()
+    $proc | Add-Member -NotePropertyName ErrTask -NotePropertyValue $proc.StandardError.ReadToEndAsync()
+    return $proc
+}
 
-$packageBaseUrl = $null
-try {
-    $idxPsi = New-Object System.Diagnostics.ProcessStartInfo
-    $idxPsi.FileName               = "curl.exe"
-    $idxPsi.Arguments              = "$resolveArg -s -S --fail --max-time 10 `"$INDEX_URL`""
-    $idxPsi.UseShellExecute        = $false
-    $idxPsi.RedirectStandardOutput = $true
-    $idxPsi.RedirectStandardError  = $true
-    $idxPsi.StandardOutputEncoding = [Text.Encoding]::UTF8
-    $idxProc = [System.Diagnostics.Process]::Start($idxPsi)
-    $idxOut  = $idxProc.StandardOutput.ReadToEnd()
-    $idxProc.WaitForExit(10000) | Out-Null
-    if ($idxProc.ExitCode -eq 0 -and $idxOut) {
-        $idxJson = $idxOut | ConvertFrom-Json
-        $res = $idxJson.resources | Where-Object { $_.'@type' -eq 'PackageBaseAddress/3.0.0' } | Select-Object -First 1
-        if ($res) { $packageBaseUrl = $res.'@id'.TrimEnd('/') }
-    }
-} catch { $packageBaseUrl = $null }
-
-$remoteVersions = @{}   # idLower -> string[]（$null 表示查询失败/未知）
-
-if ($packageBaseUrl) {
-    $uniqueIds = @($pkgInfo | Where-Object { $_.Id } | Select-Object -ExpandProperty Id -Unique)
-    if ($uniqueIds.Count -gt 0) {
-        $verJobs = foreach ($id in $uniqueIds) {
-            $idLower = $id.ToLowerInvariant()
-            $url = "$packageBaseUrl/$idLower/index.json"
-            $psi = New-Object System.Diagnostics.ProcessStartInfo
-            $psi.FileName               = "curl.exe"
-            $psi.Arguments              = "$resolveArg -s -S --max-time 10 `"$url`" -w `"\n%{http_code}`""
-            $psi.UseShellExecute        = $false
-            $psi.RedirectStandardOutput = $true
-            $psi.RedirectStandardError  = $true
-            $psi.StandardOutputEncoding = [Text.Encoding]::UTF8
-            $proc = [System.Diagnostics.Process]::Start($psi)
-            [pscustomobject]@{ IdLower = $idLower; Process = $proc }
+# 等一批 curl 完成：完成一个就调一次 $onDone（参数：任务、第几个），底部一行实时列出还没完成的
+function Wait-Jobs($jobs, [string]$title, [scriptblock]$onDone) {
+    $jobs    = @($jobs)
+    $pending = $jobs
+    $n = 0
+    while ($pending.Count -gt 0) {
+        $finished = @($pending | Where-Object { $_.Process.HasExited })
+        if ($finished.Count -gt 0) {
+            Write-Status ""
+            foreach ($j in $finished) { $n++; & $onDone $j $n }
+            $pending = @($pending | Where-Object { $finished -notcontains $_ })
         }
-        $spinner = '|','/','-','\'; $si = 0
-        while ($verJobs | Where-Object { -not $_.Process.HasExited }) {
-            $done = ($verJobs | Where-Object { $_.Process.HasExited }).Count
-            Write-Host "`r$($spinner[$si % 4])  正在检测远程版本... ($done/$($verJobs.Count))   " -NoNewline
-            $si++
+        if ($pending.Count -gt 0) {
+            Write-Status "  $title $n/$($jobs.Count)，还没好：$(($pending | ForEach-Object { $_.Label }) -join '、')"
             Start-Sleep -Milliseconds 150
         }
-        Write-Host "`r  远程版本检测完成。                                          "
-
-        foreach ($j in $verJobs) {
-            $out    = $j.Process.StandardOutput.ReadToEnd()
-            $lines  = $out.Trim().Split("`n")
-            $code   = $lines[-1].Trim()
-            if ($code -eq "200") {
-                try {
-                    $body = ($lines[0..($lines.Count - 2)] -join "`n")
-                    $json = $body | ConvertFrom-Json
-                    $remoteVersions[$j.IdLower] = @($json.versions)
-                } catch { $remoteVersions[$j.IdLower] = $null }
-            } elseif ($code -eq "404") {
-                $remoteVersions[$j.IdLower] = @()
-            } else {
-                $remoteVersions[$j.IdLower] = $null
-            }
-        }
     }
-} else {
-    Write-Host "[警告] 无法连接远程仓库服务索引，所有包的远程版本标记为未知。" -ForegroundColor Yellow
+    Write-Status ""
 }
-
-foreach ($p in $pkgInfo) {
-    if (-not $p.Id) { continue }   # 本地 nuspec 解析失败，保留默认状态
-    if (-not $packageBaseUrl) {
-        $p.RemoteStatus = "未知（无法连接仓库）"
-        continue
-    }
-    $idLower = $p.Id.ToLowerInvariant()
-    $verList = $remoteVersions[$idLower]
-    if ($null -eq $verList) {
-        $p.RemoteStatus = "未知（查询失败）"
-    } elseif ($verList.Count -eq 0) {
-        $p.RemoteStatus  = "远程无此包，需推送"
-        $p.NeedsPush     = $true
-    } elseif ($verList -contains $p.Version) {
-        $p.RemoteVersion = $p.Version
-        $p.RemoteStatus  = "已存在，无需推送"
-    } else {
-        $p.RemoteVersion = $verList[-1]
-        $p.RemoteStatus  = "需推送（远程最新 $($verList[-1])）"
-        $p.NeedsPush     = $true
-    }
-}
-
-# --- 打印本地/远程版本对比表 ---
-Write-Host ""
-Write-Host "本地包 vs 远程仓库版本：" -ForegroundColor Cyan
-foreach ($p in $pkgInfo) {
-    $color = "DarkGray"
-    if ($p.NeedsPush) { $color = "Green" }
-    elseif ($p.RemoteStatus -like "未知*" -or $p.RemoteStatus -eq "本地解析失败") { $color = "Yellow" }
-    $idDisp = if ($p.Id) { $p.Id } else { $p.Name }
-    Write-Host ("  {0,-40} 本地 {1,-10} [{2}]" -f $idDisp, $p.Version, $p.RemoteStatus) -ForegroundColor $color
-}
-Write-Host ""
-
-$autoList = @($pkgInfo | Where-Object { $_.NeedsPush })
 
 # ================================================================
-#  手动勾选交互列表（原有实现，改为函数：接收 $pkgInfo，
-#  按 NeedsPush 预选，行尾标注远程状态，返回选中的 pkgInfo 子集）
+#  扫描 nupkg 目录并查询各个源上的已有版本（NuGet v3 flat container），
+#  走 curl.exe，与推送用同一条线路。菜单 [0] 会重新执行一遍
+# ================================================================
+function Get-PackageInfo {
+    $packages = @(Get-ChildItem -Path $NUPKG_DIR -Filter "*.nupkg" -ErrorAction SilentlyContinue | Sort-Object Name)
+    if ($packages.Count -eq 0) {
+        Write-Host "[错误] 目录下没有找到任何 .nupkg 包：$NUPKG_DIR" -ForegroundColor Red
+        Write-Host "       请先运行 publish-only.bat 完成编译打包。" -ForegroundColor Red
+        [void](Read-Host "按回车键退出"); exit 1
+    }
+
+    # State：每个目标各记一项 —— missing（没有这个版本）/ exists（已存在）/ unknown（查不到）
+    $pkgInfo = @(foreach ($pkg in $packages) {
+        $info = Get-NupkgIdVersion $pkg.FullName
+        [pscustomobject]@{
+            Name         = $pkg.Name
+            FullName     = $pkg.FullName
+            Length       = $pkg.Length
+            Id           = $(if ($info) { $info.Id } else { $null })
+            Version      = $(if ($info) { $info.Version } else { "" })
+            State        = @{}
+            Latest       = @{}
+            RemoteStatus = ""
+            NeedsPush    = $false
+            IsOld        = $false
+        }
+    })
+
+    # nupkg 目录里同一个包有几个版本时，只有最新的参与自动推送和预选；旧版本要推请手动勾选
+    foreach ($g in ($pkgInfo | Where-Object { $_.Id } | Group-Object Id | Where-Object { $_.Count -gt 1 })) {
+        $g.Group | Sort-Object -Descending `
+            @{ Expression = { $v = $null; [void][version]::TryParse(($_.Version -replace '[-+].*$', ''), [ref]$v); $v } },
+            @{ Expression = { $_.Version -notmatch '-' } },
+            @{ Expression = { $_.Version } } | Select-Object -Skip 1 | ForEach-Object { $_.IsOld = $true }
+    }
+
+    Write-Host "[检测] 正在查询已发布的版本（$($pkgInfo.Count) 个包）..." -ForegroundColor Cyan
+    # 私服线路偶尔握手失败或超时：没查到的自动再查，最多补查两轮，查到的不重复查
+    $maxRound = 3
+    for ($round = 1; $round -le $maxRound; $round++) {
+        $verJobs = @(foreach ($target in $targets) {
+            $todo = @($pkgInfo | Where-Object { $_.Id -and (-not $_.State[$target.Name] -or $_.State[$target.Name] -eq "unknown") })
+            if ($todo.Count -eq 0) { continue }
+            if ($round -gt 1) { Write-Host "  $($target.Name) 还有 $($todo.Count) 个没查到，自动补查（第 $($round - 1) 次）..." -ForegroundColor Yellow }
+            $baseUrl = $null
+            $reason  = ""
+            Write-Status "  正在连接 $($target.Name) ..."
+            try {
+                $proc = Start-Curl "$($target.ResolveArg) -s -S --fail --max-time 15 `"$($target.IndexUrl)`""
+                $out  = $proc.OutTask.Result
+                $proc.WaitForExit()
+                $reason = $proc.ErrTask.Result.Trim()
+                if ($proc.ExitCode -eq 0 -and $out) {
+                    $res = ($out | ConvertFrom-Json).resources | Where-Object { $_.'@type' -eq 'PackageBaseAddress/3.0.0' } | Select-Object -First 1
+                    if ($res) { $baseUrl = $res.'@id'.TrimEnd('/') }
+                }
+            } catch { $baseUrl = $null }
+            Write-Status ""
+            if (-not $baseUrl) {
+                Write-Host "  [警告] 连不上 $($target.Name)。$reason" -ForegroundColor Yellow
+                continue
+            }
+            foreach ($p in $todo) {
+                $url = "$baseUrl/$($p.Id.ToLowerInvariant())/index.json"
+                [pscustomobject]@{
+                    Target = $target.Name; Pkg = $p; Label = "$($p.Id) $($p.Version)"; StartTime = [datetime]::UtcNow
+                    Process = (Start-Curl "$($target.ResolveArg) -s -S -L --max-time 15 `"$url`" -w `"\n%{http_code}`"")
+                }
+            }
+        })
+
+        $total = $verJobs.Count
+        Wait-Jobs $verJobs "正在检测" {
+            param($j, $n)
+            $lines = $j.Process.OutTask.Result.Trim().Split("`n")
+            $code  = $lines[-1].Trim()
+            $state = "unknown"
+            $text  = ""
+            if ($code -eq "404") {
+                $state = "missing"; $text = "还没发布过"
+            } elseif ($code -eq "200") {
+                try {
+                    $list = @((($lines[0..($lines.Count - 2)] -join "`n") | ConvertFrom-Json).versions)
+                    if ($list -contains ($j.Pkg.Version -replace '\+.*$', '')) { $state = "exists"; $text = "已存在" }
+                    else { $state = "missing"; $text = "没有这个版本" }
+                    if ($list.Count -gt 0) { $j.Pkg.Latest[$j.Target] = $list[-1]; $text += "，最新 $($list[-1])" }
+                } catch { $state = "unknown"; $text = "返回内容无法解析" }
+            }
+            if ($state -eq "unknown" -and -not $text) {
+                $text = "没查到：HTTP $code $($j.Process.ErrTask.Result.Trim())"
+            }
+            $j.Pkg.State[$j.Target] = $state
+            $color = switch ($state) { "exists" { "DarkGray" } "missing" { "Green" } default { "Yellow" } }
+            $sec   = ($j.Process.ExitTime.ToUniversalTime() - $j.StartTime).TotalSeconds
+            Write-Host ("  [{0,2}/{1}] {2,-10} {3,-30} {4,-8} {5}  ({6:F1} 秒)" -f $n, $total, $j.Target, $j.Pkg.Id, $j.Pkg.Version, $text, $sec) -ForegroundColor $color
+        }
+    }
+
+    foreach ($p in $pkgInfo) {
+        $parts = foreach ($t in $targets) {
+            if (-not $p.State[$t.Name]) { $p.State[$t.Name] = "unknown" }
+            $old = $p.Latest[$t.Name]
+            switch ($p.State[$t.Name]) {
+                "missing" { $p.NeedsPush = -not $p.IsOld; if ($old) { "$($t.Name) 需推送（最新 $old）" } else { "$($t.Name) 需推送（无此包）" } }
+                "exists"  { "$($t.Name) 已存在" }
+                default   { "$($t.Name) 未知" }
+            }
+        }
+        $p.RemoteStatus = $parts -join "；"
+        if (-not $p.Id) { $p.RemoteStatus = "本地解析失败" }
+        if ($p.IsOld)   { $p.RemoteStatus += "；本地有更新版本，不自动推" }
+    }
+
+    # 合计；只再列一遍需要留意的，已存在的上面都显示过了
+    $need  = @($pkgInfo | Where-Object { $_.NeedsPush })
+    $unk   = @($pkgInfo | Where-Object { $_.RemoteStatus -match "未知|解析失败" })
+    Write-Host ""
+    Write-Host ("检测合计：{0} 个包，需推送 {1} 个，没查到 {2} 个" -f $pkgInfo.Count, $need.Count, $unk.Count) -ForegroundColor Cyan
+    foreach ($p in $pkgInfo) {
+        if ($need -notcontains $p -and $unk -notcontains $p) { continue }
+        $color  = if ($p.NeedsPush) { "Green" } else { "Yellow" }
+        $idDisp = if ($p.Id) { $p.Id } else { $p.Name }
+        Write-Host ("  {0,-30} 本地 {1,-8} [{2}]" -f $idDisp, $p.Version, $p.RemoteStatus) -ForegroundColor $color
+    }
+    if ($unk.Count -gt 0) { Write-Host "  没查到的可以在菜单里按 [0] 重新检测。" -ForegroundColor Yellow }
+    Write-Host ""
+
+    return $pkgInfo
+}
+
+$pkgInfo = @(Get-PackageInfo)
+
+# 生成上传清单（包 x 目标）。$states 限定只推处于这些状态的目标，已存在的不重复传
+function Get-Uploads($items, [string[]]$states) {
+    foreach ($p in $items) {
+        foreach ($t in $targets) {
+            if ($states -contains $p.State[$t.Name]) { [pscustomobject]@{ Pkg = $p; Target = $t } }
+        }
+    }
+}
+function Confirm-Uploads($uploads) {
+    Write-Host ""
+    Write-Host "即将上传 $($uploads.Count) 次：" -ForegroundColor Cyan
+    foreach ($x in $uploads) { Write-Host "  + $($x.Pkg.Name)  ->  $($x.Target.Name)" -ForegroundColor White }
+    Write-Host ""
+    Write-Host "按回车确认推送，其他键返回菜单" -ForegroundColor DarkGray
+    $k = [Console]::ReadKey($true)
+    Write-Host ""
+    return ($k.Key -eq "Enter")
+}
+
+# ================================================================
+#  手动勾选列表
 #  [↑/↓] 移动  [空格] 勾选  [A] 全选  [N] 清空  [回车] 确认  [Esc] 退出
 # ================================================================
 function Select-PackagesManually($items) {
@@ -359,11 +438,14 @@ function Select-PackagesManually($items) {
 # ================================================================
 $toPush = $null
 while ($null -eq $toPush) {
+    $autoUploads = @(Get-Uploads @($pkgInfo | Where-Object { $_.NeedsPush }) @("missing"))
+    $autoCount   = @($pkgInfo | Where-Object { $_.NeedsPush }).Count
     Write-Host "--------------------------------------------------------"
-    $col1 = if ($autoList.Count -gt 0) { "White" } else { "DarkGray" }
-    Write-Host ("  [1] 推送有更新的包（自动检测出 {0} 个）" -f $autoList.Count) -ForegroundColor $col1
-    Write-Host ("  [2] 推送全部（{0} 个）" -f $pkgInfo.Count)
-    Write-Host "  [3] 手动勾选（进入交互列表）"
+    $col1 = if ($autoUploads.Count -gt 0) { "White" } else { "DarkGray" }
+    Write-Host ("  [1] 推送有更新的包（{0} 个包）" -f $autoCount) -ForegroundColor $col1
+    Write-Host ("  [2] 推送全部（{0} 个包）" -f $pkgInfo.Count)
+    Write-Host "  [3] 手动勾选（已存在的版本自动跳过）"
+    Write-Host "  [0] 重新检测版本号（重新扫描 nupkg 目录）"
     Write-Host "  [Esc] 退出"
     Write-Host "--------------------------------------------------------"
     $topKey = [Console]::ReadKey($true)
@@ -374,112 +456,85 @@ while ($null -eq $toPush) {
         Read-Host "按回车键退出"; exit 0
     }
 
+    if ($topKey.KeyChar -eq '0') {
+        Write-Host ""
+        $pkgInfo = @(Get-PackageInfo)
+        continue
+    }
+
+    $list = $null
     switch ($topKey.KeyChar) {
-        '1' {
-            if ($autoList.Count -eq 0) {
-                Write-Host "  [!] 没有检测到需要推送的包（远程均已存在，或查询失败请改用手动勾选）。" -ForegroundColor Yellow
-                Write-Host ""
-                continue
-            }
-            Write-Host ""
-            Write-Host "即将推送以下 $($autoList.Count) 个包：" -ForegroundColor Cyan
-            foreach ($p in $autoList) { Write-Host "  + $($p.Name)  [$($p.RemoteStatus)]" -ForegroundColor White }
-            Write-Host ""
-            Write-Host "按回车确认推送，Esc 返回菜单" -ForegroundColor DarkGray
-            $k2 = [Console]::ReadKey($true)
-            if ($k2.Key -eq "Enter") { $toPush = $autoList } else { Write-Host "" }
-        }
-        '2' {
-            Write-Host ""
-            Write-Host "即将推送全部 $($pkgInfo.Count) 个包：" -ForegroundColor Cyan
-            foreach ($p in $pkgInfo) { Write-Host "  + $($p.Name)  [$($p.RemoteStatus)]" -ForegroundColor White }
-            Write-Host ""
-            Write-Host "按回车确认推送，Esc 返回菜单" -ForegroundColor DarkGray
-            $k2 = [Console]::ReadKey($true)
-            if ($k2.Key -eq "Enter") { $toPush = @($pkgInfo) } else { Write-Host "" }
-        }
-        '3' {
-            $toPush = @(Select-PackagesManually $pkgInfo)
-        }
+        '1' { $list = $autoUploads }
+        '2' { $list = @(Get-Uploads $pkgInfo @("missing", "exists", "unknown")) }
+        '3' { $list = @(Get-Uploads @(Select-PackagesManually $pkgInfo) @("missing", "unknown")) }
     }
+    if ($null -eq $list) { continue }
+    if ($list.Count -eq 0) {
+        Write-Host "  [!] 没有需要推送的：这些版本在私服上都已存在，或者没查到（没查到的可按 [0] 重新检测，或用 [3] 勾选）。" -ForegroundColor Yellow
+        Write-Host ""
+        continue
+    }
+    if (Confirm-Uploads $list) { $toPush = $list }
 }
 
-Write-Host ""
+# --- 并行推送：一起上传，完成一个显示一个 ---
+$totalSize = 0
+foreach ($x in $toPush) { $totalSize += $x.Pkg.Length }
 
-# --- 汇总待推送清单 ---
-Write-Host "--------------------------------------------------------"
-Write-Host ("即将推送 {0} 个包：" -f $toPush.Count) -ForegroundColor Cyan
-foreach ($pkg in $toPush) {
-    Write-Host "  + $($pkg.Name)" -ForegroundColor White
-}
-$modeText = "单包推送"
-if ($toPush.Count -gt 1) { $modeText = "并行推送" }
-Write-Host "模式   : $modeText"
-Write-Host "--------------------------------------------------------"
-Write-Host ""
-
-# --- 并行推送 ---
-$totalSize = ($toPush | Measure-Object -Property Length -Sum).Sum
-
-$jobs = foreach ($pkg in $toPush) {
+$beginTime = [datetime]::UtcNow
+Write-Host "开始上传 $($toPush.Count) 个，共 $(Format-Size $totalSize)：" -ForegroundColor Cyan
+$jobs = @(foreach ($x in $toPush) {
     $startTime = [datetime]::UtcNow
-    $psi = New-Object System.Diagnostics.ProcessStartInfo
-    $psi.FileName               = "curl.exe"
-    $psi.Arguments              = "$resolveArg -s -S -X PUT `"$PUSH_URL`" -H `"X-NuGet-ApiKey: $API_KEY`" -F `"package=@$($pkg.FullName)`" -w `"\n%{http_code}`""
-    $psi.UseShellExecute        = $false
-    $psi.RedirectStandardOutput = $true
-    $psi.RedirectStandardError  = $true
-    Write-Host "[开始] $($pkg.Name)  [$(Format-Size $pkg.Length)]" -ForegroundColor Cyan
-    $proc = [System.Diagnostics.Process]::Start($psi)
-    [pscustomobject]@{ Name=$pkg.Name; Length=$pkg.Length; Process=$proc; StartTime=$startTime }
-}
-
-$spinner = '|','/','-','\'
-$si = 0
-while ($jobs | Where-Object { -not $_.Process.HasExited }) {
-    $done    = ($jobs | Where-Object {  $_.Process.HasExited }).Count
-    $running = $jobs.Count - $done
-    Write-Host "`r$($spinner[$si % 4])  正在上传... (已完成 $done/$($jobs.Count)，进行中 $running)   " -NoNewline
-    $si++
-    Start-Sleep -Milliseconds 200
-}
-Write-Host "`r  全部上传完成。                                          "
-Write-Host ""
-
-$successCnt = 0
-$totalTime  = 0.0
-
-foreach ($j in $jobs) {
-    $stdout  = $j.Process.StandardOutput.ReadToEnd()
-    $elapsed = ([datetime]::UtcNow - $j.StartTime).TotalSeconds
-    $lines   = $stdout.Trim().Split("`n")
-    $status  = $lines[-1].Trim()
-    $col = "Red"
-    $statusDesc = "失败"
-    if ($status -match "^2") {
-        $col = "Green";  $statusDesc = "成功"
-    } elseif ($status -eq "409") {
-        $col = "Yellow"; $statusDesc = "版本冲突（服务器上已存在同名同版本包）"
-    } elseif (-not $status) {
-        $statusDesc = "无响应（网络或服务器异常）"
+    $proc = Start-Curl "$($x.Target.ResolveArg) -s -S --connect-timeout 15 --max-time 1800 -X PUT `"$($x.Target.Url)`" -H `"X-NuGet-ApiKey: $($x.Target.ApiKey)`" -H `"X-NuGet-Client-Version: 4.1.0`" -F `"package=@$($x.Pkg.FullName)`" -w `"\n%{http_code}`""
+    [pscustomobject]@{
+        Target = $x.Target.Name; Name = $x.Pkg.Name; Label = "$($x.Pkg.Name) -> $($x.Target.Name)"; Length = $x.Pkg.Length
+        Process = $proc; StartTime = $startTime; Success = $false; Result = ""
     }
-    Write-Host "  $($j.Name)" -ForegroundColor Cyan
-    Write-Host "    状态 : $status $statusDesc" -ForegroundColor $col
-    Write-Host "    大小 : $(Format-Size $j.Length)"
-    Write-Host "    速度 : $(Format-Speed ($j.Length / [Math]::Max($elapsed, 0.001)))"
-    Write-Host "    耗时 : $("{0:F2}" -f $elapsed) 秒"
-    Write-Host ""
-    if ($status -match "^2") { $successCnt++ }
-    $totalTime = [Math]::Max($totalTime, $elapsed)
+})
+
+$jobTotal = $jobs.Count
+Wait-Jobs $jobs "正在上传" {
+    param($j, $n)
+    $elapsed = ($j.Process.ExitTime.ToUniversalTime() - $j.StartTime).TotalSeconds
+    $lines   = $j.Process.OutTask.Result.Trim().Split("`n")
+    $status  = $lines[-1].Trim()
+    $j.Success = [bool]($status -match "^2")
+    $col = "Red"
+    $j.Result = "失败（HTTP $status）"
+    if ($j.Success) {
+        $col = "Green"; $j.Result = "成功"
+    } elseif ($status -eq "409") {
+        $col = "Yellow"; $j.Result = "版本冲突（服务器上已存在同名同版本包）"
+    } elseif (-not $status -or $status -eq "000") {
+        $j.Result = "无响应（网络或服务器异常）"
+    }
+    Write-Host ("  [{0,2}/{1}] {2}  {3}" -f $n, $jobTotal, $j.Label, $j.Result) -ForegroundColor $col
+    Write-Host ("          {0}，{1:F2} 秒，{2}" -f (Format-Size $j.Length), $elapsed, (Format-Speed ($j.Length / [Math]::Max($elapsed, 0.001)))) -ForegroundColor DarkGray
+    if (-not $j.Success) {
+        # 服务器返回的说明和 curl 自己的报错，各取前几行
+        $detail = @($lines | Select-Object -SkipLast 1) + @($j.Process.ErrTask.Result.Trim().Split("`n"))
+        $detail | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -First 6 | ForEach-Object {
+            Write-Host "          说明 : $($_.Substring(0, [Math]::Min(200, $_.Length)))" -ForegroundColor DarkGray
+        }
+    }
 }
 
-$wallSpeed = 0
-if ($totalTime -gt 0) { $wallSpeed = $totalSize / $totalTime }
+$totalTime = ([datetime]::UtcNow - $beginTime).TotalSeconds
+$failed    = @($jobs | Where-Object { -not $_.Success })
+Write-Host ""
 Write-Host "========================================================"
-Write-Host "  推送结果汇总"
-Write-Host ("  成功     : {0} / {1} 个包" -f $successCnt, $toPush.Count)
+Write-Host "  推送合计"
+foreach ($target in $targets) {
+    $tJobs = @($jobs | Where-Object { $_.Target -eq $target.Name })
+    if ($tJobs.Count -eq 0) { continue }
+    Write-Host ("  [{0,-10}] 成功 {1} / {2}" -f $target.Name, @($tJobs | Where-Object { $_.Success }).Count, $tJobs.Count)
+}
+Write-Host ("  总计     : 成功 {0}，失败 {1}，共 {2} 次上传" -f ($jobs.Count - $failed.Count), $failed.Count, $jobs.Count) -ForegroundColor $(if ($failed.Count) { "Yellow" } else { "Green" })
 Write-Host "  总大小   : $(Format-Size $totalSize)"
 Write-Host "  总耗时   : $("{0:F2}" -f $totalTime) 秒"
-Write-Host "  平均速度 : $(Format-Speed $wallSpeed)  （所有包合计）"
+if ($failed.Count -gt 0) {
+    Write-Host "  没成功的 :" -ForegroundColor Red
+    foreach ($j in $failed) { Write-Host "    - $($j.Label)  $($j.Result)" -ForegroundColor Red }
+}
 Write-Host "========================================================"
 Read-Host "按回车键退出"

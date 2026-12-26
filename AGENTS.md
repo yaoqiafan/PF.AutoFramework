@@ -39,7 +39,7 @@ dotnet build -c Release --no-restore
 dotnet pack  -c Release --no-build -o nupkg   # 打包为 NuGet
 
 publish-only.bat   # Clean → Restore → Build → Pack（三步自动化）
-push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerfocus.com.cn:8443/api/v2/package（推送地址与 API Key 见脚本内 $PUSH_URL / $API_KEY，勿在此重复记录以免失步）
+push-only.bat      # 推送 nupkg 到私有 BaGet 服务器 https://nuget.powerfocus.com.cn:8443/api/v2/package（API Key 从环境变量 PF_NUGET_API_KEY 读取，不要写进脚本；同一个包有新旧两个版本时只自动推最新的）
 ```
 
 无单元测试项目，运行验证依赖 Shell 启动 + Debug/Logging 模块。
