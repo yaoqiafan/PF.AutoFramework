@@ -22,7 +22,7 @@
             <RowDefinition Height="40" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="40" />
+            <RowDefinition Height="Auto" MinHeight="40" />
         </Grid.RowDefinitions>
 
         <!--  顶部工具栏  -->

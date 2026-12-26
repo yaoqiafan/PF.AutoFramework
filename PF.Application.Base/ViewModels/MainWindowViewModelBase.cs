@@ -540,6 +540,8 @@ namespace PF.Application.Base.ViewModels
             // Loaded 可能不止触发一次，重复启动会出现两条轮询循环
             if (_runningTask != null && !_runningTask.IsCompleted) return;
 
+            SystemResource.Start();
+
             _cts = new CancellationTokenSource();
             var token = _cts.Token;
             // 用 Task.Run 而不是 Task.Factory.StartNew：后者传入异步委托时返回 Task<Task>，
@@ -550,6 +552,7 @@ namespace PF.Application.Base.ViewModels
         /// <summary>停止设备状态轮询任务并释放 CancellationTokenSource。</summary>
         public async Task StopAsync()
         {
+            SystemResource.Dispose();
             _cts?.Cancel();
             if (_runningTask != null) await _runningTask;
             _cts?.Dispose();
@@ -566,6 +569,7 @@ namespace PF.Application.Base.ViewModels
                 try
                 {
                     SysTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+                    ShowResourceUsage = _commonSettings.ShowResourceUsage;
                     MachineState = _masterController.CurrentState;
                     PollDeviceStatuses();
                     lastError = null;
@@ -672,6 +676,17 @@ namespace PF.Application.Base.ViewModels
         {
             get => _sysTime;
             set => SetProperty(ref _sysTime, value);
+        }
+
+        /// <summary>本机 CPU / 内存 / 磁盘占用（导航栏底部显示）。</summary>
+        public SystemResourceMonitor SystemResource { get; } = new();
+
+        private bool _showResourceUsage;
+        /// <summary>导航栏底部是否显示资源占用，跟随公共参数。</summary>
+        public bool ShowResourceUsage
+        {
+            get => _showResourceUsage;
+            set => SetProperty(ref _showResourceUsage, value);
         }
 
         private UserInfo _currentUser = new();

@@ -36,55 +36,78 @@ namespace PF.Application.Base.Configuration
     {
         /// <summary>开机时自动启动软件。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("1.开机自启动")]
+        [DisplayNameAttribute("01.开机自启动")]
         [BrowsableAttribute(true)]
         public bool AutoStart { get; set; } = false;
 
         /// <summary>公司名称（中文，显示在主界面标题栏）。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("2.公司名称")]
+        [DisplayNameAttribute("02.公司名称")]
         [BrowsableAttribute(true)]
         public string COName { get; set; } = "聚力";
 
         /// <summary>公司名称（英文）。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("3.公司名称(英文)")]
+        [DisplayNameAttribute("03.公司名称(英文)")]
         [BrowsableAttribute(true)]
         public string COName_EN { get; set; } = "PowerFocus";
 
         /// <summary>软件名称（中文，显示在主界面标题栏）。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("4.软件名称")]
+        [DisplayNameAttribute("04.软件名称")]
         [BrowsableAttribute(true)]
         public string SoftWareName { get; set; } = "聚力智能标准软件框架";
 
         /// <summary>软件名称（英文）。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("5.软件名称(英文)")]
+        [DisplayNameAttribute("05.软件名称(英文)")]
         [BrowsableAttribute(true)]
         public string SoftWareName_EN { get; set; } = "PowerFocus Standard Software Framework";
 
         /// <summary>软件主题（Dark / Light）。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("6.软件主题")]
+        [DisplayNameAttribute("06.软件主题")]
         [BrowsableAttribute(true)]
         public SkinType Skin { get; set; } = SkinType.Dark;
 
         /// <summary>界面风格（微浮雕 / 扁平），与深浅主题互相独立。保存后立即切换；老配置文件里没有这一项时为微浮雕。</summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("7.界面风格")]
+        [DisplayNameAttribute("07.界面风格")]
         [BrowsableAttribute(true)]
         [Editor(typeof(UIStylePropertyEditor), typeof(UIStylePropertyEditor))]
         public UIStyle UIStyle { get; set; } = UIStyle.Emboss;
+
+        /// <summary>
+        /// 品牌主色，<c>#RRGGBB</c>；留空为默认的绿色。按钮、选中、焦点、进度条等跟随，成功 / 警告 / 危险 / 信息的颜色不变。
+        /// 保存后立即切换。界面上只列预设颜色，其他颜色可直接改 user.config。
+        /// </summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("08.品牌主色")]
+        [BrowsableAttribute(true)]
+        [Editor(typeof(AccentColorPropertyEditor), typeof(AccentColorPropertyEditor))]
+        public string AccentColor { get; set; } = string.Empty;
+
+        /// <summary>界面密度：控件高度、表格行高、勾选框大小。保存后立即切换；页面里写死高度的控件不跟随。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("09.界面密度")]
+        [BrowsableAttribute(true)]
+        [Editor(typeof(UIDensityPropertyEditor), typeof(UIDensityPropertyEditor))]
+        public UIDensity UIDensity { get; set; } = UIDensity.Standard;
 
         /// <summary>
         /// 是否记录详细界面操作日志（ViewModelBase.SetLoggedProperty / LoggedCommand 选择性埋点）。
         /// 关闭后所有选择性操作日志埋点直接跳过，不产生反射与日志开销。
         /// </summary>
         [CategoryAttribute("A.系统参数")]
-        [DisplayNameAttribute("8.启用详细操作日志")]
+        [DisplayNameAttribute("10.启用详细操作日志")]
         [BrowsableAttribute(true)]
         public bool EnableOperationLog { get; set; } = true;
+
+        /// <summary>主窗口导航栏底部是否显示本机 CPU / 内存 / 磁盘占用。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("11.显示资源占用")]
+        [BrowsableAttribute(true)]
+        public bool ShowResourceUsage { get; set; } = true;
 
         /// <summary>操作员登录时是否播放庆祝动画。</summary>
         [CategoryAttribute("B.登录参数")]

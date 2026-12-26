@@ -184,6 +184,126 @@
             </StackPanel>
         </DataTemplate>
 
+        <!--  导航栏底部的资源占用：偏高变黄、过高变红  -->
+        <Style
+            x:Key="ResourceUsageRing"
+            BasedOn="{StaticResource {x:Type pf:CircleProgressBar}}"
+            TargetType="pf:CircleProgressBar">
+            <Setter Property="ShowText" Value="False" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="Warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="Danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ResourceUsageBar" TargetType="ProgressBar">
+            <Setter Property="Height" Value="4" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="2" />
+                            <Border
+                                x:Name="PART_Indicator"
+                                HorizontalAlignment="Left"
+                                Background="{TemplateBinding Foreground}"
+                                CornerRadius="2" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="Warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="Danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ResourceUsagePercent" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+            <Setter Property="Text" Value="{Binding Percent, StringFormat={}{0:0}%}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="Warning">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="Danger">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerTextBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <!--  CPU / 内存：名称、本程序占用、整机占用在一行，下面是整机占用的横条  -->
+        <DataTemplate x:Key="ResourceUsageTemplate">
+            <StackPanel
+                x:Name="Root"
+                Margin="4,0,4,7"
+                Background="Transparent"
+                ToolTip="{Binding Detail}">
+                <DockPanel>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="{Binding Name}" />
+                    <TextBlock
+                        DockPanel.Dock="Right"
+                        Style="{StaticResource ResourceUsagePercent}" />
+                    <TextBlock
+                        Margin="8,1,0,0"
+                        VerticalAlignment="Center"
+                        FontSize="11"
+                        Foreground="{DynamicResource SecondaryTextBrush}"
+                        Text="{Binding OwnUsage, StringFormat=本程序 {0}}" />
+                </DockPanel>
+                <ProgressBar
+                    Margin="0,3,0,0"
+                    Style="{StaticResource ResourceUsageBar}"
+                    Value="{Binding Percent, Mode=OneWay}" />
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                    <Setter TargetName="Root" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+        <!--  磁盘：每个盘一个小环，环内盘符、环下百分比；一行放 4 个，多了换行  -->
+        <DataTemplate x:Key="DiskUsageTemplate">
+            <StackPanel
+                Width="44"
+                Margin="0,2,0,2"
+                Background="Transparent"
+                ToolTip="{Binding Detail}">
+                <Grid Width="34" Height="34">
+                    <pf:CircleProgressBar
+                        Width="34"
+                        Height="34"
+                        ArcThickness="3"
+                        Style="{StaticResource ResourceUsageRing}"
+                        Value="{Binding Percent, Mode=OneWay}" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource PrimaryTextBrush}"
+                        Text="{Binding Name}" />
+                </Grid>
+                <TextBlock FontSize="12" Style="{StaticResource ResourceUsagePercent}" />
+            </StackPanel>
+        </DataTemplate>
+
         <Style x:Key="IconStyle" TargetType="Image" />
         <Style x:Key="TitleStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="18px" />
@@ -369,6 +489,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <!--  菜单页头：与右侧页面的标题行对应，第一张卡片不再紧贴顶边  -->
                             <Border
@@ -425,6 +546,35 @@
                                     </pf:EventTrigger>
                                 </pf:Interaction.Triggers>
                             </pf:SideMenu>
+                            </Border>
+                            <!--  本机资源占用：贴在导航栏底部  -->
+                            <Border
+                                Grid.Row="2"
+                                Padding="10,8,10,6"
+                                BorderBrush="{DynamicResource BorderBrush}"
+                                BorderThickness="0,1,0,0"
+                                Visibility="{Binding ShowResourceUsage, Converter={StaticResource Boolean2VisibilityConverter}}">
+                                <StackPanel>
+                                    <ContentControl
+                                        Content="{Binding SystemResource.Cpu}"
+                                        ContentTemplate="{StaticResource ResourceUsageTemplate}"
+                                        Focusable="False" />
+                                    <ContentControl
+                                        Content="{Binding SystemResource.Memory}"
+                                        ContentTemplate="{StaticResource ResourceUsageTemplate}"
+                                        Focusable="False" />
+                                    <ItemsControl
+                                        HorizontalAlignment="Center"
+                                        Focusable="False"
+                                        ItemTemplate="{StaticResource DiskUsageTemplate}"
+                                        ItemsSource="{Binding SystemResource.Disks}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </StackPanel>
                             </Border>
                         </Grid>
                     </Border>

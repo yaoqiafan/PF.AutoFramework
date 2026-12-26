@@ -1,9 +1,6 @@
 using PF.Application.Base.Configuration;
 using PF.UI.Controls;
 using PF.UI.Infrastructure.PrismBase;
-using PF.UI.Resources;
-using PF.UI.Shared.Data;
-using PF.UI.Shared.Tools;
 using Prism.Commands;
 using System.Windows;
 using System.Windows.Input;
@@ -40,25 +37,20 @@ namespace PF.Application.Base.ViewModels
         }
 
         /// <summary>
-        /// 主题或界面风格改过时立即切换，从保存按钮处圆形扩散（<paramref name="origin"/> 为空时直接切换）。返回是否切换过。
+        /// 主题、界面风格、品牌主色或界面密度改过时立即切换，从保存按钮处圆形扩散（<paramref name="origin"/> 为空时直接切换）。返回是否切换过。
         /// </summary>
         private bool ApplyAppearance(FrameworkElement? origin)
         {
-            var isDark = _commonSettings.Skin == SkinType.Dark;
-            if (ThemeManager.Style == _commonSettings.UIStyle && ThemeManager.IsDark == isDark) return false;
+            if (AppearanceSettings.IsApplied(_commonSettings)) return false;
 
-            ThemeTransition.Run(origin, () =>
-            {
-                ThemeManager.ApplyStyle(_commonSettings.UIStyle);
-                ThemeManager.ApplyTheme(_commonSettings.Skin);
-            });
+            ThemeTransition.Run(origin, () => AppearanceSettings.Apply(_commonSettings));
             return true;
         }
 
         /// <summary>当前系统公共参数对象（绑定到 PropertyGrid）。</summary>
         public CommonSettings Params => _commonSettings;
 
-        /// <summary>保存当前公共参数到 user.config 文件；命令参数传保存按钮本身，切换主题 / 风格时从它那里扩散。</summary>
+        /// <summary>保存当前公共参数到 user.config 文件；命令参数传保存按钮本身，切换外观时从它那里扩散。</summary>
         public ICommand SaveCommmand { get; private set; }
     }
 }

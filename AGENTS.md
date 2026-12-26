@@ -175,7 +175,11 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 5. `OnInitialized()` — 仅附加调试器时静默登录 SuperUser（`AutoLoginSuperUser` 虚属性，默认 `Debugger.IsAttached`；直接运行 exe 为操作员），Prism EventAggregator 桥接，启动 `AppTimerService`，注册日常定时任务（磁盘告警 08:00 / 图片清理 08:00）
 
-**界面风格**（公共参数「7.界面风格」，`CommonSettings.UIStyle`：微浮雕 `Emboss` 默认 / 扁平 `Flat`，与深浅主题独立，共四种外观）：启动时 `PFApplicationBase.ApplyConfiguration` 先 `ThemeManager.ApplyStyle` 再套主题；公共参数保存后或点标题栏右上角的风格按钮立即切换，从按钮处扩散。颜色差异全在控件库色板里，页面用 `DynamicResource` 即自动跟随；排版差异用 `{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}` 触发器（主窗口标题栏 / 状态栏 / 导航头），报警弹窗扁平排版是 `AlarmDetailFlatLayout`（弹出时定下，开着时切换不变）。不要给 `SideMenu` 自己写 `Style`，否则它不再跟随风格
+**界面风格**（公共参数「07.界面风格」，`CommonSettings.UIStyle`：微浮雕 `Emboss` 默认 / 扁平 `Flat`，与深浅主题独立，共四种外观）：启动时 `PFApplicationBase.ApplyConfiguration` 与公共参数保存都走 `AppearanceSettings.Apply`（风格 → 主题 → 品牌主色 → 密度）；公共参数保存后或点标题栏右上角的风格按钮立即切换，从按钮处扩散。颜色差异全在控件库色板里，页面用 `DynamicResource` 即自动跟随；排版差异用 `{Binding IsFlat, Source={x:Static tools:ThemeManager.State}}` 触发器（主窗口标题栏 / 状态栏 / 导航头），报警弹窗扁平排版是 `AlarmDetailFlatLayout`（弹出时定下，开着时切换不变）。不要给 `SideMenu` 自己写 `Style`，否则它不再跟随风格
+
+**品牌主色与界面密度**（公共参数「08.品牌主色」`CommonSettings.AccentColor` / 「09.界面密度」`UIDensity`，控件库 3.3.0 起）：主色存 `#RRGGBB`，空或写错都按默认绿色；只换强调色，状态色和报警等级色不变，页面引用 `PrimaryBrush` 等主题画刷即自动跟随。密度分紧凑 28 / 标准 30（默认）/ 触摸 44，页面里写死的 `Height` 不跟随，要跟随用 `{DynamicResource DefaultControlHeight}`；放控件的行用 `Height="Auto"` + `MinHeight`，不要写死，否则触摸密度下会被裁
+
+**资源占用显示**（导航栏底部）：`SystemResourceMonitor`（PF.Application.Base，`MainWindowViewModelBase.SystemResource`）每 2 秒采 CPU / 内存、30 秒采一次本地磁盘空间（CPU / 内存横条并列本程序占用，每个盘一个圆环，悬停看明细），≥ 80% 变黄、≥ 90% 变红，只显示不报警。用独立定时器，不要并进 `PollDeviceStatuses` 轮询。开关是公共参数「11.显示资源占用」
 
 **Prism 事件桥接**（解耦 Infrastructure 与 Prism）：
 ```
