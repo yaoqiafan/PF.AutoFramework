@@ -220,12 +220,14 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.HKRobot
         private void Userpowerclient_DataReceived(object? sender, Core.Events.DataReceivedEventArgs e)
         {
             UserParmRec = Encoding.UTF8.GetString(e.Data);
+            HardwareLogger.Debug($"海康扫码枪[{DeviceName}]参数端口返回 {e.Data.Length} 字节：{ToLogText(UserParmRec)}");
             UserParmEvent.Set();
         }
 
         private void Tiggerclient_DataReceived(object? sender, Core.Events.DataReceivedEventArgs e)
         {
             TiggerRec = Encoding.UTF8.GetString(e.Data);
+            HardwareLogger.Debug($"海康扫码枪[{DeviceName}]触发端口返回 {e.Data.Length} 字节：{ToLogText(TiggerRec)}");
             TiggerEvent.Set();
         }
 

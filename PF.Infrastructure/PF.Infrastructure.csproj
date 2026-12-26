@@ -71,8 +71,35 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.0</Version>
+		<Version>2.4.0</Version>
 		<PackageReleaseNotes>
+v2.4.0 (2026-12-25) — 海康读码器多帧选取、扫码异常图保存、扫码枪返回数据写入日志
+
+[新增 — 海康 SDK 读码器 MvCodeReaderBarcodeScan]
+- FrameCollectMs：收到首帧后继续等待的毫秒数，到时返回条码最多的一帧（条码数相同取先到的），不合并、不去重。
+  用于读码器一次触发输出多帧、首帧还没解出条码的情况。默认 0，仍为收到首帧立即返回。
+
+[新增 — 扫码异常图保存]
+- BaseBarcodeScan.ImageSave（BarcodeImageSaveOptions，默认关闭，目前只有海康 SDK 版有图可存）：未读到码时自动保存，可选仅采用帧 / 全部帧；
+  业务判定不合格（如条码个数不符）时调用 SaveLastScanImages(原因)；每天每把枪留读码正常的对照图。
+- 默认目录 D:\PF_Logs\BarcodeImages\项目名\扫码枪名\日期，默认保留 30 天。后台写入，失败只记日志；磁盘剩余不足 5GB 时暂停保存。
+
+[修复 — 海康 SDK 读码器]
+- 返回的条码与图像始终取自同一帧；此前紧跟着到达的下一帧可能把已读到的条码清空。
+- 两次触发之间到达的迟到帧不再改动结果，只记日志。
+
+[变更 — 日志]
+- 三种扫码枪的原始返回数据写入 Hardware 日志（Debug）。海康 SDK 版逐帧记录帧号、距触发时间、图像信息和每个条码的角点、评分、质量等，
+  含未采用的帧和内容为空被忽略的条码。
+- 海康 SDK 版条码解析异常由 Debug 改记 Error。
+
+[升级须知]
+- 要用多帧等待和异常图保存，需在项目 App.xaml.cs 的扫码枪工厂里赋值：FrameCollectMs = 连接参数 FrameCollectMs，
+  ImageSave = BarcodeImageSaveOptions.FromParameters(cfg.ConnectionParameters)。不改则行为与之前相同。
+- 只经 PF.Services 间接引用本包的工程（如工站工程）编译时拿到的仍是 2.3.0，要用新接口须在该工程里直接加 PackageReference PF.Infrastructure。
+- ⚠ 多帧选取与存图需上机确认：看 Hardware 日志里带码的帧"距触发"多少毫秒，据此设置等待时长。
+- 迟到帧若正好落在下一次触发的等待期内，仍无法与本次的帧区分，等待时长要设够。
+
 v2.3.0 (2026-12-24) — net8 / net10 双目标，log4net 升级（需 PF.Core 2.4.0）
 
 [新增]

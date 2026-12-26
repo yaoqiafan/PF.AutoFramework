@@ -23,10 +23,22 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                 config.ConnectionParameters.TryGetValue("IP",        out var ip);
                 config.ConnectionParameters.TryGetValue("TimeOutMs", out var timeOutMs);
                 config.ConnectionParameters.TryGetValue("UserSet",   out var userSet);
+                config.ConnectionParameters.TryGetValue("FrameCollectMs", out var frameCollectMs);
 
                 view.IP        = ip        ?? string.Empty;
                 view.TimeOutMs = timeOutMs ?? string.Empty;
                 view.UserSet   = userSet   ?? "1";
+                view.FrameCollectMs = frameCollectMs ?? string.Empty;
+
+                config.ConnectionParameters.TryGetValue("ImageSaveMode",         out var imageSaveMode);
+                config.ConnectionParameters.TryGetValue("ImageSaveDir",          out var imageSaveDir);
+                config.ConnectionParameters.TryGetValue("ImageRetentionDays",    out var imageRetentionDays);
+                config.ConnectionParameters.TryGetValue("ImageSaveNormalSample", out var imageSaveNormalSample);
+
+                view.ImageSaveMode         = imageSaveMode      ?? string.Empty;
+                view.ImageSaveDir          = imageSaveDir       ?? string.Empty;
+                view.ImageRetentionDays    = imageRetentionDays ?? string.Empty;
+                view.ImageSaveNormalSample = !bool.TryParse(imageSaveNormalSample, out var sample) || sample;
 
                 return true;
             }
@@ -53,7 +65,13 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                     {
                         ["IP"]        = view.IP        ?? string.Empty,
                         ["TimeOutMs"] = view.TimeOutMs ?? string.Empty,
-                        ["UserSet"]   = string.IsNullOrWhiteSpace(view.UserSet) ? "1" : view.UserSet.Trim()
+                        ["UserSet"]   = string.IsNullOrWhiteSpace(view.UserSet) ? "1" : view.UserSet.Trim(),
+                        // 为空也写出：表示按程序默认值
+                        ["FrameCollectMs"] = view.FrameCollectMs?.Trim() ?? string.Empty,
+                        ["ImageSaveMode"]         = view.ImageSaveMode ?? string.Empty,
+                        ["ImageSaveDir"]          = view.ImageSaveDir?.Trim() ?? string.Empty,
+                        ["ImageRetentionDays"]    = view.ImageRetentionDays?.Trim() ?? string.Empty,
+                        ["ImageSaveNormalSample"] = view.ImageSaveNormalSample.ToString()
                     }
                 };
             }

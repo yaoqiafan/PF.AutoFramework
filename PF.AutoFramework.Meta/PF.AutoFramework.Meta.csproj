@@ -4,8 +4,20 @@
     <TargetFrameworks Condition="'$(PFDotNet)' == 'all'">$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <TargetFramework Condition="'$(PFDotNet)' != 'all'">$(PFDesktopTargetFrameworks)</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>2.6.0</Version>
+    <Version>2.7.0</Version>
     <PackageReleaseNotes>
+v2.7.0 (2026-12-25) — 海康读码器多帧选取与异常图保存，品牌主色与界面密度，界面库 3.3.0
+
+[变更]
+- 依赖升级：PF.Infrastructure 2.4.0（海康读码器多帧选取、扫码异常图保存、扫码枪返回数据写入日志）、PF.Modules.Parameter 2.2.0（对应的读码器参数）、
+  PF.Application.Base 2.4.0（品牌主色、界面密度、资源占用显示）、PF.UI.Infrastructure 2.2.1（界面库 3.3.0）、
+  PF.AutoFramework.AgentSkills 1.0.4，其余同 2.6.0。
+
+[升级须知]
+- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.3.0，否则还原报包降级；直接写了 PF.Infrastructure 等子包的一并改为上面的版本。
+- 读码器的新功能默认不开，要用的项目需改扫码枪工厂，见 PF.Infrastructure 2.4.0；⚠ 需上机确认等待时长。
+- 导航栏底部默认多出资源占用显示，可在公共参数里关闭。
+
 v2.6.0 (2026-12-24) — 界面风格切换（微浮雕 / 扁平），界面库 3.2.0
 
 [变更]

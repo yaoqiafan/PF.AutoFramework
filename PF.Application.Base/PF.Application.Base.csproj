@@ -3,8 +3,24 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.0</Version>
+		<Version>2.4.0</Version>
 		<PackageReleaseNotes>
+v2.4.0 (2026-12-25) — 品牌主色、界面密度、资源占用显示（需 PF.UI.Resources 3.3.0、PF.UI.Infrastructure 2.2.1）
+
+[新增]
+- 公共参数新增「08.品牌主色」（CommonSettings.AccentColor，存 #RRGGBB）：只换强调色，状态色和报警等级色不变；为空或写错时用默认绿色。保存后立即切换。
+- 公共参数新增「09.界面密度」（CommonSettings.UIDensity）：紧凑 28 / 标准 30（默认）/ 触摸 44。保存后立即切换。
+- 导航栏底部显示本机 CPU / 内存（含本程序占用）与各本地磁盘占用，达到 80% 变黄、90% 变红，只显示不报警。
+  公共参数「11.显示资源占用」（ShowResourceUsage，默认开启）可关闭。
+
+[变更]
+- 公共参数「A.系统参数」的序号改为两位数，「启用详细操作日志」由 8 改为 10；配置键不变，现场已保存的值照常生效。
+
+[升级须知]
+- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.3.0，否则还原报包降级。
+- 页面里写死的颜色不跟随品牌主色，写死的控件高度、行高不跟随界面密度；要用触摸密度的现场，升级后逐页看一遍控件有没有被裁。
+- 升级后导航栏底部默认会出现资源占用显示，不需要的在公共参数里关闭。
+
 v2.3.0 (2026-12-24) — 界面风格切换：微浮雕 / 扁平（需 PF.UI.Resources 3.2.0、PF.UI.Infrastructure 2.2.0）
 
 [新增]

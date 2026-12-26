@@ -122,6 +122,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                 ClearLastImage();
 
                 string response = await Task.Run(() => _reader.ExecCommand(TriggerCommand, TimeOutMs), token);
+                HardwareLogger.Debug($"基恩士扫码枪[{DeviceName}]触发返回：{ToLogText(response)}");
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
@@ -187,6 +188,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                     throw new Exception("基恩士扫码枪切换参数错误：命令字符串无效。");
 
                 string response = await Task.Run(() => _reader.ExecCommand(command, TimeOutMs), token);
+                HardwareLogger.Debug($"基恩士扫码枪[{DeviceName}]命令 {ToLogText(command)} 返回：{ToLogText(response)}");
                 if (response != null && response.IndexOf(ErrorSentinel, StringComparison.OrdinalIgnoreCase) >= 0)
                     throw new Exception($"基恩士扫码枪切换参数失败：{response.Trim()}");
 

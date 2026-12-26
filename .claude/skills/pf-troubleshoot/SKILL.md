@@ -59,6 +59,7 @@ argument-hint: "[症状 / 报警码 / 日志片段]"
 | 门锁输出被写回（"与期望不一致，重新写出"） | — | 正常对账；调试时用 IO 调试页「门锁手动接管」 |
 | 仿真初始化在"气缸到位 / 料盒到位"处超时 | — | 该输入没配联动规则 / 仿真默认值（Config.xlsx「IO点位」仿真联动列 → `IoSignalConfig.cs`）；App 没注册 `IIOSignalConfig`；临时可在 IO 调试页点击输入手动切换 |
 | 真机某感应器读数和实物不符 | 报警 `HW_IO_OVR_001`、Hardware 日志"[IO屏蔽]" | 该输入被屏蔽（重启后保留）；IO 调试页红框端口右键「恢复正常」或「全部恢复」；屏蔽文件 `{配置目录}\IO\InputOverrides.json` |
+| 海康 SDK 读码器有图没码，厂商软件却稳定，连续快点反而有码 | Hardware 日志每一帧的"收到帧…距触发 N ms"；`D:\PF_Logs\BarcodeImages` 的异常图（需先在硬件参数开启） | 一次触发输出多帧，首帧没码就返回了：硬件参数「多帧等待(ms)」设到大于带码帧的时间（PF.Infrastructure ≥ 2.4.0，工厂里要赋值 `FrameCollectMs` / `ImageSave`）；只有一帧且没码则查打光、曝光 |
 | AO 不输出 | 日志"已拒绝写出" | 值超出通道限幅，按设计拒绝 |
 | 停机后 AO 仍保持 | — | 停机路径没 `ApplySafeOutputsAsync()` |
 | 界面卡顿 / 假死 | UI 日志、代码 | UI 线程上 `.Result` / `.Wait()`；同步读接口里做了通讯；后台事件直接改界面集合 |

@@ -315,7 +315,13 @@ namespace PF.Application.Shell
                 int timeouts = ConfigInt(cfg.ConnectionParameters, "TimeOutMs", 0);
                 // 未配置或填写非法时默认加载用户参数1
                 int userSet = cfg.ConnectionParameters.TryGetValue("UserSet", out var us) && int.TryParse(us, out var parsed) ? parsed : 1;
-                return new Infrastructure.Hardware.BarcodeScan.Hikvision.MvCodeReaderBarcodeScan(ip, timeouts, cfg.DeviceId, cfg.DeviceName, cfg.IsSimulated, LogService, userSet);
+                return new Infrastructure.Hardware.BarcodeScan.Hikvision.MvCodeReaderBarcodeScan(ip, timeouts, cfg.DeviceId, cfg.DeviceName, cfg.IsSimulated, LogService, userSet)
+                {
+                    // 多帧等待：默认 0 = 收到首帧立即返回；读码器一次触发输出多帧时在硬件参数里设置
+                    FrameCollectMs = ConfigInt(cfg.ConnectionParameters, "FrameCollectMs", 0),
+                    // 异常图像保存：默认关闭，在硬件参数里开启
+                    ImageSave = Infrastructure.Hardware.BarcodeScan.BarcodeImageSaveOptions.FromParameters(cfg.ConnectionParameters)
+                };
             });
 
             hwManager.RegisterFactory("KeyenceBarcodeScan", cfg =>

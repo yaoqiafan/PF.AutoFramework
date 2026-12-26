@@ -86,5 +86,87 @@ namespace PF.Infrastructure.Hardware.BarcodeScan
         protected static Task<bool> WaitSignalAsync(ManualResetEventSlim signal, int timeoutMs, CancellationToken token)
             => Task.Run(() => signal.Wait(timeoutMs, token), token);
 
+        /// <summary>把扫码枪返回的原始文本转成一行日志：控制字符写成 &lt;十六进制&gt;，空内容写明。</summary>
+        protected static string ToLogText(string? raw)
+            => string.IsNullOrEmpty(raw)
+                ? "<空>"
+                : string.Concat(raw.Select(c => char.IsControl(c) ? $"<{(int)c:X2}>" : c.ToString()));
+
+        #region 异常图像保存
+
+        /// <summary>一次触发的图像，留到业务校验之后决定是否保存。</summary>
+        private sealed class ScanImages
+        {
+            public required DateTime Time { get; init; }
+            public required IReadOnlyList<BarcodeImageFrame> Frames { get; init; }
+            public int Saved;
+        }
+
+        private BarcodeImageArchiver? _imageArchiver;
+        private ScanImages? _lastScan;
+        private DateTime _sampleDate;
+        private int _sampleCodeCount;
+
+        /// <summary>
+        /// 异常图像保存配置，默认不保存。在硬件工厂里赋值：<c>ImageSave = BarcodeImageSaveOptions.FromParameters(cfg.ConnectionParameters)</c>。
+        /// 只有触发时能取到图像的扫码枪（目前为海康 SDK 版）有效。
+        /// </summary>
+        public BarcodeImageSaveOptions ImageSave { get; init; } = new();
+
+        /// <summary>
+        /// 保存最近一次触发的图像，供业务判定扫码结果不合格时调用（如条码个数与程式不符）。
+        /// 只入队、不等待写盘；未开启保存、没有图像、或该次触发已保存过时返回 false。
+        /// </summary>
+        /// <param name="reason">原因，写进文件名，如"读1应2"</param>
+        public bool SaveLastScanImages(string reason)
+        {
+            var scan = Volatile.Read(ref _lastScan);
+            if (ImageSave.Mode == BarcodeImageSaveMode.Off || scan == null || Interlocked.Exchange(ref scan.Saved, 1) != 0)
+                return false;
+
+            Archiver.Enqueue(scan.Time, "异常_" + reason, scan.Frames, ImageSave.Mode == BarcodeImageSaveMode.Selected);
+            return true;
+        }
+
+        /// <summary>
+        /// 子类每次触发完成后登记本次图像：一个条码都没读到时自动保存；读到时按需留对照图。
+        /// </summary>
+        /// <param name="triggerTime">触发时间</param>
+        /// <param name="frames">本次触发的帧，按到达顺序，其中一帧标记为采用</param>
+        protected void RecordScanImages(DateTime triggerTime, IReadOnlyList<BarcodeImageFrame> frames)
+        {
+            if (ImageSave.Mode == BarcodeImageSaveMode.Off || frames.Count == 0)
+                return;
+
+            Volatile.Write(ref _lastScan, new ScanImages { Time = triggerTime, Frames = frames });
+
+            int codeCount = frames.FirstOrDefault(f => f.IsSelected)?.CodeCount ?? 0;
+            if (codeCount == 0)
+            {
+                SaveLastScanImages("未读到码");
+                return;
+            }
+
+            // 对照图每天一张；首张可能没读全，之后读到更多条码时再补一张
+            if (_sampleDate != triggerTime.Date)
+            {
+                _sampleDate = triggerTime.Date;
+                _sampleCodeCount = 0;
+            }
+            if (ImageSave.SaveNormalSample && codeCount > _sampleCodeCount)
+            {
+                _sampleCodeCount = codeCount;
+                Archiver.Enqueue(triggerTime, "对照", frames, selectedOnly: true);
+            }
+        }
+
+        /// <summary>触发开始时丢弃上一次的图像，避免本次未出图时误存旧图。</summary>
+        protected void ClearScanImages() => Volatile.Write(ref _lastScan, null);
+
+        private BarcodeImageArchiver Archiver => LazyInitializer.EnsureInitialized(ref _imageArchiver,
+            () => new BarcodeImageArchiver(ImageSave, DeviceName, msg => HardwareLogger.Warn($"[{DeviceName}] {msg}")))!;
+
+        #endregion
+
     }
 }

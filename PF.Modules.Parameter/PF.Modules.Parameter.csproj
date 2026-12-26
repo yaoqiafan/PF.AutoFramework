@@ -13,8 +13,17 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-25) — 海康 SDK 读码器新增多帧等待与异常图保存参数
+
+[新增]
+- 海康 SDK 读码器参数弹窗增加「多帧等待(ms)」（连接参数 FrameCollectMs）和「异常图保存」分组：保存方式、保存目录、保留天数、保存对照图
+  （ImageSaveMode / ImageSaveDir / ImageRetentionDays / ImageSaveNormalSample）。
+
+[升级须知]
+- 参数要生效需配合 PF.Infrastructure 2.4.0，并在项目的扫码枪工厂里读取，见该包发布说明。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，参数页与参数弹窗改版（需 PF.UI.Infrastructure 2.1.0）
 
 [新增]

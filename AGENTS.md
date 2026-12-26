@@ -350,6 +350,8 @@ D:\PFConfig\PFAutoFrameWork\
 | 初始化/复位失败但报警列表为空 | 进报警时没带真实报警码（无码 Error 是 CascadeAlarm，被主控过滤） | 钩子里直接抛异常即可（基类按 `StationInitFailed`/`StationResetFailed` 带异常信息上报）；自行触发用 `RaiseAlarm(code, message)` |
 | 启动后主窗口加载菜单时抛异常，提示找不到资源 `images/png/N.png` | 只把 `PF.UI.Resources` 升到 3.0.0（已删除 1.png～11.png），框架包还是老版本 | 框架包一起升：图标已移到 `PF.UI.Infrastructure`，旧 `GroupIcon` 地址自动转换；新代码写 `/PF.UI.Infrastructure;component/Images/MenuGroup/N.png` |
 | View 导航失败 | key 不匹配 | 检查特性 ViewName 与 `RegisterForNavigation` key |
+| 海康 SDK 读码器（`MvCodeReaderBarcodeScan`）有图没码，厂商软件却稳定，连续快点触发反而有码 | 读码器一次触发输出多帧，默认收到首帧就返回，带码的后续帧被丢弃 | 硬件参数「多帧等待(ms)」（`FrameCollectMs`，工厂里赋给同名属性，默认 0）设为大于 0，到时取条码最多的一帧（不合并不去重）；先看 Hardware 日志逐帧的「收到帧…距触发 N ms」确定时长 |
+| 想看扫码失败时的图像 / 开了异常图保存却没有图 | 默认关闭；驱动只知道"一个码都没读到"，个数不符要业务自己判断 | 硬件参数「异常图保存」（`ImageSaveMode` 等 4 个键，工厂里 `ImageSave = BarcodeImageSaveOptions.FromParameters(...)`，目前只有海康 SDK 版扫码枪）；个数不符时调 `BaseBarcodeScan.SaveLastScanImages(原因)`。图在 `D:\PF_Logs\BarcodeImages\项目名\扫码枪名\日期`，磁盘剩余不足 5GB 时暂停保存 |
 | 仿真模式切换未生效 | 仅改配置未重载 | 切换后调用 `ReloadAllAsync()` |
 | 信号量死锁 | ResetAll 时线程未停 | 先 `StopAllAsync()` 再 `ResetAllAsync()` |
 | 点表丢失 | 未调用 EnsurePointsExist | `InternalInitializeAsync` 末尾调用 `EnsurePointsExist<TEnum>(axis)` |

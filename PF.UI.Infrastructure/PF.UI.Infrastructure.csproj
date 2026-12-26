@@ -33,8 +33,16 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.2.1</Version>
 		<PackageReleaseNotes>
+v2.2.1 (2026-12-25) — 界面库 3.3.0（需 PF.UI.Resources 3.3.0）
+
+[依赖]
+- PF.UI.Resources 3.2.0 → 3.3.0（PF.UI.Controls / PF.UI.Shared 同步）：新增品牌主色与界面密度。本包代码无改动。
+
+[升级须知]
+- 项目 Directory.Packages.props 里的 PF.UI.Resources 改为 3.3.0，否则还原报包降级。
+
 v2.2.0 (2026-12-24) — 界面库 3.2.0，列表卡片公共样式（需 PF.UI.Resources 3.2.0）
 
 [新增]

@@ -12,8 +12,14 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <PackageReleaseNotes>
+v1.0.4 (2026-12-25) — 规范补充（配合框架 Meta 2.7.0）
+
+[变更]
+- pf-ui-page：品牌主色与界面密度的页面写法（引用主题画刷、不写死控件高度和行高）。
+- pf-troubleshoot：海康 SDK 读码器有图没码的排查项。
+
 v1.0.3 (2026-12-24) — 规范补充（配合框架 Meta 2.6.0）
 
 [变更]

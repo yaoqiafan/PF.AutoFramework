@@ -70,6 +70,14 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
         public override int TimeOutMs { get; }
 
         /// <summary>
+        /// 多帧等待时长（毫秒）：收到首帧后继续收集同一次触发的后续帧，到时返回条码数最多的那一帧（并列取最早的一帧）。
+        /// <para>默认 0：收到首帧立即返回。读码器一次触发输出多帧（多帧采集 / 参数轮询）时首帧可能还没解出条码，需要设为大于 0。</para>
+        /// <para>只选帧、不跨帧合并也不去重：同一片上可能贴有内容相同的多张标签，是否重复由业务按位置判断。
+        /// 每次触发固定多等这段时间；与取图等待合计不超过 <see cref="TimeOutMs"/>。</para>
+        /// </summary>
+        public int FrameCollectMs { get; set; }
+
+        /// <summary>
         /// 最近一次触发采集到的全部条码详细信息（一帧可能包含多个条码）。
         /// </summary>
         public IReadOnlyList<BarcodeInfo> LastCodes { get; private set; } = Array.Empty<BarcodeInfo>();
@@ -88,8 +96,8 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
         /// <summary>图像回调委托，必须作为字段持有，防止 GC 回收导致回调时崩溃。</summary>
         private MvCodeReader.cbOutputEx2delegate _imageCallback;
 
-        /// <summary>触发取码完成信号。</summary>
-        private readonly ManualResetEventSlim _resultEvent = new ManualResetEventSlim(false);
+        /// <summary>当前这次触发的收帧会话；为 null 表示没有触发在等待，此时到达的帧只记日志。</summary>
+        private volatile TriggerSession? _session;
 
         /// <summary>触发与切换用户参数互斥：切换期间会停止取流，不允许同时触发。</summary>
         private readonly SemaphoreSlim _operationLock = new SemaphoreSlim(1, 1);
@@ -121,13 +129,19 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                     return BarcodeScanResult.Fail("海康MvCodeReader扫码枪未连接，无法触发。");
                 }
 
-                _resultEvent.Reset();
                 LastCodes = Array.Empty<BarcodeInfo>();
                 // 清掉上一帧图像，避免本次未出图时误返回旧图
                 LastImageData = Array.Empty<byte>();
                 LastImageWidth = 0;
                 LastImageHeight = 0;
                 LastImagePixelFormat = BarcodeImagePixelFormat.Unknown;
+
+                ClearScanImages();
+
+                // 必须先建会话再发触发，否则可能漏掉很快到达的首帧
+                var triggerTime = DateTime.Now;
+                var session = new TriggerSession(keepAll: ImageSave.Mode == BarcodeImageSaveMode.All);
+                _session = session;
 
                 int ret = _device.MV_CODEREADER_SetCommandValue_NET("TriggerSoftware");
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
@@ -136,21 +150,42 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                     return BarcodeScanResult.Fail($"海康MvCodeReader扫码枪软触发失败，错误码={ret}。");
                 }
 
-                // 有超时的等待：此前 Task.Run(() => _resultEvent.Wait()) 无超时，取图超时后该线程一直挂到下次出图
-                bool signaled = await WaitSignalAsync(_resultEvent, TimeOutMs, token);
-
-                // 只要收到图像帧就视为触发成功：读到码返回条码列表，未读到码返回空列表，两种情况都带图
-                if (signaled)
+                try
                 {
-                    if (LastCodes.Count == 0)
-                        HardwareLogger.Debug("海康MvCodeReader扫码枪本次触发未识别到条码，返回空条码及图像。");
-
-                    return BarcodeScanResult.Success(LastCodes, LastImageData, LastImageWidth, LastImageHeight, LastImagePixelFormat);
+                    await session.FirstFrame.WaitAsync(TimeSpan.FromMilliseconds(TimeOutMs), token);
+                }
+                catch (TimeoutException)
+                {
+                    // 超时 = 连图像帧都没收到，属于真正的设备/通讯异常
+                    HardwareLogger.Debug($"海康MvCodeReader扫码枪[{DeviceName}]触发取图超时（{TimeOutMs}ms），未收到图像帧。");
+                    return BarcodeScanResult.Fail($"海康MvCodeReader扫码枪触发取图超时（{TimeOutMs}ms），未收到图像帧。");
                 }
 
-                // 超时 = 连图像帧都没收到，属于真正的设备/通讯异常
-                HardwareLogger.Debug($"海康MvCodeReader扫码枪触发取图超时（{TimeOutMs}ms），未收到图像帧。");
-                return BarcodeScanResult.Fail($"海康MvCodeReader扫码枪触发取图超时（{TimeOutMs}ms），未收到图像帧。");
+                int collectMs = (int)Math.Min(FrameCollectMs, TimeOutMs - session.ElapsedMs);
+                if (collectMs > 0)
+                    await Task.Delay(collectMs, token);
+
+                // 关闭会话：之后到达的帧不再影响本次结果。条码与图像取自同一帧
+                _session = null;
+                var (best, frameCount, frames) = session.Complete();
+
+                LastCodes = best.Codes;
+                LastImageData = best.ImageData;
+                LastImageWidth = best.Width;
+                LastImageHeight = best.Height;
+                LastImagePixelFormat = best.PixelFormat;
+
+                // 只要收到图像帧就视为触发成功：读到码返回条码列表，未读到码返回空列表，两种情况都带图
+                HardwareLogger.Debug($"海康MvCodeReader扫码枪[{DeviceName}]触发完成：耗时 {session.ElapsedMs}ms，共 {frameCount} 帧，" +
+                    $"采用帧号 {best.FrameNum}（条码 {best.Codes.Count} 个）{(best.Codes.Count == 0 ? "，本次触发未识别到条码，返回空条码及图像" : string.Empty)}。");
+
+                if (ImageSave.Mode != BarcodeImageSaveMode.Off)
+                {
+                    RecordScanImages(triggerTime, frames.Select(f => new BarcodeImageFrame(f.ImageData, f.Width, f.Height, f.PixelFormat,
+                        f.FrameNum, f.ElapsedMs, f.Codes.Count, ReferenceEquals(f, best))).ToList());
+                }
+
+                return BarcodeScanResult.Success(best.Codes, best.ImageData, best.Width, best.Height, best.PixelFormat);
             }
             catch (Exception ex)
             {
@@ -159,6 +194,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
             }
             finally
             {
+                _session = null;
                 _operationLock.Release();
             }
         }
@@ -430,15 +466,18 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
         #region 私有辅助：图像回调
 
         /// <summary>
-        /// 图像回调：拷贝最新图像，解析全部条码。
+        /// 图像回调：解析本帧的图像与全部条码，放入当前触发的收帧会话。
         /// 官方托管封装已完成结构体 Marshal（含定长数组），此处直接整体 PtrToStructure，无需手工按偏移解析。
-        /// <para>只要拿到有效图像帧就置位完成信号，未读到码时 <see cref="LastCodes"/> 为空集合，由 <see cref="Tigger"/> 返回空码 + 图像。</para>
+        /// <para>只要拿到有效图像帧就入会话，未读到码时条码为空集合，由 <see cref="Tigger"/> 选帧返回。
+        /// 没有触发在等待时到达的帧（上一次触发的迟到帧）只记日志、不影响任何结果。</para>
         /// </summary>
         private void OnImageCallback(IntPtr pData, IntPtr pstFrameInfoEx2, IntPtr pUser)
         {
-            bool gotFrame = false;
             try
             {
+                // 进回调先取会话：解析期间会话可能已结束，不能把本帧算进下一次触发
+                var session = _session;
+
                 if (pData == IntPtr.Zero || pstFrameInfoEx2 == IntPtr.Zero)
                     return;
 
@@ -448,59 +487,140 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 if (frameInfo.nFrameLen <= 0)
                     return;
 
-                int frameLen = (int)frameInfo.nFrameLen;
-                byte[] imageData = new byte[frameLen];
-                Marshal.Copy(pData, imageData, 0, frameLen);
-
-                LastImageData = imageData;
-                LastImageWidth = frameInfo.nWidth;
-                LastImageHeight = frameInfo.nHeight;
-                LastImagePixelFormat = MapPixelFormat(frameInfo.enPixelType);
-                LastCodes = Array.Empty<BarcodeInfo>();
-                gotFrame = true;
-
-                if (!frameInfo.bIsGetCode || frameInfo.UnparsedBcrList.pstCodeListEx2 == IntPtr.Zero)
-                    return;
-
-                var bcrResult = (MvCodeReader.MV_CODEREADER_RESULT_BCR_EX2)Marshal.PtrToStructure(
-                    frameInfo.UnparsedBcrList.pstCodeListEx2, typeof(MvCodeReader.MV_CODEREADER_RESULT_BCR_EX2));
-
-                if (bcrResult.nCodeNum <= 0 || bcrResult.stBcrInfoEx2 == null)
-                    return;
-
-                var codes = new List<BarcodeInfo>((int)bcrResult.nCodeNum);
-                for (int i = 0; i < bcrResult.nCodeNum && i < bcrResult.stBcrInfoEx2.Length; i++)
+                // 条码解析失败不丢图：仍按空码帧处理
+                IReadOnlyList<BarcodeInfo> codes = Array.Empty<BarcodeInfo>();
+                var codeLog = new System.Text.StringBuilder();
+                try
                 {
-                    var bcrInfo = bcrResult.stBcrInfoEx2[i];
-                    string code = DecodeCodeString(bcrInfo.chCode, (int)bcrInfo.nLen);
-                    if (string.IsNullOrEmpty(code))
-                        continue;
-
-                    codes.Add(new BarcodeInfo
-                    {
-                        Code = code,
-                        BarType = MapBarType((MvCodeReader.MV_CODEREADER_CODE_TYPE)bcrInfo.nBarType),
-                        Position = MapPosition(bcrInfo.pt),
-                        Angle = bcrInfo.nAngle / 10.0,
-                        QualityScore = bcrInfo.stCodeQuality.nOverQuality,
-                        ReadScore = (int)bcrInfo.nIDRScore
-                    });
+                    codes = ParseCodes(frameInfo, codeLog);
+                }
+                catch (Exception ex)
+                {
+                    HardwareLogger.Error($"海康MvCodeReader扫码枪[{DeviceName}]解析条码异常（帧号 {frameInfo.nFrameNum}）：{ex.Message}", ex);
                 }
 
-                LastCodes = codes;
+                bool accepted = false;
+                if (session != null)
+                {
+                    int frameLen = (int)frameInfo.nFrameLen;
+                    byte[] imageData = new byte[frameLen];
+                    Marshal.Copy(pData, imageData, 0, frameLen);
+
+                    accepted = session.TryAdd(new CapturedFrame(codes, imageData, frameInfo.nWidth, frameInfo.nHeight,
+                        MapPixelFormat(frameInfo.enPixelType), frameInfo.nFrameNum, session.ElapsedMs));
+                }
+
+                HardwareLogger.Debug($"海康MvCodeReader扫码枪[{DeviceName}]收到帧：帧号 {frameInfo.nFrameNum}，触发序号 {frameInfo.nTriggerIndex}，" +
+                    $"读到标志 {frameInfo.bIsGetCode}，条码 {codes.Count} 个，相机处理 {frameInfo.nImageCost}ms，图像 {frameInfo.nFrameLen} 字节，" +
+                    $"{frameInfo.nWidth}x{frameInfo.nHeight} {frameInfo.enPixelType}，对焦评分 {frameInfo.nFocusScore}，误触发标志 {frameInfo.bFlaseTrigger}，" +
+                    $"通道 {frameInfo.nChannelID}，事件 {frameInfo.nEventID}，设备时间戳 {((ulong)frameInfo.nTimeStampHigh << 32) | frameInfo.nTimeStampLow}，" +
+                    (accepted ? $"距触发 {session!.ElapsedMs}ms" : "到达时本次触发已结束，未采用") + codeLog);
             }
             catch (Exception ex)
             {
-                HardwareLogger.Debug($"海康MvCodeReader扫码枪解析图像回调异常：{ex.Message}", ex);
-            }
-            finally
-            {
-                // 图像已拷贝成功即通知 Tigger 返回（条码解析异常时也带图返回空码）
-                if (gotFrame)
-                    _resultEvent.Set();
+                HardwareLogger.Error($"海康MvCodeReader扫码枪[{DeviceName}]处理图像回调异常：{ex.Message}", ex);
             }
         }
 
+        /// <summary>解析一帧内的全部条码；内容相同的条码原样保留，不去重。设备返回的每个条码（含内容为空被跳过的）都写入 <paramref name="log"/>。</summary>
+        private static IReadOnlyList<BarcodeInfo> ParseCodes(MvCodeReader.MV_CODEREADER_IMAGE_OUT_INFO_EX2 frameInfo, System.Text.StringBuilder log)
+        {
+            if (!frameInfo.bIsGetCode || frameInfo.UnparsedBcrList.pstCodeListEx2 == IntPtr.Zero)
+                return Array.Empty<BarcodeInfo>();
+
+            var bcrResult = (MvCodeReader.MV_CODEREADER_RESULT_BCR_EX2)Marshal.PtrToStructure(
+                frameInfo.UnparsedBcrList.pstCodeListEx2, typeof(MvCodeReader.MV_CODEREADER_RESULT_BCR_EX2));
+
+            if (bcrResult.nCodeNum <= 0 || bcrResult.stBcrInfoEx2 == null)
+                return Array.Empty<BarcodeInfo>();
+
+            var codes = new List<BarcodeInfo>((int)bcrResult.nCodeNum);
+            for (int i = 0; i < bcrResult.nCodeNum && i < bcrResult.stBcrInfoEx2.Length; i++)
+            {
+                var bcrInfo = bcrResult.stBcrInfoEx2[i];
+                string code = DecodeCodeString(bcrInfo.chCode, (int)bcrInfo.nLen);
+                var quality = bcrInfo.stCodeQuality;
+                log.AppendLine().Append($"    条码{i + 1}/{bcrResult.nCodeNum}：[{ToLogText(code)}] 长度 {bcrInfo.nLen}，类型 {(MvCodeReader.MV_CODEREADER_CODE_TYPE)bcrInfo.nBarType}，" +
+                    $"角点 {string.Join(" ", (bcrInfo.pt ?? []).Select(p => $"({p.x},{p.y})"))}，角度 {bcrInfo.nAngle / 10.0:F1}，" +
+                    $"读码评分 {bcrInfo.nIDRScore}，质量 {(bcrInfo.bIsGetQuality ? $"总 {quality.nOverQuality} 解码 {quality.nDeCode} 对比度 {quality.nSCGrade} 调制 {quality.nModGrade}" : "未评级")}，" +
+                    $"清晰度 {bcrInfo.sSharpness}，PPM {bcrInfo.sPPM}，出现次数 {bcrInfo.sAppearCount}，算法耗时 {bcrInfo.sAlgoCost}ms，总耗时 {bcrInfo.nTotalProcCost}ms" +
+                    (string.IsNullOrEmpty(code) ? "（内容为空，已忽略）" : string.Empty));
+                if (string.IsNullOrEmpty(code))
+                    continue;
+
+                codes.Add(new BarcodeInfo
+                {
+                    Code = code,
+                    BarType = MapBarType((MvCodeReader.MV_CODEREADER_CODE_TYPE)bcrInfo.nBarType),
+                    Position = MapPosition(bcrInfo.pt),
+                    Angle = bcrInfo.nAngle / 10.0,
+                    QualityScore = bcrInfo.stCodeQuality.nOverQuality,
+                    ReadScore = (int)bcrInfo.nIDRScore
+                });
+            }
+
+            return codes;
+        }
+
+        /// <summary>一帧的图像与条码（始终成对，不跨帧拼接）。</summary>
+        private sealed record CapturedFrame(IReadOnlyList<BarcodeInfo> Codes, byte[] ImageData, int Width, int Height,
+            BarcodeImagePixelFormat PixelFormat, uint FrameNum, long ElapsedMs);
+
+        /// <summary>一次触发的收帧会话：选出条码数最多的一帧，结束后不再接收新帧。</summary>
+        private sealed class TriggerSession
+        {
+            private readonly object _sync = new();
+            private readonly System.Diagnostics.Stopwatch _watch = System.Diagnostics.Stopwatch.StartNew();
+            private readonly TaskCompletionSource _firstFrame = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            private CapturedFrame? _best;
+            private readonly bool _keepAll;
+            private readonly List<CapturedFrame> _frames = new();
+            private int _count;
+            private bool _completed;
+
+            /// <summary>保存全部帧时最多保留的帧数，防止读码器配置成连续出图时占满内存</summary>
+            private const int MaxKeptFrames = 20;
+
+            /// <param name="keepAll">是否保留全部帧（保存全部帧图像时用），否则只保留选中的一帧</param>
+            public TriggerSession(bool keepAll) => _keepAll = keepAll;
+
+            /// <summary>收到首帧时完成。</summary>
+            public Task FirstFrame => _firstFrame.Task;
+
+            /// <summary>距触发的毫秒数。</summary>
+            public long ElapsedMs => _watch.ElapsedMilliseconds;
+
+            /// <summary>放入一帧；会话已结束时返回 false。</summary>
+            public bool TryAdd(CapturedFrame frame)
+            {
+                lock (_sync)
+                {
+                    if (_completed)
+                        return false;
+                    _count++;
+                    // 条码数相同时保留先到的一帧
+                    if (_best == null || frame.Codes.Count > _best.Codes.Count)
+                        _best = frame;
+                    if (_keepAll && _frames.Count < MaxKeptFrames)
+                        _frames.Add(frame);
+                }
+                _firstFrame.TrySetResult();
+                return true;
+            }
+
+            /// <summary>结束会话并取出选中的帧（调用前必须已等到首帧）。</summary>
+            public (CapturedFrame Best, int Count, IReadOnlyList<CapturedFrame> Frames) Complete()
+            {
+                lock (_sync)
+                {
+                    _completed = true;
+                    // 超过保留上限后才出现的最佳帧也要包含在内
+                    if (!_frames.Contains(_best!))
+                        _frames.Add(_best!);
+                    return (_best!, _count, _frames);
+                }
+            }
+        }
         /// <summary>将条码原始字节按 UTF-8 解码为字符串，仅截取有效长度并去除首尾空白/结束符。</summary>
         private static string DecodeCodeString(byte[] chCode, int nLen)
         {
@@ -641,7 +761,6 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 ReleaseDevice(device, opened: true);
 
             _imageCallback = null;
-            _resultEvent.Reset();
         }
 
         /// <summary>释放指定实例：已打开的先停止取流并关闭，再销毁句柄。不触碰任何字段。</summary>
