@@ -5,8 +5,21 @@
          直接引用，这样整个业务仓库只需要声明 Meta 一个框架版本号 -->
     <TargetFrameworks>$(PFTargetFrameworks);$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <IsPackable>true</IsPackable>
-    <Version>2.7.0</Version>
+    <Version>2.7.1</Version>
     <PackageReleaseNotes>
+v2.7.1 (2026-12-25) — 修复搜索下拉框点选无效（界面库 3.3.1）
+
+[修复]
+- 搜索下拉框（SearchComboBox）用鼠标点选下拉项无效：智能相机调试页选不了程式号，TCP 客户端实例选择框、项目里用到该控件的页面同样。
+  界面库 3.0.0 起就有这个问题，用 Meta 2.7.0 的项目请升级。
+- 搜索下拉框、多选下拉框的选中项和标签：文字里的第一个下划线不显示（0002_O 显示成 0002O），现在原样显示。
+
+[变更]
+- 依赖升级：PF.UI.Infrastructure 2.2.2（界面库 3.3.1），其余同 2.7.0。
+
+[升级须知]
+- 直接声明了 PF.UI.Resources 的项目改为 3.3.1，否则还原报包降级；只引用 Meta 的只改 Meta 版本号。
+
 v2.7.0 (2026-12-25) — 海康读码器多帧选取与异常图保存，品牌主色与界面密度，界面库 3.3.0，工站工程可直接引用 Meta
 
 [新增 — 工站工程可直接引用 Meta]

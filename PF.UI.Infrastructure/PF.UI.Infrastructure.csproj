@@ -33,8 +33,16 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.1</Version>
+		<Version>2.2.2</Version>
 		<PackageReleaseNotes>
+v2.2.2 (2026-12-25) — 界面库 3.3.1，修复搜索下拉框点选无效（需 PF.UI.Resources 3.3.1）
+
+[依赖]
+- PF.UI.Resources 3.3.0 → 3.3.1（PF.UI.Controls / PF.UI.Shared 同步）：修复 SearchComboBox 鼠标点选无效、选中项和标签文字里的下划线不显示。本包代码无改动。
+
+[升级须知]
+- 直接声明了 PF.UI.Resources 的项目，Directory.Packages.props 里改为 3.3.1，否则还原报包降级；只引用 Meta 的不用改。
+
 v2.2.1 (2026-12-25) — 界面库 3.3.0（需 PF.UI.Resources 3.3.0）
 
 [依赖]
