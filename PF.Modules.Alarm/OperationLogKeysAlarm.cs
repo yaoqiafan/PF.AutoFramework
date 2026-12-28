@@ -40,6 +40,10 @@ namespace PF.Modules.Alarm
             [Description("查询历史报警")]
             public const string QueryHistory = nameof(QueryHistory);
 
+            /// <summary>导出历史报警报表</summary>
+            [Description("导出历史报警报表")]
+            public const string ExportHistory = nameof(ExportHistory);
+
             /// <summary>重置历史查询筛选条件</summary>
             [Description("重置历史报警查询筛选条件")]
             public const string ClearHistoryFilters = nameof(ClearHistoryFilters);

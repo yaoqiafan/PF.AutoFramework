@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="clr-namespace:PF.Modules.Alarm.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.Alarm"
@@ -78,125 +79,116 @@
                         Padding="0,0,0,8"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1">
-                        <WrapPanel Orientation="Horizontal">
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,4,0"
+                        <StackPanel>
+                            <!--  第一行：时间范围 + 操作按钮；窗口较窄时按钮整组换行  -->
+                            <WrapPanel>
+                                <pf:DateTimeSelector
+                                    Margin="0,0,16,8"
                                     VerticalAlignment="Center"
-                                    Text="开始时间：" />
-                                <DatePicker
-                                    Width="120"
-                                    Height="32"
-                                    SelectedDate="{Binding StartDate}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,4,0"
+                                    EndTime="{Binding EndDate, Mode=TwoWay}"
+                                    MinDate="{Binding MinQueryDate, Mode=OneTime}"
+                                    Mode="Range"
+                                    ShowCheckBox="False"
+                                    StartTime="{Binding StartDate, Mode=TwoWay}" />
+                                <StackPanel
+                                    Margin="0,0,0,8"
                                     VerticalAlignment="Center"
-                                    Text="结束时间：" />
-                                <DatePicker
-                                    Width="120"
-                                    Height="32"
-                                    SelectedDate="{Binding EndDate}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
+                                    Orientation="Horizontal">
+                                    <Button
+                                        Margin="0,0,8,0"
+                                        icon:ButtonIcon.Kind="Magnify"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryHistory}"
+                                        Command="{Binding QueryHistoryCommand}"
+                                        Content="查询"
+                                        Style="{StaticResource Page.PrimaryButton}" />
+                                    <Button
+                                        Margin="0,0,8,0"
+                                        icon:ButtonIcon.Kind="Refresh"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearHistoryFilters}"
+                                        Command="{Binding ClearHistoryFiltersCommand}"
+                                        Content="重置"
+                                        Style="{StaticResource Page.Button}" />
+                                    <Button
+                                        icon:ButtonIcon.Kind="Export"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ExportHistory}"
+                                        Command="{Binding ExportHistoryCommand}"
+                                        Content="导出报表"
+                                        Style="{StaticResource Page.Button}"
+                                        ToolTip="按当前筛选条件导出全部页到 Excel，含报警明细和报警统计两张表" />
+                                </StackPanel>
+                            </WrapPanel>
+
+                            <!--  第二行：其余条件，按比例占满整行  -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="5*" />
+                                </Grid.ColumnDefinitions>
                                 <TextBlock
+                                    Grid.Column="0"
                                     Margin="0,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="等级：" />
                                 <ComboBox
-                                    Width="80"
-                                    Height="32"
-                                    ItemsSource="{Binding SeverityOptions}"
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedSeverity}"
+                                    ItemsSource="{Binding SeverityOptions}"
                                     SelectedItem="{Binding SelectedSeverity}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
                                 <TextBlock
-                                    Margin="0,0,4,0"
+                                    Grid.Column="2"
+                                    Margin="16,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="分类：" />
                                 <ComboBox
-                                    Width="110"
-                                    Height="32"
-                                    ItemsSource="{Binding AvailableCategories}"
+                                    Grid.Column="3"
+                                    VerticalAlignment="Center"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedCategory}"
+                                    ItemsSource="{Binding AvailableCategories}"
                                     SelectedItem="{Binding SelectedCategory}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
                                 <TextBlock
-                                    Margin="0,0,4,0"
+                                    Grid.Column="4"
+                                    Margin="16,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="来源：" />
                                 <ComboBox
-                                    Width="110"
-                                    Height="32"
-                                    ItemsSource="{Binding AvailableSources}"
+                                    Grid.Column="5"
+                                    VerticalAlignment="Center"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.SelectedSource}"
+                                    ItemsSource="{Binding AvailableSources}"
                                     SelectedItem="{Binding SelectedSource}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
                                 <TextBlock
-                                    Margin="0,0,4,0"
+                                    Grid.Column="6"
+                                    Margin="16,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="代码：" />
                                 <TextBox
-                                    Width="100"
-                                    Height="32"
+                                    Grid.Column="7"
+                                    VerticalAlignment="Center"
                                     VerticalContentAlignment="Center"
                                     oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryErrorCode}"
                                     Text="{Binding QueryErrorCode, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                            <StackPanel
-                                Margin="0,0,16,6"
-                                VerticalAlignment="Center"
-                                Orientation="Horizontal">
                                 <TextBlock
-                                    Margin="0,0,4,0"
+                                    Grid.Column="8"
+                                    Margin="16,0,4,0"
                                     VerticalAlignment="Center"
                                     Text="描述：" />
                                 <pf:SearchBar
-                                    Width="180"
-                                    Height="32"
-                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryDescription}"
+                                    Grid.Column="9"
+                                    VerticalAlignment="Center"
                                     pf:InfoElement.Placeholder="描述模糊搜索..."
+                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryDescription}"
                                     Text="{Binding QueryDescription, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                            <Button
-                                Height="32"
-                                Margin="0,0,8,6"
-                                Padding="20,0"
-                                Command="{Binding QueryHistoryCommand}"
-                                Content="查询"
-                                IsEnabled="{Binding IsQuerying, Converter={StaticResource Boolean2BooleanReConverter}}"
-                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryHistory}"
-                                Style="{StaticResource ButtonPrimary}" />
-                            <Button
-                                Padding="14,0"
-                                Height="32"
-                                Margin="0,0,0,6"
-                                Command="{Binding ClearHistoryFiltersCommand}"
-                                Content="重置"
-                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearHistoryFilters}" />
-                        </WrapPanel>
+                            </Grid>
+                        </StackPanel>
                     </Border>
 
                     <!--  历史记录表格  -->

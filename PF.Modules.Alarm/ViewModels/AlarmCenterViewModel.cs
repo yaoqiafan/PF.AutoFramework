@@ -1,6 +1,7 @@
 using PF.Core.Enums;
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Models;
+using PF.Modules.Alarm.History;
 using PF.UI.Infrastructure.PrismBase;
 using PF.UI.Shared.Data;
 using Prism.Commands;
@@ -8,6 +9,7 @@ using Prism.Navigation.Regions;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -37,22 +39,31 @@ namespace PF.Modules.Alarm.ViewModels
 
         // ── 历史查询过滤条件 ──────────────────────────────────────────────────
 
-        private DateTime _startDate = new DateTime(DateTime.Now.Year, 1, 1);
-        /// <summary>历史查询起始日期</summary>
+        // 默认范围：今年 1 月 1 日到今天结束
+        private static DateTime DefaultStartDate => new(DateTime.Now.Year, 1, 1);
+        private static DateTime DefaultEndDate => DateTime.Today.AddDays(1).AddSeconds(-1);
+
+        // 最近一次填入的默认范围，用来判断用户有没有改过时间
+        private (DateTime Start, DateTime End) _appliedDefaultRange;
+
+        private DateTime _startDate;
+        /// <summary>历史查询开始时间（精确到秒）</summary>
         public DateTime StartDate
         {
             get => _startDate;
             set => SetProperty(ref _startDate, value);
         }
 
-        private DateTime _endDate = DateTime.Now.Date.AddDays(1).AddSeconds(-1);
-        /// <summary>历史查询截止日期</summary>
+        private DateTime _endDate;
+        /// <summary>历史查询结束时间（精确到秒，含这一秒）</summary>
         public DateTime EndDate
         {
             get => _endDate;
             set => SetProperty(ref _endDate, value);
         }
 
+        /// <summary>最早可选时间</summary>
+        public DateTime MinQueryDate { get; } = new(DateTime.Now.Year - AlarmHistoryReader.MaxYearsBack, 1, 1);
         /// <summary>等级下拉选项（全部 + 四个枚举值）</summary>
         public ObservableCollection<string> SeverityOptions { get; } =
             new() { "全部", "信息", "警告", "错误", "致命" };
@@ -146,6 +157,14 @@ namespace PF.Modules.Alarm.ViewModels
             set => SetProperty(ref _isQuerying, value);
         }
 
+        private bool _isExporting;
+        /// <summary>是否正在导出报表</summary>
+        public bool IsExporting
+        {
+            get => _isExporting;
+            set => SetProperty(ref _isExporting, value);
+        }
+
         private string _historyStatusMessage = "";
         /// <summary>历史查询状态提示文本</summary>
         public string HistoryStatusMessage
@@ -185,6 +204,8 @@ namespace PF.Modules.Alarm.ViewModels
         public DelegateCommand ClearAllCommand            { get; }
         /// <summary>查询历史报警命令</summary>
         public DelegateCommand QueryHistoryCommand        { get; }
+        /// <summary>按当前筛选条件导出全部历史报警到 Excel 的命令</summary>
+        public DelegateCommand ExportHistoryCommand       { get; }
         /// <summary>清除历史查询筛选条件命令</summary>
         public DelegateCommand ClearHistoryFiltersCommand { get; }
         /// <summary>清除选中报警命令</summary>
@@ -204,9 +225,13 @@ namespace PF.Modules.Alarm.ViewModels
         {
             _alarmService = alarmService;
             _alarmPermission = alarmPermission;
+            ApplyDefaultRange();
 
             ClearAllCommand            = new DelegateCommand(OnClearAll);
-            QueryHistoryCommand        = new DelegateCommand(async () => await OnQueryHistoryAsync(), () => !IsQuerying);
+            QueryHistoryCommand        = new DelegateCommand(async () => await OnQueryHistoryAsync(), CanAccessHistory)
+                .ObservesProperty(() => IsQuerying).ObservesProperty(() => IsExporting);
+            ExportHistoryCommand       = new DelegateCommand(async () => await OnExportHistoryAsync(), CanAccessHistory)
+                .ObservesProperty(() => IsQuerying).ObservesProperty(() => IsExporting);
             ClearHistoryFiltersCommand = new DelegateCommand(OnClearHistoryFilters);
             ClearSelectedCommand       = new DelegateCommand(OnClearSelected, CanClearSelected);
             ClearSingleAlarmCommand    = new DelegateCommand<AlarmRecord>(OnClearSingle, CanClearSingle);
@@ -321,8 +346,7 @@ namespace PF.Modules.Alarm.ViewModels
 
         private void OnClearHistoryFilters()
         {
-            StartDate        = new DateTime(DateTime.Now.Year, 1, 1);
-            EndDate          = DateTime.Now.Date.AddDays(1).AddSeconds(-1);
+            ApplyDefaultRange();
             SelectedSeverity = "全部";
             SelectedCategory = "全部";
             SelectedSource   = "全部";
@@ -330,56 +354,121 @@ namespace PF.Modules.Alarm.ViewModels
             QueryDescription = null;
         }
 
-        private async Task OnQueryHistoryAsync()
+        private bool CanAccessHistory() => !IsQuerying && !IsExporting;
+
+        private void ApplyDefaultRange()
+        {
+            StartDate = DefaultStartDate;
+            EndDate   = DefaultEndDate;
+            _appliedDefaultRange = (StartDate, EndDate);
+        }
+
+        private AlarmHistoryFilter BuildHistoryFilter()
+        {
+            // 本页实例常驻：程序连续运行跨天后，没改过的默认范围要跟到今天，否则查不到新一天的报警
+            if ((StartDate, EndDate) == _appliedDefaultRange && EndDate < DefaultEndDate)
+                ApplyDefaultRange();
+
+            AlarmSeverity? severity = SelectedSeverity switch
+            {
+                "信息" => AlarmSeverity.Information,
+                "警告" => AlarmSeverity.Warning,
+                "错误" => AlarmSeverity.Error,
+                "致命" => AlarmSeverity.Fatal,
+                _     => null
+            };
+
+            return new AlarmHistoryFilter(
+                StartTime:          StartDate,
+                EndTime:            EndDate,
+                Severity:           severity,
+                Category:           SelectedCategory == "全部" ? null : SelectedCategory,
+                Source:             SelectedSource   == "全部" ? null : SelectedSource,
+                ErrorCode:          string.IsNullOrWhiteSpace(QueryErrorCode)   ? null : QueryErrorCode,
+                DescriptionKeyword: string.IsNullOrWhiteSpace(QueryDescription) ? null : QueryDescription);
+        }
+
+        /// <summary>按当前条件查询并刷新表格，返回本次使用的条件；失败返回 null（原因已写到状态栏）</summary>
+        private async Task<AlarmHistoryFilter?> OnQueryHistoryAsync()
         {
             IsQuerying = true;
-            QueryHistoryCommand.RaiseCanExecuteChanged();
             HistoryStatusMessage = "查询中...";
 
             try
             {
-                AlarmSeverity? severity = SelectedSeverity switch
-                {
-                    "信息" => AlarmSeverity.Information,
-                    "警告" => AlarmSeverity.Warning,
-                    "错误" => AlarmSeverity.Error,
-                    "致命" => AlarmSeverity.Fatal,
-                    _     => null
-                };
+                var filter = BuildHistoryFilter();
 
-                string? category    = SelectedCategory == "全部" ? null : SelectedCategory;
-                string? source      = SelectedSource   == "全部" ? null : SelectedSource;
-                string? errorCode   = string.IsNullOrWhiteSpace(QueryErrorCode)   ? null : QueryErrorCode;
-                string? description = string.IsNullOrWhiteSpace(QueryDescription) ? null : QueryDescription;
-
-                var results = await _alarmService.QueryHistoricalAlarmsAsync(
-                    startTime:          StartDate,
-                    endTime:            EndDate,
-                    severity:           severity,
-                    category:           category,
-                    source:             source,
-                    errorCode:          errorCode,
-                    descriptionKeyword: description,
-                    pageSize:           5000,
-                    page:               0);
-
-                _allHistoricalAlarms = results.ToList();
-                RefreshFilterDropdowns(results);
+                // SQLite 的异步接口实际是同步执行，放到后台线程，避免数据多时界面卡住
+                _allHistoricalAlarms = await Task.Run(() => AlarmHistoryReader.ReadAllAsync(_alarmService, filter));
+                RefreshFilterDropdowns(_allHistoricalAlarms);
                 RecalculateHistoryPagination();
+                return filter;
             }
             catch (Exception ex)
             {
                 // 此前无 catch：查询异常（库文件被占用、年度分表缺失等）冒到全局处理器弹"系统错误"
                 HistoryStatusMessage = $"查询失败：{ex.Message}";
                 LogService?.Error($"[报警中心] 历史报警查询失败：{ex.Message}", "Alarm", ex);
+                return null;
             }
             finally
             {
                 IsQuerying = false;
-                QueryHistoryCommand.RaiseCanExecuteChanged();
             }
         }
 
+        /// <summary>导出前先按当前条件重新查询，保证报表和表格显示的是同一批数据</summary>
+        private async Task OnExportHistoryAsync()
+        {
+            IsExporting = true;
+            try
+            {
+                var filter = await OnQueryHistoryAsync();
+                if (filter == null)
+                {
+                    MessageService.ShowMessage($"导出失败，{HistoryStatusMessage}", "导出报表",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    return;
+                }
+
+                var records = _allHistoricalAlarms;
+                if (records.Count == 0)
+                {
+                    MessageService.ShowMessage("当前筛选条件下没有历史报警，未生成报表。", "导出报表",
+                        System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                    return;
+                }
+
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title    = "导出异常报表",
+                    Filter   = "Excel 文件 (*.xlsx)|*.xlsx",
+                    FileName = $"异常报表_{filter.StartTime:yyyyMMdd}-{filter.EndTime:yyyyMMdd}_{DateTime.Now:yyyyMMddHHmmss}.xlsx"
+                };
+                if (dialog.ShowDialog() != true) return;
+
+                HistoryStatusMessage = $"正在导出 {records.Count} 条...";
+                await Task.Run(() => AlarmReportExporter.Export(records, dialog.FileName));
+
+                LogService?.Info($"[报警中心] 用户[{CurrentUserName}] 导出异常报表 {records.Count} 条：{dialog.FileName}", "操作日志");
+                MessageService.ShowMessage($"已导出 {records.Count} 条报警：\n{dialog.FileName}", "导出报表",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                LogService?.Error($"[报警中心] 导出异常报表失败：{ex.Message}", "Alarm", ex);
+                var hint = ex is IOException or UnauthorizedAccessException
+                    ? "\n请确认同名文件没有在 Excel 中打开，且该目录可以写入。"
+                    : string.Empty;
+                MessageService.ShowMessage($"导出失败：{ex.Message}{hint}", "导出报表",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsExporting = false;
+                if (HistoryStatusMessage.StartsWith("正在导出", StringComparison.Ordinal)) UpdateHistoryStatusMessage();
+            }
+        }
         // ── 分页方法 ──────────────────────────────────────────────────────────
 
         private void OnHistoryPageUpdated(FunctionEventArgs<int> e)

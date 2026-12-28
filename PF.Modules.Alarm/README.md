@@ -7,7 +7,8 @@ PF.AutoFramework 报警管理 Prism 模块（当前 v1.0.7），以插件 DLL �
 只有一个导航入口 `AlarmCenterView`（`AlarmCenterViewModel`），内部整合：
 
 - **活跃报警列表**：绑定 `IAlarmService.ActiveAlarms`，实时订阅 `AlarmTriggeredEvent` / `AlarmClearedEvent` 增量更新
-- **历史查询**：按时间段 / 等级 / 分类 / 来源 / 错误码 / 描述关键词过滤，分页展示
+- **历史查询**：按时间段 / 等级 / 分类 / 来源 / 错误码 / 描述关键词过滤，分页展示。时间范围可跨年（最多往前 10 年），条数不设上限
+- **导出报表**：按当前筛选条件重新查询并导出全部页到 Excel（`.xlsx`），「报警明细」逐条列出，「报警统计」按报警代码 + 来源汇总次数、累计 / 平均时长
 - **SOP 排故面板**：选中一条报警后，右侧联动显示该报警字典里预置的排故指导文本（`SelectedSolution`），未选中时显示提示占位文案
 - **清除操作**：清除单条选中报警、清除全部活跃报警。按当前登录用户等级与报警码的清除等级判定：单条权限不足时按钮置灰；「确认全部」只清有权限的，跳过的条数弹窗提示
 - **系统复位**：`SystemResetCommand` 发布 `SystemResetRequestedEvent`，由 Shell 桥接到 `IMasterController.RequestSystemResetAsync()`——是全线硬件复位+状态机跳转，不只是清掉报警记录。复位会清除全部活跃报警，所以要求当前用户等级 ≥ 活跃报警中最高的清除等级，不足时提示并拒绝（报警弹窗的「异常复位」、物理复位按钮同样受控）
