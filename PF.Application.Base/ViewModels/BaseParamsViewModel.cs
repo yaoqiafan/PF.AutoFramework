@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Application.Base.Configuration;
 using PF.UI.Controls;
 using PF.UI.Infrastructure.PrismBase;
@@ -30,7 +31,7 @@ namespace PF.Application.Base.ViewModels
                 }
                 else
                 {
-                    LogService?.Error($"公共参数保存失败：{_commonSettings.LastSaveError}", "Parameter");
+                    LogService?.Error($"公共参数保存失败：{_commonSettings.LastSaveError}", LogCategories.Database);
                     MessageService.ShowMessage($"参数保存失败：{_commonSettings.LastSaveError}", "保存失败",
                         System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 }

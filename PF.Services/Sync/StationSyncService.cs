@@ -1,4 +1,5 @@
-﻿using PF.Core.Interfaces.Logging;
+﻿using PF.Core.Constants;
+using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Sync;
 using PF.Infrastructure.Logging;
 using System.Collections.Concurrent;
@@ -62,8 +63,8 @@ namespace PF.Services.Sync
         /// </summary>
         public StationSyncService(ILogService logger)
         {
-            _logger = logger;
-            _systemLogger = CategoryLoggerFactory.System(logger);
+            _logger = logger.WithCategory(LogCategories.Process);
+            _systemLogger = new CategoryLogger(logger, LogCategories.Process);
         }
 
         // ── 注册 ─────────────────────────────────────────────────────────────
@@ -80,7 +81,7 @@ namespace PF.Services.Sync
                 throw new InvalidOperationException(
                     $"[SyncService] 信号量 '{name}'（scope='{scope}'）已注册，不允许重复注册。");
 
-            _logger.Info($"[SyncService] [{scope}] 已注册信号量 '{name}'" +
+            _logger.Debug($"[SyncService] [{scope}] 已注册信号量 '{name}'" +
                           $" (初始={initialCount}, 最大={maxCount})");
         }
 
@@ -232,7 +233,7 @@ namespace PF.Services.Sync
                     old.InitialCount,
                     old.MaxCount);
 
-                _logger.Info($"[SyncService] [{scope}] 信号量 '{name}' 已复位" +
+                _logger.Debug($"[SyncService] [{scope}] 信号量 '{name}' 已复位" +
                               $" → 初始计数={old.InitialCount}" +
                               (drainSucceeded ? "" : "（旧实例未 Dispose，待 GC 回收）"));
             }
@@ -285,7 +286,7 @@ namespace PF.Services.Sync
                 old.InitialCount,
                 old.MaxCount);
 
-            _logger.Info($"[SyncService] [{scope}] 信号量 '{name}' 单点复位完成" +
+            _logger.Debug($"[SyncService] [{scope}] 信号量 '{name}' 单点复位完成" +
                           $" → 初始计数={old.InitialCount}" +
                           (drainSucceeded ? "" : "（旧实例未 Dispose，待 GC 回收）"));
         }

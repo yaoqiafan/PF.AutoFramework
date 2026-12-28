@@ -169,7 +169,7 @@ namespace PF.Modules.Debug.ViewModels
             catch (Exception ex)
             {
                 // 此前无 catch：异常直接抛给全局处理器，界面开关停在翻转后的位置，与设备实际状态不符
-                LogService?.Error($"[硬件调试] 切换设备 [{device.DeviceName}] 仿真模式失败：{ex.Message}", "Debug", ex);
+                LogService?.Error($"[硬件调试] 切换设备 [{device.DeviceName}] 仿真模式失败：{ex.Message}", LogCategories.Hardware, ex);
                 MessageService.ShowMessage($"切换仿真模式失败：{ex.Message}", "硬件调试", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
             finally

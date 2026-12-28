@@ -53,7 +53,7 @@ namespace PF.Services.Identity
         public UserService(IParamService paramService, ILogService logService)
         {
             _paramService = paramService;
-            _systemLogger = CategoryLoggerFactory.System(logService);
+            _systemLogger = new CategoryLogger(logService, LogCategories.Operation);
             _paramService.RegisterParamType<UserLoginParam, UserInfo>();
         }
 

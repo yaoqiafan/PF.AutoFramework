@@ -190,7 +190,7 @@ namespace PF.WorkStation.AutoOcr.Stations
             }
             catch (OperationCanceledException)
             {
-                _logger.Warn($"[{StationName}] 视觉检测流程接收到取消请求。当前状态: {_currentStep}");
+                _logger.Info($"[{StationName}] 视觉检测流程接收到取消请求。当前状态: {_currentStep}");
                 throw;
             }
             catch (Exception ex)
@@ -653,7 +653,7 @@ namespace PF.WorkStation.AutoOcr.Stations
             }
             catch (OperationCanceledException)
             {
-                _logger.Warn($"[{StationName}] 视觉检测流程接收到取消请求。当前状态: {_currentStep}");
+                _logger.Info($"[{StationName}] 视觉检测流程接收到取消请求。当前状态: {_currentStep}");
                 throw;
             }
             catch (Exception ex)

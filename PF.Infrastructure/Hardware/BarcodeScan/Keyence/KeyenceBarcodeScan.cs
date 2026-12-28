@@ -114,7 +114,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
 
                 if (_reader == null || !_connected)
                 {
-                    HardwareLogger.Debug("基恩士扫码枪未连接，无法触发。");
+                    HardwareLogger.Warn("基恩士扫码枪未连接，无法触发。");
                     return BarcodeScanResult.Fail("基恩士扫码枪未连接，无法触发。");
                 }
 
@@ -126,7 +126,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
 
                 if (string.IsNullOrWhiteSpace(response))
                 {
-                    HardwareLogger.Debug($"基恩士扫码枪触发取码超时或无响应（{TimeOutMs}ms）。");
+                    HardwareLogger.Warn($"基恩士扫码枪触发取码超时或无响应（{TimeOutMs}ms）。");
                     return BarcodeScanResult.Fail($"基恩士扫码枪触发取码超时或无响应（{TimeOutMs}ms）。");
                 }
 
@@ -139,7 +139,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                 // "ER,命令,错误码" 为命令执行错误（非读码结果），属于真正的失败
                 if (lines.Any(line => line.StartsWith("ER,", StringComparison.OrdinalIgnoreCase)))
                 {
-                    HardwareLogger.Debug($"基恩士扫码枪触发命令执行错误：{response.Trim()}");
+                    HardwareLogger.Warn($"基恩士扫码枪触发命令执行错误：{response.Trim()}");
                     return BarcodeScanResult.Fail($"基恩士扫码枪触发命令执行错误：{response.Trim()}");
                 }
 
@@ -150,20 +150,20 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                     .ToList();
 
                 if (codes.Count == 0)
-                    HardwareLogger.Debug($"基恩士扫码枪本次触发未识别到条码，返回空条码，原始响应：{response.Trim()}");
+                    HardwareLogger.Info($"基恩士扫码枪本次触发未识别到条码，返回空条码，原始响应：{response.Trim()}");
 
                 if (AutoFetchImage)
                 {
                     bool gotImage = await FetchLatestImageAsync(token);
                     if (!gotImage)
-                        HardwareLogger.Debug("基恩士扫码枪本次触发未取到新图像（请确认读码器已开启图像保存且包含NG图像）。");
+                        HardwareLogger.Warn("基恩士扫码枪本次触发未取到新图像（请确认读码器已开启图像保存且包含NG图像）。");
                 }
 
                 return BarcodeScanResult.Success(codes, LastImageData, LastImageWidth, LastImageHeight, LastImagePixelFormat);
             }
             catch (Exception ex)
             {
-                HardwareLogger.Debug(ex.Message, ex);
+                HardwareLogger.Warn(ex.Message, ex);
                 return BarcodeScanResult.Fail(ex.Message);
             }
         }
@@ -196,7 +196,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
             }
             catch (Exception ex)
             {
-                HardwareLogger.Debug(ex.Message, ex);
+                HardwareLogger.Warn(ex.Message, ex);
                 return false;
             }
         }
@@ -215,7 +215,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                 bool ok = _reader.Connect(OnDataReceived);
                 if (!ok)
                 {
-                    HardwareLogger.Debug($"基恩士扫码枪连接失败，LastErrorInfo={_reader.LastErrorInfo}。");
+                    HardwareLogger.Warn($"基恩士扫码枪连接失败，LastErrorInfo={_reader.LastErrorInfo}。");
                     _reader = null;
                     return false;
                 }
@@ -277,7 +277,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
             }
             catch (Exception ex)
             {
-                HardwareLogger.Debug($"基恩士扫码枪解析异步推送数据异常：{ex.Message}", ex);
+                HardwareLogger.Warn($"基恩士扫码枪解析异步推送数据异常：{ex.Message}", ex);
             }
         }
 
@@ -302,7 +302,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                 {
                     if (!_reader.OpenFtp())
                     {
-                        HardwareLogger.Debug("基恩士扫码枪打开FTP失败，无法获取图像。");
+                        HardwareLogger.Warn("基恩士扫码枪打开FTP失败，无法获取图像。");
                         return false;
                     }
 
@@ -330,7 +330,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
                         {
                             if (!_reader.GetFile(ImageDirectory + "\\" + targetFile, tempPath))
                             {
-                                HardwareLogger.Debug($"基恩士扫码枪下载图像文件失败：{targetFile}");
+                                HardwareLogger.Warn($"基恩士扫码枪下载图像文件失败：{targetFile}");
                                 return false;
                             }
 
@@ -362,7 +362,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Keyence
             }
             catch (Exception ex)
             {
-                HardwareLogger.Debug($"基恩士扫码枪获取图像异常：{ex.Message}", ex);
+                HardwareLogger.Warn($"基恩士扫码枪获取图像异常：{ex.Message}", ex);
                 return false;
             }
         }

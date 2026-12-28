@@ -1275,7 +1275,7 @@ namespace PF.WorkStation.AutoOcr.Stations
             catch (OperationCanceledException)
             {
                 // 专门捕获取消信号，确保工站任务优雅退出
-                _logger.Warn($"[{StationName}] 接收到取消信号，任务正常退出。退出时状态: {_currentStep}");
+                _logger.Info($"[{StationName}] 接收到取消信号，任务正常退出。退出时状态: {_currentStep}");
                 throw;
             }
             catch (Exception ex)

@@ -59,7 +59,7 @@ namespace PF.Infrastructure.Hardware.IO.Basic
         /// <inheritdoc/>
         protected override void OnAttached(IMotionCard parent)
         {
-            _logger?.Info($"[{DeviceName}] 已挂载到板卡: '{parent.DeviceName}' (CardIndex={parent.CardIndex})");
+            _logger?.Debug($"[{DeviceName}] 已挂载到板卡: '{parent.DeviceName}' (CardIndex={parent.CardIndex})");
         }
 
         #endregion

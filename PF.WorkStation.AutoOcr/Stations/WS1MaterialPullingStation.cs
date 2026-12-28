@@ -269,7 +269,7 @@ namespace PF.WorkStation.AutoOcr.Stations
             catch (OperationCanceledException)
             {
                 // 捕获任务取消：记录日志并上抛，由框架统一管理停止状态
-                _logger.Warn($"[{StationName}] 拉料主循环响应取消请求。退出时步序: {_currentStep}");
+                _logger.Info($"[{StationName}] 拉料主循环响应取消请求。退出时步序: {_currentStep}");
                 throw;
             }
             catch (Exception ex)
@@ -1054,7 +1054,7 @@ namespace PF.WorkStation.AutoOcr.Stations
             catch (OperationCanceledException)
             {
                 // 捕获任务取消：记录日志并上抛，由框架统一管理停止状态
-                _logger.Warn($"[{StationName}] 拉料主循环响应取消请求。退出时步序: {_currentStep}");
+                _logger.Info($"[{StationName}] 拉料主循环响应取消请求。退出时步序: {_currentStep}");
                 throw;
             }
             catch (Exception ex)

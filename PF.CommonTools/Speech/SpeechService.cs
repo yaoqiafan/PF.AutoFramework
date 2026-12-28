@@ -1,4 +1,5 @@
-﻿using PF.Core.Constants;
+﻿using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using PF.Core.Entities.Speech;
 using PF.Core.Enums;
 using PF.Core.Interfaces.Logging;
@@ -86,7 +87,7 @@ namespace PF.CommonTools.Speech
         /// <summary>创建服务：加载设置文件，并在专用后台线程上初始化引擎（最多等待 10 秒）。</summary>
         public SpeechService(ILogService logger)
         {
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.System);
             ConfigFilePath = ResolveConfigFilePath();
             _saveTimer = new Timer(_ => SaveNow(), null, Timeout.Infinite, Timeout.Infinite);
 

@@ -1,4 +1,6 @@
-﻿using PF.Core.Entities.Hardware;
+﻿using PF.Infrastructure.Logging;
+using PF.Core.Constants;
+using PF.Core.Entities.Hardware;
 using PF.Core.Enums;
 using PF.Core.Interfaces.Configuration;
 using PF.Core.Interfaces.Device.Hardware;
@@ -81,7 +83,7 @@ namespace PF.Services.Hardware
         /// </param>
         public HardwareManagerService(ILogService logger, IParamService paramService)
         {
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Hardware);
             _paramService = paramService;
         }
 
@@ -96,7 +98,7 @@ namespace PF.Services.Hardware
             {
                 _factories[implementationClassName] = factory;
             }
-            _logger.Info($"[HardwareManager] 注册工厂: '{implementationClassName}'");
+            _logger.Debug($"[HardwareManager] 注册工厂: '{implementationClassName}'");
         }
 
         // ── 配置 CRUD ──────────────────────────────────────────────────────────
@@ -507,7 +509,7 @@ namespace PF.Services.Hardware
                 // 先注册到活跃列表并通知 UI，确保设备无论连接结果如何均可在界面显示
                 _activeDevices[config.DeviceId] = device;
                 DeviceAdded?.Invoke(this, device);
-                _logger.Info($"[HardwareManager] 设备已注册: '{config.DeviceName}' ({config.DeviceId})");
+                _logger.Debug($"[HardwareManager] 设备已注册: '{config.DeviceName}' ({config.DeviceId})");
 
                 // 独立尝试连接，失败只记录警告，不阻断后续设备的初始化流程
                 try
@@ -515,7 +517,7 @@ namespace PF.Services.Hardware
                     var connected = await device.ConnectAsync();
                     if (connected)
                     {
-                        _logger.Info($"[HardwareManager] 设备 '{config.DeviceName}' 连接成功。");
+                        _logger.Debug($"[HardwareManager] 设备 '{config.DeviceName}' 连接成功。");
                         // ── 连接成功汇报 ──────────────────────────────────────
                         progress?.Report(new SplashProgressPayload
                         {

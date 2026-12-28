@@ -339,7 +339,7 @@ namespace PF.Modules.Debug.ViewModels
         /// <remarks>此前只写调试输出：停机、暂停失败时界面无反应，日志里也查不到。</remarks>
         private void Log(Exception ex)
         {
-            LogService?.Error($"[工站调试] 指令执行失败：{ex.Message}", "Debug", ex);
+            LogService?.Error($"[工站调试] 指令执行失败：{ex.Message}", LogCategories.Process, ex);
             MessageService?.ShowMessage($"指令执行失败：{ex.Message}", "工站调试",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
         }

@@ -125,7 +125,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
             {
                 if (_device == null || !_grabbing)
                 {
-                    HardwareLogger.Debug("海康MvCodeReader扫码枪未连接，无法触发。");
+                    HardwareLogger.Warn("海康MvCodeReader扫码枪未连接，无法触发。");
                     return BarcodeScanResult.Fail("海康MvCodeReader扫码枪未连接，无法触发。");
                 }
 
@@ -146,7 +146,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 int ret = _device.MV_CODEREADER_SetCommandValue_NET("TriggerSoftware");
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪软触发失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪软触发失败，错误码={ret}。");
                     return BarcodeScanResult.Fail($"海康MvCodeReader扫码枪软触发失败，错误码={ret}。");
                 }
 
@@ -157,7 +157,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 catch (TimeoutException)
                 {
                     // 超时 = 连图像帧都没收到，属于真正的设备/通讯异常
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪[{DeviceName}]触发取图超时（{TimeOutMs}ms），未收到图像帧。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪[{DeviceName}]触发取图超时（{TimeOutMs}ms），未收到图像帧。");
                     return BarcodeScanResult.Fail($"海康MvCodeReader扫码枪触发取图超时（{TimeOutMs}ms），未收到图像帧。");
                 }
 
@@ -277,13 +277,13 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 int ret = MvCodeReader.MV_CODEREADER_EnumDevices_NET(ref devList, MvCodeReader.MV_CODEREADER_GIGE_DEVICE);
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪枚举设备失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪枚举设备失败，错误码={ret}。");
                     return false;
                 }
 
                 if (devList.nDeviceNum == 0)
                 {
-                    HardwareLogger.Debug("海康MvCodeReader扫码枪未发现任何在线读码器。");
+                    HardwareLogger.Warn("海康MvCodeReader扫码枪未发现任何在线读码器。");
                     return false;
                 }
 
@@ -295,14 +295,14 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 ret = device.MV_CODEREADER_CreateHandle_NET(ref stDevInfo);
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪创建句柄失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪创建句柄失败，错误码={ret}。");
                     return false;
                 }
 
                 ret = device.MV_CODEREADER_OpenDevice_NET();
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪打开设备失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪打开设备失败，错误码={ret}。");
                     ReleaseDevice(device, opened: false);
                     return false;
                 }
@@ -312,7 +312,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 ret = device.MV_CODEREADER_RegisterImageCallBackEx2_NET(callback, IntPtr.Zero);
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪注册图像回调失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪注册图像回调失败，错误码={ret}。");
                     ReleaseDevice(device, opened: true);
                     return false;
                 }
@@ -337,7 +337,7 @@ namespace PF.Infrastructure.Hardware.BarcodeScan.Hikvision
                 ret = device.MV_CODEREADER_StartGrabbing_NET();
                 if (ret != MvCodeReader.MV_CODEREADER_OK)
                 {
-                    HardwareLogger.Debug($"海康MvCodeReader扫码枪开始取流失败，错误码={ret}。");
+                    HardwareLogger.Warn($"海康MvCodeReader扫码枪开始取流失败，错误码={ret}。");
                     ReleaseDevice(device, opened: true);
                     return false;
                 }

@@ -1,3 +1,5 @@
+using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Device.Hardware.IO.Basic;
 using PF.Core.Interfaces.Logging;
@@ -31,7 +33,7 @@ namespace PF.Services.Hardware
         {
             _hardwareManager = hardwareManager;
             _config = config;
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Hardware);
             _hardwareManager.DeviceAdded += OnDeviceAdded;
         }
 

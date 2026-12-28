@@ -153,11 +153,11 @@ _log.Info("初始化完成");
 _log.Warn("传感器信号异常");
 _log.Error("轴运动超时", ex);
 
-_log.AddCategory("Communication", LogLevel.Debug, "Comm");   // 分类、最低级别、文件名前缀
-_log.Info("收到心跳", "Communication");
+_log.AddCategory("MyDevice", LogLevel.Debug, "MyDevice");   // 项目自己的分类：分类、最低级别、文件名前缀；内置 8 类见 LogCategories
+_log.Info("收到心跳", LogCategories.Communication);
 
 var today  = _log.QueryLogsToday(LogLevel.Warn);
-var range  = _log.QueryLogs(start, end, LogLevel.Error, "Communication");
+var range  = _log.QueryLogs(start, end, LogLevel.Error, LogCategories.Communication);
 var errors = _log.QueryErrorHistoricalLogs(start, end);
 
 _log.OnLogAdded += entry => { /* 更新 UI 绑定的 ObservableCollection */ };

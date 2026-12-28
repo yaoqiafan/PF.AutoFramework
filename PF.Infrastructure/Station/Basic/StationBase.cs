@@ -170,16 +170,15 @@ namespace PF.Infrastructure.Station.Basic
 
         #region 3. 核心依赖与内部状态标记
 
-        /// <summary>日志记录器，允许为 null（无日志场景或单元测试）。</summary>
+        /// <summary>日志记录器，没写分类的日志归入 Process 分类；允许为 null（无日志场景或单元测试）。</summary>
         protected readonly ILogService? _logger;
 
         /// <summary>
-        /// 硬件分类日志记录器（自动包装 <see cref="_logger"/> 为 Hardware 分类）。
-        /// 派生类应优先使用此 Logger 记录所有机构/硬件相关日志。
+        /// 工站日志记录器，与 <see cref="_logger"/> 同为 Process 分类（名称沿用旧版，设备自身的日志才是 Hardware 分类）。
         /// </summary>
         protected CategoryLogger? HardwareLogger =>
             _hardwareLogger ??= _logger != null
-                ? CategoryLoggerFactory.Hardware(_logger)
+                ? new CategoryLogger(_logger, LogCategories.Process)
                 : null;
         private CategoryLogger? _hardwareLogger;
 
@@ -248,7 +247,7 @@ namespace PF.Infrastructure.Station.Basic
         protected StationBase(string name, ILogService? logger)
         {
             StationName = name ?? throw new ArgumentNullException(nameof(name));
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Process);
             _machine = new StateMachine<MachineState, MachineTrigger>(MachineState.Uninitialized);
             ConfigureStateMachine();
             ReadMemoryParam();
@@ -263,7 +262,7 @@ namespace PF.Infrastructure.Station.Basic
             // 每次状态变迁后：更新 UI 属性绑定，并在独立线程通知外部订阅者
             _machine.OnTransitioned(t =>
             {
-                _logger?.Debug($"[{StationName}] 状态变迁: {t.Source} -> {t.Destination}");
+                _logger?.Info($"[{StationName}] 状态变迁: {t.Source} -> {t.Destination}");
                 RaisePropertyChanged(nameof(CurrentState));
 
                 // 异步派发：避免订阅者在回调中同步调用 Fire 导致 _stateLock 递归死锁
@@ -445,7 +444,7 @@ namespace PF.Infrastructure.Station.Basic
                 // 区分三种取消来源，给出精确日志
                 if (_pauseRequested) _logger?.Info($"[{StationName}] 工站响应暂停命令，等待续跑...");
                 else if (_alarmInterrupted) _logger?.Warn($"[{StationName}] 被外部报警打断，线程安全退出。");
-                else _logger?.Warn($"[{StationName}] 子线程被安全打断并退出。");
+                else _logger?.Info($"[{StationName}] 子线程被安全打断并退出。");
                 _alarmInterrupted = false;
             }
             catch (Exception ex)
@@ -756,7 +755,7 @@ namespace PF.Infrastructure.Station.Basic
 
         private void OnWiredMechanismAlarmTriggered(object? sender, MechanismAlarmEventArgs e)
         {
-            _logger?.Error($"[{StationName}] 接收到模组报警 [{e.HardwareName}]: {e.ErrorMessage}");
+            _logger?.Debug($"[{StationName}] 接收到模组报警 [{e.HardwareName}]: {e.ErrorMessage}"); // 报警服务会按报警等级记录
             RaiseAlarm(new StationAlarmEventArgs
             {
                 ErrorCode = MapMechanismAlarmCode(e) ?? AlarmCodes.System.StationSyncError,

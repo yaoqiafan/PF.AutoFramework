@@ -85,7 +85,7 @@ public sealed class RoutineRunner : IRoutineRunner
         if (handler != null)
         {
             try { handler(this, result); }
-            catch (Exception ex) { _logger?.Error($"[例程] RunCompleted 订阅者异常：{ex.Message}", LogCategories.System); }
+            catch (Exception ex) { _logger?.Error($"[例程] RunCompleted 订阅者异常：{ex.Message}", LogCategories.Process); }
         }
         return result;
     }
@@ -147,7 +147,7 @@ public sealed class RoutineRunner : IRoutineRunner
             }
             catch (Exception ex)
             {
-                _logger?.Error($"[例程] 「{name}」异常：{ex}", LogCategories.System);
+                _logger?.Error($"[例程] 「{name}」异常：{ex}", LogCategories.Process);
                 result = Result(name, RoutineOutcome.Failed, null, ex.Message, sw.Elapsed);
             }
 
@@ -157,14 +157,14 @@ public sealed class RoutineRunner : IRoutineRunner
             var line = $"例程「{name}」结束：{result.Outcome}，耗时 {result.Elapsed.TotalSeconds:0.0} s" +
                        (string.IsNullOrEmpty(result.Message) ? string.Empty : $"，{result.Message}");
             if (result.Outcome is RoutineOutcome.Succeeded or RoutineOutcome.Canceled) Log(line);
-            else _logger?.Warn("[例程] " + line, LogCategories.System);
+            else _logger?.Warn("[例程] " + line, LogCategories.Process);
             return result;
         }
         finally
         {
             Volatile.Write(ref _runCts, null);
             try { occupancy?.Dispose(); }
-            catch (Exception ex) { _logger?.Error($"[例程] 「{name}」释放主控占用异常：{ex.Message}", LogCategories.System); }
+            catch (Exception ex) { _logger?.Error($"[例程] 「{name}」释放主控占用异常：{ex.Message}", LogCategories.Process); }
             linked?.Dispose();
             if (occupancy != null)
             {
@@ -183,7 +183,7 @@ public sealed class RoutineRunner : IRoutineRunner
         var cts = Volatile.Read(ref _runCts);
         if (cts == null) return;
         if (Interlocked.CompareExchange(ref _abortReason, string.IsNullOrWhiteSpace(reason) ? "人工中止" : reason, null) == null)
-            _logger?.Warn($"[例程] 中止「{CurrentRoutine}」：{_abortReason}", LogCategories.System);
+            _logger?.Warn($"[例程] 中止「{CurrentRoutine}」：{_abortReason}", LogCategories.Process);
         try { cts.Cancel(); } catch (ObjectDisposedException) { }
     }
 
@@ -195,17 +195,17 @@ public sealed class RoutineRunner : IRoutineRunner
         }
         catch (TimeoutException)
         {
-            _logger?.Error($"[例程] 「{name}」OnAbortAsync 超过 {AbortTimeout.TotalSeconds:0} s 未返回（停轴可能未完成），继续释放占用", LogCategories.System);
+            _logger?.Error($"[例程] 「{name}」OnAbortAsync 超过 {AbortTimeout.TotalSeconds:0} s 未返回（停轴可能未完成），继续释放占用", LogCategories.Process);
         }
         catch (Exception ex)
         {
-            _logger?.Error($"[例程] 「{name}」OnAbortAsync 异常：{ex.Message}", LogCategories.System);
+            _logger?.Error($"[例程] 「{name}」OnAbortAsync 异常：{ex.Message}", LogCategories.Process);
         }
     }
 
     private RoutineRunResult Refused(string name, string? code, string? message)
     {
-        _logger?.Warn($"[例程] 「{name}」未启动：{message}", LogCategories.System);
+        _logger?.Warn($"[例程] 「{name}」未启动：{message}", LogCategories.Process);
         return Result(name, RoutineOutcome.Refused, code, message, TimeSpan.Zero);
     }
 
@@ -218,10 +218,10 @@ public sealed class RoutineRunner : IRoutineRunner
         var handler = CurrentRoutineChanged;
         if (handler == null) return;
         try { handler(this, name); }
-        catch (Exception ex) { _logger?.Error($"[例程] CurrentRoutineChanged 订阅者异常：{ex.Message}", LogCategories.System); }
+        catch (Exception ex) { _logger?.Error($"[例程] CurrentRoutineChanged 订阅者异常：{ex.Message}", LogCategories.Process); }
     }
 
-    private void Log(string text) => _logger?.Info("[例程] " + text, LogCategories.System);
+    private void Log(string text) => _logger?.Info("[例程] " + text, LogCategories.Process);
 
     private void OnProgress(RoutineProgress p)
     {
@@ -229,7 +229,7 @@ public sealed class RoutineRunner : IRoutineRunner
         var handler = ProgressChanged;
         if (handler == null) return;
         try { handler(this, p); }
-        catch (Exception ex) { _logger?.Warn($"[例程] ProgressChanged 订阅者异常：{ex.Message}", LogCategories.System); }
+        catch (Exception ex) { _logger?.Warn($"[例程] ProgressChanged 订阅者异常：{ex.Message}", LogCategories.Process); }
     }
 
     private sealed class RoutineContext : IRoutineContext
@@ -253,7 +253,7 @@ public sealed class RoutineRunner : IRoutineRunner
         public void ReportStatus(string text)
         {
             _status = text;
-            _logger?.Info($"[例程] 「{RoutineName}」{text}", LogCategories.System);
+            _logger?.Info($"[例程] 「{RoutineName}」{text}", LogCategories.Process);
             Report();
         }
 
@@ -269,7 +269,7 @@ public sealed class RoutineRunner : IRoutineRunner
             var p = new RoutineProgress(RoutineName, _status, _current, _total);
             _broadcast(p);
             try { _progress?.Report(p); }
-            catch (Exception ex) { _logger?.Warn($"[例程] 进度回调异常：{ex.Message}", LogCategories.System); }
+            catch (Exception ex) { _logger?.Warn($"[例程] 进度回调异常：{ex.Message}", LogCategories.Process); }
         }
     }
 }

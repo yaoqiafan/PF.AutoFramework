@@ -25,7 +25,7 @@ namespace PF.Modules.Alarm
         public AlarmModule(IRegionManager regionManager, ILogService logService)
         {
             _regionManager = regionManager;
-            _uiLogger = CategoryLoggerFactory.UI(logService);
+            _uiLogger = CategoryLoggerFactory.System(logService);
         }
 
         /// <summary>注册报警模块的视图和对话框</summary>

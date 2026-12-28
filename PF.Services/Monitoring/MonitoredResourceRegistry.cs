@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Monitoring;
@@ -15,7 +16,7 @@ namespace PF.Services.Monitoring;
 /// </summary>
 public sealed class MonitoredResourceRegistry : IMonitoredResourceRegistry
 {
-    private const string LogCategory = "资源监控";
+    private const string LogCategory = LogCategories.System;
 
     private readonly IAlarmService _alarmService;
     private readonly ILogService? _logger;

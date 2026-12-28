@@ -209,6 +209,7 @@ namespace PF.Modules.Logging.ViewModels
                 bool containsText =
                     (logEntry.Message?.ToLower()?.Contains(searchLower) ?? false) ||
                     (logEntry.Category?.ToLower()?.Contains(searchLower) ?? false) ||
+                     LogCategories.GetDisplayName(logEntry.Category).ToLower().Contains(searchLower) ||
                     (logEntry.Exception?.Message?.ToLower()?.Contains(searchLower) ?? false);
 
                 if (!containsText)
@@ -350,7 +351,7 @@ namespace PF.Modules.Logging.ViewModels
             {
                 var time = log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff");
                 var level = log.Level.ToString();
-                var category = EscapeCsvField(log.Category ?? "");
+                var category = EscapeCsvField(LogCategories.GetDisplayName(log.Category));
                 var message = EscapeCsvField(log.Message ?? "");
                 var exception = EscapeCsvField(log.Exception?.Message ?? "");
 
@@ -382,7 +383,7 @@ namespace PF.Modules.Logging.ViewModels
             sb.Append($"[{entry.Level}]");
 
             if (!string.IsNullOrEmpty(entry.Category))
-                sb.Append($"[{entry.Category}]");
+                sb.Append($"[{LogCategories.GetDisplayName(entry.Category)}]");
 
             sb.Append($" {entry.Message}");
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using PF.Core.Constants;
+using Microsoft.EntityFrameworkCore;
 using NPOI.SS.UserModel;
 using NPOI.XSSF.UserModel;
 using PF.Core.Interfaces.Production;
@@ -376,13 +377,13 @@ namespace PF.Services.Production
                 // 本服务先于 LogService 释放（退出链顺序 Alarm→Production→Log），此刻日志队列仍可用，
                 // 告警会随 LogService 排空落盘，为"关机丢数据"留下证据。
                 Logging.LogService.Instance?.Warn(
-                    "[ProductionDataService] DisposeAsync 超时：生产数据队列未在 5s 内排空，可能部分丢失", "ProductionData");
+                    "[ProductionDataService] DisposeAsync 超时：生产数据队列未在 5s 内排空，可能部分丢失", LogCategories.Database);
             }
             catch (Exception ex)
             {
                 // 消费循环自身异常兜底，不得阻断退出链
                 Logging.LogService.Instance?.Warn(
-                    $"[ProductionDataService] DisposeAsync 等待消费循环时异常: {ex.Message}", "ProductionData");
+                    $"[ProductionDataService] DisposeAsync 等待消费循环时异常: {ex.Message}", LogCategories.Database);
             }
 
             _cts.Cancel();

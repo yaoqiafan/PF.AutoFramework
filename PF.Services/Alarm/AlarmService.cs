@@ -122,7 +122,15 @@ namespace PF.Services.Alarm
 
             EnqueuePersist(new PersistJob.Insert(record));
 
-            _logger?.Warn($"[报警触发] [{info.Severity}] [{errorCode}] {source}: {record.Message}", "AlarmService");
+            // 日志等级跟随报警等级，查 "Error 及以上" 时不会混进提示类报警
+            var level = info.Severity switch
+            {
+                AlarmSeverity.Fatal => LogLevel.Fatal,
+                AlarmSeverity.Error => LogLevel.Error,
+                AlarmSeverity.Warning => LogLevel.Warn,
+                _ => LogLevel.Info,
+            };
+            _logger?.Log(level, $"[报警触发] [{info.Severity}] [{errorCode}] {source}: {record.Message}", LogCategories.Alarm);
             AlarmTriggered?.Invoke(this, record);
             _publisher?.PublishAlarmTriggered(record);
             return true;
@@ -168,7 +176,7 @@ namespace PF.Services.Alarm
             foreach (var key in keys)
                 ClearAlarmInternal(key, now, requestHardwareReset: false);
 
-            _logger?.Info("所有活跃报警已清除（复位操作）", "AlarmService");
+            _logger?.Info("所有活跃报警已清除（复位操作）", LogCategories.Alarm);
         }
 
         /// <inheritdoc/>
@@ -244,7 +252,7 @@ namespace PF.Services.Alarm
             }
             catch (Exception ex)
             {
-                _logger?.Error($"查询 {targetYear} 年报警历史失败", "AlarmService", ex);
+                _logger?.Error($"查询 {targetYear} 年报警历史失败", LogCategories.Alarm, ex);
                 return Array.Empty<AlarmRecord>();
             }
         }
@@ -260,7 +268,7 @@ namespace PF.Services.Alarm
 
             EnqueuePersist(new PersistJob.UpdateClear(state.Record));
 
-            _logger?.Info($"[报警清除] [{key.ErrorCode}] {key.Source}{(requestHardwareReset ? string.Empty : "（自动）")}", "AlarmService");
+            _logger?.Info($"[报警清除] [{key.ErrorCode}] {key.Source}{(requestHardwareReset ? string.Empty : "（自动）")}", LogCategories.Alarm);
             AlarmCleared?.Invoke(this, state.Record);
             _publisher?.PublishAlarmCleared(state.Record);
 
@@ -287,7 +295,7 @@ namespace PF.Services.Alarm
             var dropped = Interlocked.Increment(ref _droppedPersistCount);
             SafeLog(logger => logger.Fatal(
                 $"[AlarmService] 持久化队列已满，报警落盘作业被丢弃（累计 {dropped} 条）。" +
-                "数据库可能持续阻塞，请立即检查。", "AlarmService", null));
+                "数据库可能持续阻塞，请立即检查。", LogCategories.Alarm, null));
         }
 
         /// <summary>
@@ -321,7 +329,7 @@ namespace PF.Services.Alarm
                         }
                         catch (Exception ex)
                         {
-                            SafeLog(logger => logger.Error("持久化队列工作项失败", "AlarmService", ex));
+                            SafeLog(logger => logger.Error("持久化队列工作项失败", LogCategories.Alarm, ex));
                         }
                     }
                     // ReadAllAsync 正常结束 = 通道已 Complete（Dispose 流程），退出 worker
@@ -329,7 +337,7 @@ namespace PF.Services.Alarm
                 }
                 catch (Exception ex)
                 {
-                    SafeLog(logger => logger.Error("持久化 worker 异常，准备重启", "AlarmService", ex));
+                    SafeLog(logger => logger.Error("持久化 worker 异常，准备重启", LogCategories.Alarm, ex));
                 }
             }
         }
@@ -359,7 +367,7 @@ namespace PF.Services.Alarm
             }
             catch (Exception ex)
             {
-                _logger?.Error($"报警记录落盘失败 [{record.ErrorCode}]", "AlarmService", ex);
+                _logger?.Error($"报警记录落盘失败 [{record.ErrorCode}]", LogCategories.Alarm, ex);
             }
         }
 
@@ -400,7 +408,7 @@ namespace PF.Services.Alarm
             }
             catch (Exception ex)
             {
-                _logger?.Error($"更新报警清除时间失败 [Id={record.Id}]", "AlarmService", ex);
+                _logger?.Error($"更新报警清除时间失败 [Id={record.Id}]", LogCategories.Alarm, ex);
             }
         }
 
@@ -515,7 +523,7 @@ namespace PF.Services.Alarm
             Task.WaitAny(_persistWorker, Task.Delay(TimeSpan.FromSeconds(3)));
 
             if (!_persistWorker.IsCompleted)
-                _logger?.Warn("[AlarmService] Dispose 超时：持久化队列未在 3s 内排空", "AlarmService");
+                _logger?.Warn("[AlarmService] Dispose 超时：持久化队列未在 3s 内排空", LogCategories.Alarm);
         }
 
         /// <summary>
@@ -536,12 +544,12 @@ namespace PF.Services.Alarm
             }
             catch (TimeoutException)
             {
-                _logger?.Warn("[AlarmService] DisposeAsync 超时：持久化队列未在 3s 内排空", "AlarmService");
+                _logger?.Warn("[AlarmService] DisposeAsync 超时：持久化队列未在 3s 内排空", LogCategories.Alarm);
             }
             catch (Exception ex)
             {
                 // worker 自身异常（非超时）也兜底，不得阻断退出链
-                _logger?.Error("[AlarmService] DisposeAsync 等待 worker 时异常", "AlarmService", ex);
+                _logger?.Error("[AlarmService] DisposeAsync 等待 worker 时异常", LogCategories.Alarm, ex);
             }
         }
 

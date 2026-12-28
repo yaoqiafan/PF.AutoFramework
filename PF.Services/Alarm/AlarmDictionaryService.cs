@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using Microsoft.EntityFrameworkCore;
 using PF.Core.Attributes;
 using PF.Core.Enums;
@@ -22,7 +23,7 @@ namespace PF.Services.Alarm
     /// </summary>
     internal sealed class AlarmDictionaryService : IAlarmDictionaryService
     {
-        private const string LogCategory = "AlarmDictionary";
+        private const string LogCategory = LogCategories.Alarm;
 
         private readonly DbContextOptions<AlarmDbContext> _dbOptions;
         private readonly ILogService? _logger;

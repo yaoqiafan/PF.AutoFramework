@@ -26,15 +26,14 @@ namespace PF.Infrastructure.Mechanisms
     /// </remarks>
     public abstract class BaseMechanism(string name, IHardwareManagerService hardwareManagerService, IParamService paramService, ILogService logger) : IMechanism, IDisposable
     {
-        /// <summary>日志记录器</summary>
-        protected readonly ILogService _logger = logger;
+        /// <summary>日志记录器，没写分类的日志归入 Process 分类</summary>
+        protected readonly ILogService _logger = logger.WithCategory(LogCategories.Process);
 
         /// <summary>
-        /// 硬件分类日志记录器（自动包装 <see cref="_logger"/> 为 Hardware 分类）。
-        /// 派生类应优先使用此 Logger 记录所有机构/硬件相关日志。
+        /// 模组日志记录器，与 <see cref="_logger"/> 同为 Process 分类（名称沿用旧版，设备自身的日志才是 Hardware 分类）。
         /// </summary>
         protected CategoryLogger HardwareLogger =>
-            _hardwareLogger ??= CategoryLoggerFactory.Hardware(_logger);
+            _hardwareLogger ??= new CategoryLogger(_logger, LogCategories.Process);
         private CategoryLogger _hardwareLogger;
         private readonly List<IHardwareDevice> _internalHardwares = [];
         // 受监控资源（非硬件：外部进程、服务、通讯链路），与设备同等参与报警聚合、抑制、复位
@@ -104,7 +103,7 @@ namespace PF.Infrastructure.Mechanisms
             var resource = sender as IMonitoredResource;
             HasAlarm = true;
 
-            _logger?.Error($"[模组 {MechanismName}] 资源 [{resource?.DisplayName}] 发生报警: {e.Message}");
+            _logger?.Debug($"[模组 {MechanismName}] 资源 [{resource?.DisplayName}] 发生报警: {e.Message}"); // 资源自己已记 Error
 
             AlarmTriggered?.Invoke(this, new MechanismAlarmEventArgs
             {
@@ -127,7 +126,7 @@ namespace PF.Infrastructure.Mechanisms
             HasAlarm = true;
             //IsInitialized = false;
 
-            _logger?.Error($"[模组 {MechanismName}] 内部硬件 [{device?.DeviceName}] 发生报警: {e.ErrorMessage}");
+            _logger?.Debug($"[模组 {MechanismName}] 内部硬件 [{device?.DeviceName}] 发生报警: {e.ErrorMessage}"); // 设备自己已记 Error
 
             // 触发标准 C# 事件，通知上层（如状态机或业务控制器）
             AlarmTriggered?.Invoke(this, new MechanismAlarmEventArgs
@@ -547,7 +546,7 @@ namespace PF.Infrastructure.Mechanisms
                 // 修复 1：优先判断是否是外部主动取消。如果是，将异常继续往上抛！
                 if (token.IsCancellationRequested)
                 {
-                    _logger?.Warn($"[{MechanismName}] 轴 [{axisName}] 等待被外部手动取消");
+                    _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 等待被外部手动取消");
                     token.ThrowIfCancellationRequested();
                     throw;
                 }
@@ -627,7 +626,7 @@ namespace PF.Infrastructure.Mechanisms
                 // 优先判断是否是外部主动取消。如果是，将异常继续往上抛（对齐 WaitAxisMoveDoneAsync 的处理）。
                 if (token.IsCancellationRequested)
                 {
-                    _logger?.Warn($"[{MechanismName}] 轴 [{axisName}] 等待回零被外部手动取消");
+                    _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 等待回零被外部手动取消");
                     token.ThrowIfCancellationRequested();
                     throw;
                 }

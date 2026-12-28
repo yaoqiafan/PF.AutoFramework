@@ -1,3 +1,4 @@
+using PF.Infrastructure.Logging;
 using PF.Core.Constants;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Monitoring;
@@ -45,7 +46,7 @@ public abstract class MonitoredResourceBase : IMonitoredResource, IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(resourceId);
         ResourceId = resourceId;
         DisplayName = string.IsNullOrWhiteSpace(displayName) ? resourceId : displayName;
-        _logger = logger;
+        _logger = logger.WithFallbackCategory(LogCategories.System); // 子类可传入已带分类的日志服务（如视觉）
     }
 
     /// <inheritdoc/>

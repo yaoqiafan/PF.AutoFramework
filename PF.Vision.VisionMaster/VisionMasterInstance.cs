@@ -4,6 +4,7 @@ using PF.Core.Entities.Vision;
 using PF.Core.Interfaces.Device.Hardware;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Vision;
+using PF.Infrastructure.Logging;
 using PF.Infrastructure.Monitoring;
 using PF.Vision.VisionMaster.Internal;
 using PF.Vision.VisionMaster.Models;
@@ -51,7 +52,7 @@ public sealed class VisionMasterInstance : MonitoredResourceBase, IVisionMasterS
 
     /// <summary>由 <see cref="VisionMasterManager"/> 创建。</summary>
     internal VisionMasterInstance(VisionMasterInstanceSettings settings, ILogService? logger, IHardwareManagerService? hardware)
-        : base("VisionMaster." + settings.Name, $"VisionMaster[{settings.Name}]", logger)
+        : base("VisionMaster." + settings.Name, $"VisionMaster[{settings.Name}]", logger.WithCategory(LogCategories.Vision))
     {
         _settings = settings;
         _hardware = hardware;

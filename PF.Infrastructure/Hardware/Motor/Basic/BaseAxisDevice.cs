@@ -146,7 +146,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         /// <inheritdoc/>
         protected override void OnAttached(IMotionCard parent)
         {
-            _logger?.Info($"[{DeviceName}] 已挂载到板卡: '{parent.DeviceName}' (CardIndex={parent.CardIndex})");
+            _logger?.Debug($"[{DeviceName}] 已挂载到板卡: '{parent.DeviceName}' (CardIndex={parent.CardIndex})");
         }
 
         /// <summary>
@@ -172,7 +172,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         internal void AttachAuxEncoder(IAuxEncoder encoder)
         {
             _boundAuxEncoder = encoder ?? throw new ArgumentNullException(nameof(encoder));
-            _logger?.Info($"[{DeviceName}] 已绑定辅助编码器 '{encoder.DeviceName}' (Channel={encoder.Channel})，硬件位置锁存将通过它执行。");
+            _logger?.Debug($"[{DeviceName}] 已绑定辅助编码器 '{encoder.DeviceName}' (Channel={encoder.Channel})，硬件位置锁存将通过它执行。");
         }
 
         /// <summary>取本轴已绑定的辅助编码器；未绑定则记录错误日志并抛出 InvalidOperationException。</summary>
@@ -684,7 +684,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                 if (loaded != null)
                 {
                     lock (_pointLock) _pointTable.AddRange(loaded);
-                    _logger?.Info($"[{DeviceName}] 加载点表成功（{loaded.Count} 条）");
+                    _logger?.Debug($"[{DeviceName}] 加载点表成功（{loaded.Count} 条）");
                 }
             }
             catch (Exception ex)

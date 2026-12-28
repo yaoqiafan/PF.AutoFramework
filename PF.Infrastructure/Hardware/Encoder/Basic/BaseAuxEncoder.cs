@@ -52,7 +52,7 @@ namespace PF.Infrastructure.Hardware.Encoder.Basic
         /// <inheritdoc/>
         protected override void OnAttached(IEncoderCarrier parent)
         {
-            _logger?.Info($"[{DeviceName}] 已挂载到 '{parent.DeviceName}'，落点板卡: '{parent.EncoderCard.DeviceName}' (CardIndex={parent.EncoderCard.CardIndex})");
+            _logger?.Debug($"[{DeviceName}] 已挂载到 '{parent.DeviceName}'，落点板卡: '{parent.EncoderCard.DeviceName}' (CardIndex={parent.EncoderCard.CardIndex})");
 
             // 挂载对象若是某根轴，回调注册自己为该轴的绑定编码器：轴的位置锁存（IAxis.SetLatchMode 等）
             // 硬件分支内部会直接调用本编码器，IAxis 接口本身不感知 IAuxEncoder 的存在。

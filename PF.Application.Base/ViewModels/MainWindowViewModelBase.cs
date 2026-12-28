@@ -241,7 +241,7 @@ namespace PF.Application.Base.ViewModels
                 && CurrentUser?.Root < UserLevel.SuperUser;
             if (!locked && UserService.HasPagePermission(_currentViewName)) return;
 
-            LogService?.Info($"账号已切换为 [{CurrentUser?.UserName}]，无权停留在页面 {_currentViewName}，自动回到运行界面", "Security");
+            LogService?.Info($"账号已切换为 [{CurrentUser?.UserName}]，无权停留在页面 {_currentViewName}，自动回到运行界面", LogCategories.Operation);
             System.Windows.Application.Current.Dispatcher.Invoke(ShowHomeView);
         }
 
@@ -268,7 +268,7 @@ namespace PF.Application.Base.ViewModels
 
         private void OnIdleTimeout(object? sender, EventArgs e)
         {
-            LogService?.Info("检测到无操作超时，权限自动重置为 Operator", "IdleMonitor");
+            LogService?.Info("检测到无操作超时，权限自动重置为 Operator", LogCategories.Operation);
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
                 CancelPendingNavigation();
@@ -387,7 +387,7 @@ namespace PF.Application.Base.ViewModels
 
             if (!UserService.HasPagePermission(viewName))
             {
-                LogService?.Warn($"用户 [{CurrentUser?.UserName}] 尝试访问无权限页面: {viewName}", "Security");
+                LogService?.Warn($"用户 [{CurrentUser?.UserName}] 尝试访问无权限页面: {viewName}", LogCategories.Operation);
                 var displayName = PermissionHelper.GetViewDisplayName(viewName);
                 MessageService.ShowMessage(
                     $"您无权访问「{displayName}」页面，请联系管理员在「权限管控 → 窗体权限更改」中配置相应权限。",
@@ -400,7 +400,7 @@ namespace PF.Application.Base.ViewModels
                 && IsMachineLocked(_machineState)
                 && CurrentUser?.Root < UserLevel.SuperUser)
             {
-                LogService?.Warn($"用户 [{CurrentUser?.UserName}] 在设备{MachineStateText}期间尝试访问受保护页面: {viewName}", "Security");
+                LogService?.Warn($"用户 [{CurrentUser?.UserName}] 在设备{MachineStateText}期间尝试访问受保护页面: {viewName}", LogCategories.Operation);
                 MessageService.ShowMessage(
                     $"设备{MachineStateText}期间，参数与调试页面已锁定，请停止设备后重试。",
                     "操作受限", MessageBoxButton.OK, MessageBoxImage.Warning);

@@ -1,3 +1,5 @@
+using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using Microsoft.Win32;
 using PF.Core.Entities.Identity;
 using PF.Core.Enums;
@@ -166,7 +168,7 @@ namespace PF.Modules.Identity.ViewModels
         {
             _userService    = userService;
             _messageService = messageService;
-            _logger         = logger;
+            _logger         = logger.WithCategory(LogCategories.Operation);
 
             LoadUsersCommand = new DelegateCommand(async () => await LoadUsersAsync());
             AddCommand       = new DelegateCommand(ExecuteAdd);

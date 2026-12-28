@@ -4,6 +4,7 @@ using log4net.Core;
 using log4net.Layout;
 using log4net.Repository.Hierarchy;
 
+using PF.Core.Constants;
 using PF.Core.Entities.Configuration;
 using PF.Core.Entities.Logging;
 using PF.Core.Enums;
@@ -29,7 +30,6 @@ namespace PF.Services.Logging
     {
         #region 常量
         private const int MAX_MEMORY_LOG_ENTRIES = 1000; // 内存中保留的最大日志数
-        private const string DEFAULT_CATEGORY = "Default";
         private const string SYSTEM_CATEGORY = "System";
 
         // log4net 没有 SUCCESS 级别。此前按 INFO 写文件，历史查询读回来就分不出成功日志
@@ -289,7 +289,7 @@ namespace PF.Services.Logging
                     AppendToFile = true,
                     StaticLogFileName = true,
                     PreserveLogFileNameExtension = true,
-                    Layout = new PatternLayout("%date [%thread] %-5level [%logger] - %message%newline"),
+                    Layout = new PatternLayout("%date [%thread] %-5level [%property{Category}] - %message%newline"),
                     Threshold = Level.Debug,
                     Encoding = Encoding.UTF8,
                     RollingStyle = RollingFileAppender.RollingMode.Size,
@@ -404,7 +404,7 @@ namespace PF.Services.Logging
             {
                 Level = level,
                 Message = message,
-                Category = category ?? DEFAULT_CATEGORY,
+                Category = ResolveCategory(category),
                 Exception = exception,
                 Timestamp = DateTime.Now
             };
@@ -485,6 +485,7 @@ namespace PF.Services.Logging
         /// </summary>
         public void ClearCategory(string category)
         {
+            category = ResolveCategory(category);
             lock (_memoryLock)
             {
                 // LinkedList 无 RemoveAll，先选出待删节点再逐个移除（O(n) 遍历 + O(1) 删除）。
@@ -512,7 +513,10 @@ namespace PF.Services.Logging
                     query = query.Where(x => x.Level == level.Value);
 
                 if (!string.IsNullOrEmpty(category))
+                {
+                    category = ResolveCategory(category);
                     query = query.Where(x => x.Category == category);
+                }
 
                 return query.OrderByDescending(x => x.Timestamp).ToList();
             }
@@ -754,10 +758,12 @@ namespace PF.Services.Logging
                     }
                     else
                     {
-                        bool isMatch = false;
+                        // 旧日志按文件名归到现在的分类；没有单独文件的分类写在 System 文件里，所以 System 文件总要读
+                        string fileCategory = ResolveCategory(ExtractCategoryFromFileName(file.Name));
+                        bool isMatch = fileCategory == SYSTEM_CATEGORY || categories.Any(c => ResolveCategory(c) == fileCategory);
                         foreach (var category in categories)
                         {
-                            var config = _configuration.GetCategoryConfig(category);
+                            var config = _configuration.GetCategoryConfig(ResolveCategory(category));
                             var prefix = config.FileNamePrefix;
 
                             if (!string.IsNullOrEmpty(prefix))
@@ -846,7 +852,7 @@ namespace PF.Services.Logging
                             {
                                 Timestamp = timestamp,
                                 Level = level,
-                                Category = category,
+                                Category = ResolveCategory(category),
                                 Message = message
                             };
                         }
@@ -888,7 +894,11 @@ namespace PF.Services.Logging
             if (entry.Timestamp < queryParams.StartTime || entry.Timestamp > queryParams.EndTime)
                 return false;
 
-            // 2. 关键词过滤 (不区分大小写)
+            // 2. 分类过滤（同一个文件里可能有多个分类）
+            if (queryParams.Categories is { Length: > 0 } && !queryParams.Categories.Any(c => ResolveCategory(c) == entry.Category))
+                return false;
+
+            // 3. 关键词过滤 (不区分大小写)
             if (!string.IsNullOrEmpty(queryParams.Keyword))
             {
                 bool messageContains = entry.Message?.IndexOf(queryParams.Keyword, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -923,7 +933,7 @@ namespace PF.Services.Logging
             }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"[LogService] 日志文件名解析失败: {ex.Message}"); }
 
-            return "Default"; // 或者你的 DEFAULT_CATEGORY 常量
+            return SYSTEM_CATEGORY;
         }
 
         private LogEntry CreateLogEntry(StringBuilder message, DateTime time, LogLevel level, string category)
@@ -941,7 +951,7 @@ namespace PF.Services.Logging
         {
             if (entry.Timestamp < queryParams.StartTime || entry.Timestamp > queryParams.EndTime) return false;
             if (queryParams.LogLevels != null && queryParams.LogLevels.Length > 0 && !queryParams.LogLevels.Contains(entry.Level)) return false;
-            if (queryParams.Categories != null && queryParams.Categories.Length > 0 && !queryParams.Categories.Contains(entry.Category)) return false;
+            if (queryParams.Categories != null && queryParams.Categories.Length > 0 && !queryParams.Categories.Any(c => ResolveCategory(c) == entry.Category)) return false;
             if (!string.IsNullOrEmpty(queryParams.Keyword) && !entry.Message.Contains(queryParams.Keyword, StringComparison.OrdinalIgnoreCase)) return false;
             return true;
         }
@@ -1022,6 +1032,10 @@ namespace PF.Services.Logging
             ProcessLogEntry(entry);
         }
 
+        /// <summary>旧分类名归到现在的分类（见 <see cref="LogCategories.Normalize"/>）；配置里明确登记过的分类保持原样。</summary>
+        private string ResolveCategory(string category) =>
+            category != null && _configuration.Categories.ContainsKey(category) ? category : LogCategories.Normalize(category);
+
         /// <summary>
         /// 判断日志是否应该进入处理队列（Debug 及以上全量放行，确保文件后台记录）。
         /// UI 显示过滤在 <see cref="ShouldShowInUI"/> 中单独控制。
@@ -1038,8 +1052,7 @@ namespace PF.Services.Logging
         {
             if (level == LogLevel.Debug && !_showDebugInUI) return false;
             if (level < _configuration.MinimumLevel) return false;
-            category = category ?? DEFAULT_CATEGORY;
-            var config = _configuration.GetCategoryConfig(category);
+            var config = _configuration.GetCategoryConfig(ResolveCategory(category));
             return level >= config.MinLevel;
         }
 
@@ -1072,6 +1085,9 @@ namespace PF.Services.Logging
                     }
                 }
                 if (logger == null) logger = _log4netLogger;
+
+                // 布局里的分类取自这里：没有单独文件的分类写进 System 文件时，仍保留自己的分类名
+                ThreadContext.Properties["Category"] = entry.Category;
 
                 string logMessage = entry.Message;
                 if (entry.Exception != null)

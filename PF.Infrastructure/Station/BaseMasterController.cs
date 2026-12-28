@@ -112,15 +112,15 @@ namespace PF.Infrastructure.Station
         /// </summary>
         public virtual event EventHandler? ReinitializationRequired;
 
-        /// <summary>日志服务，构造时注入，不允许为 null。</summary>
+        /// <summary>日志服务，构造时注入，不允许为 null；没写分类的日志归入 Process 分类。</summary>
         protected readonly ILogService _logger;
 
         /// <summary>
-        /// 系统分类日志记录器（自动包装 <see cref="_logger"/> 为 System 分类）。
+        /// 主控日志记录器，与 <see cref="_logger"/> 同为 Process 分类（名称沿用旧版）。
         /// 主控层应优先使用此 Logger 记录全局状态机/生命周期相关日志。
         /// </summary>
         protected CategoryLogger SystemLogger =>
-            _systemLogger ??= CategoryLoggerFactory.System(_logger);
+            _systemLogger ??= new CategoryLogger(_logger, LogCategories.Process);
         private CategoryLogger _systemLogger;
 
         /// <summary>
@@ -233,7 +233,7 @@ namespace PF.Infrastructure.Station
             IHardwareInputMonitor? safetyInputMonitor = null,
             IHardwareManagerService? hardwareManager = null)
         {
-            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _logger = (logger ?? throw new ArgumentNullException(nameof(logger))).WithCategory(LogCategories.Process);
             _alarmService = alarmService;
             _hardwareEventBus = hardwareEventBus;
             _safetyInputMonitor = safetyInputMonitor;
@@ -644,7 +644,8 @@ namespace PF.Infrastructure.Station
             bool isFirst = _alarmService?.TriggerAlarm(source, e.ErrorCode, e.RuntimeMessage) ?? true;
             if (isFirst)
             {
-                _logger.Fatal($"【报警】{source} | {e.ErrorCode}" +
+                // 有报警服务时由它按报警等级记录，这里只补充硬件名；没有时这是唯一的一条，记 Error
+                _logger.Log(_alarmService != null ? LogLevel.Info : LogLevel.Error, $"【报警】{source} | {e.ErrorCode}" +
                     (e.HardwareName != null ? $" | 硬件:{e.HardwareName}" : string.Empty) +
                     (e.RuntimeMessage != null ? $" | {e.RuntimeMessage}" : string.Empty));
 

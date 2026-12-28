@@ -561,7 +561,7 @@ namespace PF.Modules.Alarm.ViewModels
             {
                 // 此前无 catch：查询异常（库文件被占用、年度分表缺失等）冒到全局处理器弹"系统错误"
                 HistoryStatusMessage = $"查询失败：{ex.Message}";
-                LogService?.Error($"[报警中心] 历史报警查询失败：{ex.Message}", "Alarm", ex);
+                LogService?.Error($"[报警中心] 历史报警查询失败：{ex.Message}", LogCategories.Alarm, ex);
                 return null;
             }
             finally
@@ -586,7 +586,7 @@ namespace PF.Modules.Alarm.ViewModels
             }
             catch (Exception ex)
             {
-                LogService?.Warn($"[报警中心] 查询报警发生次数失败：{ex.Message}", "Alarm");
+                LogService?.Warn($"[报警中心] 查询报警发生次数失败：{ex.Message}", LogCategories.Alarm);
             }
         }
 
@@ -623,7 +623,7 @@ namespace PF.Modules.Alarm.ViewModels
             }
             catch (Exception ex)
             {
-                LogService?.Error($"[报警中心] 导出异常统计图片失败：{ex.Message}", "Alarm", ex);
+                LogService?.Error($"[报警中心] 导出异常统计图片失败：{ex.Message}", LogCategories.Alarm, ex);
                 MessageService.ShowMessage($"导出失败：{ex.Message}", "导出图片",
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
@@ -706,7 +706,7 @@ namespace PF.Modules.Alarm.ViewModels
             }
             catch (Exception ex)
             {
-                LogService?.Error($"[报警中心] 导出异常报表失败：{ex.Message}", "Alarm", ex);
+                LogService?.Error($"[报警中心] 导出异常报表失败：{ex.Message}", LogCategories.Alarm, ex);
                 var hint = ex is IOException or UnauthorizedAccessException
                     ? "\n请确认同名文件没有在 Excel 中打开，且该目录可以写入。"
                     : string.Empty;

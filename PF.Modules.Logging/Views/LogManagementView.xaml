@@ -21,6 +21,7 @@
             <local:LogLevelToBrushConverter x:Key="LogLevelToBrushConverter" />
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <local:LogMessageDisplayConverter x:Key="LogMessageDisplayConverter" />
+        <local:LogCategoryToTextConverter x:Key="LogCategoryToTextConverter" />
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -177,7 +178,7 @@
                                                         <CheckBox
                                                             Margin="0,5"
                                                             HorizontalAlignment="Left"
-                                                            Content="{Binding Name}"
+                                                            Content="{Binding DisplayName}"
                                                             IsChecked="{Binding IsChecked}" />
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
@@ -327,7 +328,7 @@
 
                                 <DataGridTextColumn
                                     Width="120"
-                                    Binding="{Binding Category}"
+                                    Binding="{Binding Category, Converter={StaticResource LogCategoryToTextConverter}}"
                                     FontWeight="Medium"
                                     Header="分类" />
 

@@ -61,7 +61,7 @@ namespace PF.Infrastructure.Hardware.IO.Analog
             if (card == null)
                 _logger?.Warn($"[{DeviceName}] 已挂载到 '{parent.DeviceName}'，但其所在板卡不支持模拟量（未实现 IAnalogCard），本设备将不可用");
             else
-                _logger?.Info($"[{DeviceName}] 已挂载到 '{parent.DeviceName}'，落点板卡: '{card.DeviceName}'，节点: {(NodeId?.ToString() ?? "板卡本体")}");
+                _logger?.Debug($"[{DeviceName}] 已挂载到 '{parent.DeviceName}'，落点板卡: '{card.DeviceName}'，节点: {(NodeId?.ToString() ?? "板卡本体")}");
         }
 
         #region 通道表

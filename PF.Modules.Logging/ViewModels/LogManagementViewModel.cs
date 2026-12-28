@@ -193,7 +193,7 @@ namespace PF.Modules.Logging.ViewModels
             get
             {
                 var names = CheckedCategories();
-                return names.Count switch { 0 => "全部", 1 => names.First(), _ => $"已选 {names.Count} 类" };
+                return names.Count switch { 0 => "全部", 1 => LogCategories.GetDisplayName(names.First()), _ => $"已选 {names.Count} 类" };
             }
         }
 
@@ -216,12 +216,22 @@ namespace PF.Modules.Logging.ViewModels
             ApplyFilterAndPaginate();
         }
 
+        /// <summary>内置分类按固定顺序在前，项目自定义的按名称排在后面</summary>
+        private static int CompareCategory(string a, string b)
+        {
+            var order = LogCategories.GetBuiltInCategories();
+            int ia = Array.IndexOf(order, a), ib = Array.IndexOf(order, b);
+            if (ia < 0) ia = order.Length;
+            if (ib < 0) ib = order.Length;
+            return ia != ib ? ia.CompareTo(ib) : string.CompareOrdinal(a, b);
+        }
+
         private void AddCategoryOptions(IEnumerable<LogEntry> logs)
         {
             var known = FilterCategories.Select(c => c.Name).ToHashSet();
             foreach (var name in logs.Select(l => l.Category).Where(c => !string.IsNullOrEmpty(c)).Distinct().Where(known.Add).ToList())
             {
-                int index = FilterCategories.TakeWhile(c => string.CompareOrdinal(c.Name, name) < 0).Count();
+                int index = FilterCategories.TakeWhile(c => CompareCategory(c.Name, name) < 0).Count();
                 FilterCategories.Insert(index, new LogCategoryOption(name, OnCategoryChecked));
             }
         }
@@ -421,7 +431,8 @@ namespace PF.Modules.Logging.ViewModels
             if (!string.IsNullOrEmpty(QueryKeyword))
             {
                 bool msgMatch = entry.Message?.Contains(QueryKeyword, StringComparison.OrdinalIgnoreCase) ?? false;
-                bool catMatch = entry.Category?.Contains(QueryKeyword, StringComparison.OrdinalIgnoreCase) ?? false;
+                bool catMatch = LogCategories.GetDisplayName(entry.Category).Contains(QueryKeyword, StringComparison.OrdinalIgnoreCase)
+                    || (entry.Category?.Contains(QueryKeyword, StringComparison.OrdinalIgnoreCase) ?? false);
                 return msgMatch || catMatch;
             }
 
@@ -545,7 +556,7 @@ namespace PF.Modules.Logging.ViewModels
             {
                 sb.Append($"[{log.Timestamp:yyyy-MM-dd HH:mm:ss.fff}] [{log.Level}]");
                 if (!string.IsNullOrEmpty(log.Category))
-                    sb.Append($" [{log.Category}]");
+                    sb.Append($" [{LogCategories.GetDisplayName(log.Category)}]");
                 sb.Append(' ').AppendLine(log.Message);
             }
 
@@ -592,7 +603,7 @@ namespace PF.Modules.Logging.ViewModels
                     foreach (var log in logs)
                     {
                         string safeMsg = log.Message?.Replace("\"", "\"\"").Replace("\r", " ").Replace("\n", " ");
-                        sb.AppendLine($"{log.Timestamp:yyyy-MM-dd HH:mm:ss.fff},{log.Level},{log.Category},\"{safeMsg}\"");
+                        sb.AppendLine($"{log.Timestamp:yyyy-MM-dd HH:mm:ss.fff},{log.Level},{LogCategories.GetDisplayName(log.Category)},\"{safeMsg}\"");
                     }
 
                     File.WriteAllText(saveDialog.FileName, sb.ToString(), Encoding.UTF8);
@@ -624,6 +635,9 @@ namespace PF.Modules.Logging.ViewModels
 
         /// <summary>分类名</summary>
         public string Name { get; }
+
+        /// <summary>界面显示名</summary>
+        public string DisplayName => LogCategories.GetDisplayName(Name);
 
         private bool _isChecked;
         /// <summary>是否勾选</summary>

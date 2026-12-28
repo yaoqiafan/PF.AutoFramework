@@ -124,11 +124,11 @@ namespace PF.Modules.Debug.ViewModels
             if (!_isJogging || _axis == null) return;
             _isJogging = false;
             var axis = _axis;
-            LogService?.Warn($"[轴调试] {reason}时点动仍在进行，已自动停止轴 [{DeviceName}]", "Debug");
+            LogService?.Warn($"[轴调试] {reason}时点动仍在进行，已自动停止轴 [{DeviceName}]", LogCategories.Hardware);
             _ = Task.Run(async () =>
             {
                 try { await axis.StopAsync(); }
-                catch (Exception ex) { LogService?.Error($"[轴调试] 自动停止点动失败：{ex.Message}", "Debug", ex); }
+                catch (Exception ex) { LogService?.Error($"[轴调试] 自动停止点动失败：{ex.Message}", LogCategories.Hardware, ex); }
             });
         }
 
@@ -402,7 +402,7 @@ namespace PF.Modules.Debug.ViewModels
                 catch (Exception ex)
                 {
                     // 此前只写调试输出：参数已在内存生效但没存上，界面不提示，重启后改动丢失
-                    LogService?.Error($"[轴调试] 保存轴参数失败：{ex.Message}", "Debug", ex);
+                    LogService?.Error($"[轴调试] 保存轴参数失败：{ex.Message}", LogCategories.Hardware, ex);
                     MessageService.ShowMessage(message: $"轴参数已在内存生效，但保存失败，重启后会丢失：\n{ex.Message}",
                         title: "保存失败", buttons: MessageBoxButton.OK, image: MessageBoxImage.Error);
                 }

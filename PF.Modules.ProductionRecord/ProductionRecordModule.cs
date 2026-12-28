@@ -38,7 +38,7 @@ namespace PF.Modules.Production
             _ = service.InitializeAsync().ContinueWith(t =>
                     logService?.Error(
                         $"生产数据服务初始化失败，生产数据将无法保存：{t.Exception?.GetBaseException().Message}",
-                        "ProductionData", t.Exception?.GetBaseException()),
+                        LogCategories.Database, t.Exception?.GetBaseException()),
                 TaskContinuationOptions.OnlyOnFaulted);
 
             // 扫描当前程序集自动注册菜单

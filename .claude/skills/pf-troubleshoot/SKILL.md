@@ -24,7 +24,7 @@ argument-hint: "[症状 / 报警码 / 日志片段]"
 ## 2. 去哪看
 | 内容 | 位置 |
 |---|---|
-| 主程序日志 | `D:\PF_Logs\<分类>\<前缀>_yyyy-MM-dd.log`；分类：`System`、`Hardware`、`Communication`、`Database`、`UI`、`Recipe`、`Default`（前缀 `General`）、`Custom`。**不按项目区分**，一机多项目时注意甄别；默认保留 30 天 |
+| 主程序日志 | `D:\PF_Logs\<分类>\<前缀>_yyyy-MM-dd.log`；分类：`Process` 流程（工站 / 模组 / 主控）、`Hardware` 硬件、`Vision` 视觉、`Communication` 通讯、`Operation` 交互（操作记录）、`Alarm` 报警、`System` 系统（含参数、配方、没写分类的）；老版本框架的流程日志在 `Default`（前缀 `General`）里，报警和操作在 `System` 里，另有 `Database` / `UI` / `Recipe` / `Custom` 目录。**不按项目区分**，一机多项目时注意甄别；默认保留 30 天 |
 | 主程序 SECS 日志 | `D:\PF_Logs\SecsGem\Main\` |
 | SECS 服务日志 | `D:\PF_Logs\SecsGem\Service\`（报文在其下 `Protocol\`）；起不来看 `startup-error.log` 与 Windows 事件查看器 |
 | 配置与数据 | `D:\PFConfig\PFAutoFrameWork\<ProjectName>\`：`SystemParamsCollection.db`（参数 / 硬件 / 通讯 / 用户）、`AlarmHistory.db`（`AlarmRecord_<年>` 表）、`ProductionHistory.db`、`SecsGemConfig.db`、`StationMemoryParam\`、`Recipe\`、`AxisPoints\` |

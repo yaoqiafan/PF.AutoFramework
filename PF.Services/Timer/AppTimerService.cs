@@ -1,3 +1,5 @@
+using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using PF.Core.Interfaces.Logging;
 using PF.Core.Interfaces.Timer;
 using PF.Services.Timer.Internal;
@@ -43,7 +45,7 @@ namespace PF.Services.Timer
         public AppTimerService(TimerPersistence persistence, ILogService? logger = null)
         {
             _persistence = persistence;
-            _logger      = logger;
+            _logger      = logger.WithCategory(LogCategories.System);
         }
 
         // ── 生命周期 ─────────────────────────────────────────────────────

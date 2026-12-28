@@ -96,5 +96,5 @@ else
 ## 排查
 
 - worker 日志：`D:\PF_Logs\Vision\VisionMasterWorker\yyyyMMdd_HH.log`（每次执行的分段耗时 FrameMs / FeedMs / ClearMs / RunMs / CheckMs / CollectMs，RunMs 对照 VisionMaster 软件里的耗时）。
-- 主程序日志分类 `Vision`（`D:\PF_Logs\Vision\`）。现场的 `log_config.json` 若是旧版生成、没有 `Vision` 分类，这些日志会落进 `System`。
+- 主程序日志分类 `Vision`（`D:\PF_Logs\Vision\`），包括实例的报警与复位；旧版 `log_config.json` 里没有 `Vision` 分类时框架会自动补上。
 - 现场版本与 4.4.3 不同时，用现场安装目录的 `VM.Core.dll` / `VM.PlatformSDKCS.dll` / `ImageSourceModuleCs.dll` 替换仓库 `DLL\VisionMaster\` 后重新编译 worker。

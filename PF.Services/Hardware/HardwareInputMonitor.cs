@@ -1,3 +1,5 @@
+using PF.Core.Enums;
+using PF.Infrastructure.Logging;
 using PF.Core.Constants;
 using PF.Core.Events;
 using PF.Core.Interfaces.Alarm;
@@ -92,7 +94,7 @@ namespace PF.Services.Hardware
             _eventBus = eventBus;
             _hardwareManager = hardwareManager;
             _paramService = paramService;
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Hardware);
             _alarmService = alarmService;
 
             _standardInputs = _config.MonitoredInputs
@@ -1143,7 +1145,7 @@ namespace PF.Services.Hardware
                     }
                 }
 
-                _logger.Info($"【硬件输入】{state.Config.Name} 触发 → 类型：{state.Config.InputType}");
+                _logger.Log(isSafety || state.Config.InputType == HardwareInputType.EStop ? LogLevel.Warn : LogLevel.Info, $"【硬件输入】{state.Config.Name} 触发 → 类型：{state.Config.InputType}");
                 state.WasTriggeredWhileEnabled = true;
                 _eventBus.PublishInputEvent(state.Config.InputType);
             }

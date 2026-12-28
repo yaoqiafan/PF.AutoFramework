@@ -1,3 +1,5 @@
+using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using PF.Core.Enums;
 using PF.Core.Events;
 using PF.Core.Interfaces.Configuration;
@@ -98,7 +100,7 @@ namespace PF.Services.Hardware
             IParamService paramService)
         {
             _writer = writer;
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Hardware);
             _paramService = paramService;
 
             // 初始化：后台加载初始屏蔽状态，不在构造函数中同步阻塞等待数据库

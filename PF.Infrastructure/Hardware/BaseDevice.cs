@@ -194,7 +194,7 @@ namespace PF.Infrastructure.Hardware
             DeviceId    = deviceId;
             DeviceName  = deviceName;
             IsSimulated = isSimulated;
-            _logger     = logger;
+            _logger     = logger.WithCategory(LogCategories.Hardware);
             HardwareLogger = CategoryLoggerFactory.Hardware(logger);
         }
 
@@ -215,7 +215,7 @@ namespace PF.Infrastructure.Hardware
             }
             catch (OperationCanceledException)
             {
-                _logger?.Warn($"[{DeviceName}] 连接操作被外部取消。");
+                _logger?.Info($"[{DeviceName}] 连接操作被外部取消。");
                 return false;
             }
 
@@ -276,7 +276,7 @@ namespace PF.Infrastructure.Hardware
                 }
                 catch (OperationCanceledException)
                 {
-                    _logger?.Warn($"[{DeviceName}] 连接操作被外部取消。");
+                    _logger?.Info($"[{DeviceName}] 连接操作被外部取消。");
                     return false;
                 }
                 catch (Exception ex)
@@ -289,7 +289,7 @@ namespace PF.Infrastructure.Hardware
                         try { await Task.Delay(2000, token); }
                         catch (OperationCanceledException)
                         {
-                            _logger?.Warn($"[{DeviceName}] 连接操作被外部取消。");
+                            _logger?.Info($"[{DeviceName}] 连接操作被外部取消。");
                             return false;
                         }
                     }
@@ -518,7 +518,7 @@ namespace PF.Infrastructure.Hardware
         protected void RaiseAlarm(string errorCode, string message, Exception internalException = null)
         {
             HasAlarm = true;
-            _logger?.Fatal($"[{DeviceName}] 硬件报警 [{errorCode}]: {message}", exception: internalException);
+            _logger?.Error($"[{DeviceName}] 硬件报警 [{errorCode}]: {message}", exception: internalException);
 
             AlarmTriggered?.Invoke(this, new DeviceAlarmEventArgs
             {

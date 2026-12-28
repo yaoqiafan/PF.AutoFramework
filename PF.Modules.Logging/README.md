@@ -15,22 +15,36 @@ PF.AutoFramework 日志查看 Prism 模块（当前 v1.0.2），以插件 DLL �
 
 ## 日志分类（`LogCategories`）
 
-内置 `System` / `Database` / `UI` / `Communication` / `Hardware` / `Recipe` / `SecsGem` / `Vision` / `Custom` 九个分类，也可运行时用 `ILogService.AddCategory(category, minLevel, fileNamePrefix)` 追加自定义分类。
+| 分类 | 内容 | 谁自动归类 |
+|---|---|---|
+| `Process` 流程 | 工站步序、模组动作、整机状态、同步信号、例程 | `StationBase` / `BaseMechanism` / `BaseMasterController` 子类、`StationSyncService`、`RoutineRunner` |
+| `Hardware` 硬件 | 设备连接、读写、参数 | `BaseDevice` 子类、硬件相关服务 |
+| `Vision` 视觉 | 方案执行、取图与算法 | 视觉服务 |
+| `Communication` 通讯 | TCP / 串口 / Modbus 等通讯实例 | 通讯服务 |
+| `SecsGem` | 与 Host 的通讯 | SECS 服务与模组 |
+| `Operation` 交互 | 谁在什么时候做了什么：按钮操作、登录、改参数 | 界面操作记录、用户管理 |
+| `Alarm` 报警 | 报警触发、清除、报警字典与清除权限 | 报警服务 |
+| `System` 系统 | 启动、参数、配方、数据库、定时任务，以及没写分类的日志 | 其余服务 |
+
+旧名称继续可用，写日志和查旧日志时自动归并（`LogCategories.Normalize`）：`Database` / `Recipe` / `Custom` / `Default` → 系统，`UI` / `操作日志` → 交互。日志查询页显示中文名，目录和文件用英文名。
+
+基类注入的 `_logger` 已带默认分类（`logger.WithCategory(LogCategories.Xxx)`，`PF.Infrastructure.Logging`），子类直接写 `_logger.Info("…")` 即归入上表；要归到别的分类就显式传 `category`。自己持有 `ILogService` 字段的类不会自动归类，没写分类的进 `System`，可同样用 `WithCategory` 包一层。也可运行时用 `ILogService.AddCategory(category, minLevel, fileNamePrefix)` 追加分类。
+
+## 等级怎么选
+
+| 等级 | 用于 |
+|---|---|
+| `Fatal` | 程序或设备不能继续（如无法切入报警状态、致命级报警） |
+| `Error` | 功能失败，需要处理 |
+| `Warn` | 异常但能继续：重试、读码失败、断线重连、被拒绝的操作、开门 / 急停输入 |
+| `Info` / `Success` | 状态变化、正常流程的关键节点；正常的取消也用 Info |
+| `Debug` | 排查细节：逐个注册、挂载、报文、信号量收放 |
+
+同一个报警只有两条高等级日志：设备 / 资源自己记一条 Error（带异常），报警服务按报警自身等级记一条（Alarm 分类）；模组、工站的转发记 Debug。
 
 ## 日志文件位置
 
-```
-D:\PF_Logs\
-    └── 2026\
-        └── 08\
-            └── 27\
-                ├── 08.log   ← 08:00–08:59 的日志
-                ├── 09.log
-                └── ...
-```
-
-按小时滚动，保留 **30 天**，超期自动清理。日志路径与 `D:\PFConfig\PFAutoFrameWork\` 下的配置路径隔离机制无关，所有项目共用同一根目录。
-
+`D:\PF_Logs\<分类>\<前缀>_yyyy-MM-dd.log`，前缀等于分类名，日期是程序启动那天；SECS/GEM 在 `D:\PF_Logs\SecsGem\Main\`。没有登记的分类写在 System 文件里，但保留自己的分类名。默认保留 **30 天**。日志路径与 `D:\PFConfig\PFAutoFrameWork\` 下的配置路径隔离机制无关，所有项目共用同一根目录。
 ## 接入步骤
 
 ### 1. 注册日志服务（App.xaml.cs）
@@ -45,15 +59,13 @@ containerRegistry.AddLogging();
 ```csharp
 public class FeedStation : StationBase<FeedMechanism>
 {
-    private readonly ILogService _log;
-
-    public FeedStation(ILogService log, ...) { _log = log; }
+    public FeedStation(ILogService logger, ...) : base("送料工站", logger) { }
 
     protected override async Task OnInitializeAsync(CancellationToken token)
     {
-        _log.Info("送料工站开始初始化", category: LogCategories.System);
+        _logger?.Info("送料工站开始初始化");   // 基类的 _logger，自动归入 Process
         await Mechanism.InitializeAsync(token);
-        _log.Info("送料工站初始化完成", category: LogCategories.System);
+        _logger?.Info("送料工站初始化完成");
     }
 }
 ```

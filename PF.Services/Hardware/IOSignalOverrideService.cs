@@ -1,3 +1,4 @@
+using PF.Infrastructure.Logging;
 using PF.Core.Constants;
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Interfaces.Device.Hardware;
@@ -58,7 +59,7 @@ public sealed class IOSignalOverrideService : IIOSignalOverrideService, IIOSigna
     public IOSignalOverrideService(ILogService logger, IAlarmService alarmService,
         IHardwareManagerService hardware, IIOMappingService mapping)
     {
-        _logger = logger;
+        _logger = logger.WithCategory(LogCategories.Hardware);
         _alarmService = alarmService;
         _hardware = hardware;
         _mapping = mapping;

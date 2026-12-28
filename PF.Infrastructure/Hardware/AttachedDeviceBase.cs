@@ -52,7 +52,7 @@ namespace PF.Infrastructure.Hardware
         /// </summary>
         protected virtual void OnAttached(TParent parent)
         {
-            _logger?.Info($"[{DeviceName}] 已挂载到父设备: '{parent.DeviceName}' ({parent.DeviceId})");
+            _logger?.Debug($"[{DeviceName}] 已挂载到父设备: '{parent.DeviceName}' ({parent.DeviceId})");
         }
     }
 }

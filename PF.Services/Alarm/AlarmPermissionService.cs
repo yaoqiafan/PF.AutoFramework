@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Enums;
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Interfaces.Identity;
@@ -95,7 +96,7 @@ namespace PF.Services.Alarm
         private void RaisePermissionChanged()
         {
             try { PermissionChanged?.Invoke(this, EventArgs.Empty); }
-            catch (Exception ex) { _logger?.Error("PermissionChanged 订阅者异常", "AlarmPermission", ex); }
+            catch (Exception ex) { _logger?.Error("PermissionChanged 订阅者异常", LogCategories.Alarm, ex); }
         }
     }
 }

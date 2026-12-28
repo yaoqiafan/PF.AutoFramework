@@ -22,7 +22,7 @@ namespace PF.Modules.Logging
         public LoggingModule(IRegionManager regionManager, ILogService logService)
         {
             _regionManager = regionManager ?? throw new ArgumentNullException(nameof(regionManager));
-            _uiLogger = CategoryLoggerFactory.UI(logService ?? throw new ArgumentNullException(nameof(logService)));
+            _uiLogger = CategoryLoggerFactory.System(logService ?? throw new ArgumentNullException(nameof(logService)));
         }
 
         /// <summary>模块初始化时注册视图和菜单</summary>

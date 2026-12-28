@@ -1,3 +1,5 @@
+using PF.Infrastructure.Logging;
+using PF.Core.Constants;
 using PF.Core.Entities.Communication;
 using PF.Core.Enums;
 using PF.Core.Interfaces.Communication;
@@ -60,7 +62,7 @@ namespace PF.Services.Communication
         /// </param>
         public CommunicationManagerService(ILogService logger, IParamService paramService)
         {
-            _logger = logger;
+            _logger = logger.WithCategory(LogCategories.Communication);
             _paramService = paramService;
         }
 
@@ -70,7 +72,7 @@ namespace PF.Services.Communication
         public void RegisterFactory(string implementationClassName, Func<CommunicationConfig, ICommunication> factory)
         {
             _factories[implementationClassName] = factory;
-            _logger.Info($"[CommunicationManager] 注册工厂: '{implementationClassName}'");
+            _logger.Debug($"[CommunicationManager] 注册工厂: '{implementationClassName}'");
         }
 
         // ── 配置 CRUD ──────────────────────────────────────────────────────────
@@ -314,7 +316,7 @@ namespace PF.Services.Communication
                     return;
                 }
                 CommunicationAdded?.Invoke(this, comm);
-                _logger.Info($"[CommunicationManager] 实例已注册: '{config.DisplayName}' ({config.InstanceId})");
+                _logger.Debug($"[CommunicationManager] 实例已注册: '{config.DisplayName}' ({config.InstanceId})");
 
                 if (!config.AutoStart)
                 {

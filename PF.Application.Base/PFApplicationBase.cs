@@ -176,7 +176,7 @@ namespace PF.Application.Base
         private static Mutex _appMutex;
         private static bool _isNewInstance;
         /// <summary>
-        /// 界面日志
+        /// 应用层日志（启动、定时任务、数据迁移等），System 分类；名称沿用旧版。用户操作请写 <see cref="LogCategories.Operation"/>
         /// </summary>
         public CategoryLogger UILogger { get; private set; }
         private CategoryLogger _dbLogger;
@@ -311,7 +311,7 @@ namespace PF.Application.Base
                 var msg = $"{detail}\n\n服务位置：{settingsPath}\n" +
                           "处理方式：重新运行本项目的安装包以接管服务，或联系工程人员修正后重启服务。";
 
-                LogService?.Error(msg, "Startup");
+                LogService?.Error(msg, LogCategories.System);
                 updateStage("SECS/GEM 服务项目绑定校验未通过", MsgType.Warning);
                 Container.Resolve<IMessageService>().ShowMessage(
                     msg, "配置校验", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -319,7 +319,7 @@ namespace PF.Application.Base
             catch (Exception ex)
             {
                 // 校验本身失败不得阻断启动
-                LogService?.Warn($"SECS/GEM 服务项目绑定校验异常：{ex.Message}", "Startup");
+                LogService?.Warn($"SECS/GEM 服务项目绑定校验异常：{ex.Message}", LogCategories.System);
             }
         }
 
@@ -597,7 +597,7 @@ namespace PF.Application.Base
                 // async void 异常兜底：记录日志防静默崩溃（Prism 无法捕获 async void 的异常）。
                 Debug.WriteLine($"[OnInitialized] 初始化阶段异常: {ex.Message}");
                 PF.Services.Logging.LogService.Instance?.Error(
-                    $"初始化阶段异常: {ex.Message}", "Startup", ex);
+                    $"初始化阶段异常: {ex.Message}", LogCategories.System, ex);
 
                 // 主窗口由 base.OnInitialized() 显示，走到这里时它多半还没执行。
                 // 此前只记日志：ShutdownMode 是 OnExplicitShutdown，进程无窗口地挂在后台、还占着单实例互斥锁，
@@ -629,7 +629,7 @@ namespace PF.Application.Base
             containerRegistry.AddLogging();
             LogService = containerRegistry.GetContainer().Resolve<ILogService>();
             LogService.ShowDebugInUI = commonSettings.ShowDebugLog;
-            UILogger = CategoryLoggerFactory.UI(LogService);
+            UILogger = CategoryLoggerFactory.System(LogService);
             _dbLogger = CategoryLoggerFactory.Database(LogService);
 
             RegisterParamDbContext(containerRegistry);
@@ -730,7 +730,7 @@ namespace PF.Application.Base
             private void LogSkipped(IModuleInfo moduleInfo) =>
                 _owner.LogService?.Info(
                     $"[启动] UsesSecsGemService=false，已跳过 SECS/GEM 模块 '{moduleInfo?.ModuleName}'",
-                    "Startup");
+                    LogCategories.System);
 
             private static bool IsSecsGemModule(IModuleInfo moduleInfo)
             {
@@ -977,7 +977,7 @@ namespace PF.Application.Base
             }
             catch (Exception ex)
             {
-                logService?.Warn($"启动屏 LOGO 加载失败：{path}（{ex.Message}）", "Splash");
+                logService?.Warn($"启动屏 LOGO 加载失败：{path}（{ex.Message}）", LogCategories.System);
                 return null;
             }
         }
@@ -1005,7 +1005,7 @@ namespace PF.Application.Base
             // 阶段横幅消息统一走这里：详细日志模式下和底层 Report() 的逐条消息共用同一条
             // FIFO 队列，保证显示顺序严格等于事件发生顺序，不会被队列里滞后的旧消息覆盖；
             // 未启用详细日志时退化为直接同步显示，不引入任何额外延迟。
-            void UpdateStage(string status, MsgType msgType = MsgType.Info, string category = "Splash")
+            void UpdateStage(string status, MsgType msgType = MsgType.Info, string category = LogCategories.System)
             {
                 if (throttler != null)
                 {
@@ -1189,7 +1189,7 @@ namespace PF.Application.Base
         }
 
 
-        private static void SplashUpdateMessage(Splash splash, ILogService? logService, string status, string category = "Splash", string msgType = "Info")
+        private static void SplashUpdateMessage(Splash splash, ILogService? logService, string status, string category = LogCategories.System, string msgType = "Info")
         {
             switch (msgType)
             {
@@ -1203,7 +1203,7 @@ namespace PF.Application.Base
             splash?.UpdateMessage(status, Enum.Parse<MsgType>(msgType));
         }
 
-        private static void SplashUpdateMessage(Splash splash, ILogService? logService, string status, string category = "Splash", MsgType msgType = MsgType.Info)
+        private static void SplashUpdateMessage(Splash splash, ILogService? logService, string status, string category = LogCategories.System, MsgType msgType = MsgType.Info)
         {
             switch (msgType)
             {

@@ -117,6 +117,12 @@ namespace PF.Core.Entities.Configuration
                         {
                             secsGemCfg.BasePathOverride = "D://PF_Logs/SecsGem/Main";
                         }
+
+                        // 旧 JSON 里已合并的分类去掉（只在内存里，不改文件），后来新增的内置分类补上默认配置，其余不动
+                        foreach (var old in config.Categories.Keys.Where(k => LogCategories.Normalize(k) != k).ToList())
+                            config.Categories.Remove(old);
+                        foreach (var kvp in new LogConfiguration().ConfigureDefaultCategories().Categories)
+                            config.Categories.TryAdd(kvp.Key, kvp.Value);
                         return config;
                     }
                 }
@@ -161,7 +167,6 @@ namespace PF.Core.Entities.Configuration
                 SplitByHour = false
             };
             config.ConfigureDefaultCategories();
-            config.AddCategory(LogCategories.Custom, LogLevel.Warn, LogCategories.Custom);
             return config;
         }
 
@@ -176,25 +181,13 @@ namespace PF.Core.Entities.Configuration
         /// </summary>
         public LogConfiguration ConfigureDefaultCategories()
         {
-            // 系统日志 - 记录系统运行状态
-            AddCategory(LogCategories.System, LogLevel.Debug, LogCategories.System);
-
-            // 数据库日志 - 记录数据库操作
-            AddCategory(LogCategories.Database, LogLevel.Info, LogCategories.Database);
-
-            // UI日志 - 记录用户界面操作
-            AddCategory(LogCategories.UI, LogLevel.Info, LogCategories.UI);
-
-            // 通信日志 - 记录网络通信
-            AddCategory(LogCategories.Communication, LogLevel.Info, LogCategories.Communication);
-
-            // 默认分类 - 未明确分类的日志
-            AddCategory("Default", LogLevel.Info, "General");
-
-            //硬件日志 - 记录硬件调试
-            AddCategory(LogCategories.HaraWare, LogLevel.Debug, LogCategories.HaraWare);
-
-            AddCategory(LogCategories.Recipe, LogLevel.Debug, LogCategories.Recipe);
+            AddCategory(LogCategories.Process, LogLevel.Debug);
+            AddCategory(LogCategories.Hardware, LogLevel.Debug);
+            AddCategory(LogCategories.Vision, LogLevel.Debug);
+            AddCategory(LogCategories.Communication, LogLevel.Info);
+            AddCategory(LogCategories.Operation, LogLevel.Info);
+            AddCategory(LogCategories.Alarm, LogLevel.Debug);
+            AddCategory(LogCategories.System, LogLevel.Debug);
 
             AddCategory(LogCategories.SecsGem, LogLevel.Debug, LogCategories.SecsGem,
                 basePathOverride: "D://PF_Logs/SecsGem/Main");
