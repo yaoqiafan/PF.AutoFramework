@@ -288,7 +288,7 @@ namespace PF.Services.Communication
         {
             if (!_factories.TryGetValue(config.ImplementationClassName, out var factory))
             {
-                _logger.Warn($"[CommunicationManager] 未找到工厂 '{config.ImplementationClassName}'，跳过实例 '{config.InstanceId}'");
+                _logger.Warn($"[CommunicationManager] 通讯实例 '{config.InstanceId}'（{config.DisplayName}）的实现类 '{config.ImplementationClassName}' 不存在，已跳过。{FactoryKeyHint.Describe(config.ImplementationClassName, _factories.Keys)}");
                 progress?.Report(new SplashProgressPayload
                 {
                     Status = $"跳过 '{config.DisplayName}': 未找到工厂 {config.ImplementationClassName}",

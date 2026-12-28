@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Entities.Hardware;
 using PF.Modules.Parameter.ViewModels.Models.Hardware;
 using PF.UI.Infrastructure.Mappers;
@@ -46,7 +47,7 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                     ParentDeviceId        = view.ParentDeviceId ?? string.Empty,
                     Remarks               = view.Remarks,
                     Category              = "AuxEncoder",
-                    ImplementationClassName = "EtherCatAuxEncoder",
+                    ImplementationClassName = HardwareKeys.EtherCatAuxEncoder,
                     ConnectionParameters  = new Dictionary<string, string>
                     {
                         ["Channel"]    = view.Channel    ?? string.Empty,

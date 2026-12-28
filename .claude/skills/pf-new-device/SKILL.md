@@ -21,9 +21,9 @@ argument-hint: "[设备型号 / 通讯方式]"
    - 现成的例子：海康 VisionMaster 已做成这类资源（包 `PF.Vision.VisionMaster`，`IVisionMasterManager` / `IVisionMasterService`），**不要再写 VisionMaster 设备类**。VisionMaster 方案里用到的相机由 VisionMaster 打开，不要再在硬件表里配同一台相机（序列号重复会报 `VM_CAM_001`）。
 
 ## 1. 框架已有实现类（工厂 key = Config.xlsx「硬件设备」表「实现类」）
-运动卡 `LTDMCMotionCard`；轴 `EtherCatAxis`；IO `EtherCatIO`；辅助编码器 `EtherCatAuxEncoder`；模拟量 `EtherCatAnalogIO`；扫码 `HKBarcodeScan` / `MvCodeReaderBarcodeScan` / `KeyenceBarcodeScan`；智能相机 `KeyenceIntelligentCamera`；网络摄像机 `HikNetworkCamera`；光源 `CTS_LightController` / `HikComLightController`；采集卡 `HikFrameGrabberCard`；线阵相机 `HikLineScanCamera`。
+运动卡 `LTDMCMotionCard`；轴 `EtherCatAxis`；IO `EtherCatIO`；辅助编码器 `EtherCatAuxEncoder`；模拟量 `EtherCatAnalogIO`；扫码 `HKBarcodeScan` / `MvCodeReaderBarcodeScan` / `KeyenceBarcodeScan`；智能相机 `KeyenceIntelligentCamera` / `KeyenceIntelligent_IVCamera`；网络摄像机 `HikNetworkCamera`；光源 `CTS_LightController` / `HikComLightController`；采集卡 `HikFrameGrabberCard`；线阵相机 `HikLineScanCamera`。
 通讯实例（`RegisterCommunicationFactories`）：`TcpServer` / `TcpClient` / `SerialPort` / `ModbusRtuMaster` / `ModbusTcpMaster` / `FileTransferChannel`。
-工厂写法照框架 Demo `PF.Application.Shell\App.xaml.cs` 或业务项目模板 `App.xaml.cs` 里的注释示例。
+以上工厂由框架自动注册（PF.Application.Base ≥ 2.5.0），项目里**不用再写**；代码里引用名称用 `PF.Core.Constants.HardwareKeys` / `CommunicationKeys`，注释里写了各自的连接参数。要改某个标准设备的创建方式，在 `App.xaml.cs` 用同名再注册一次即可覆盖。更早的版本仍需逐个在 `App.xaml.cs` 注册。
 
 ## 2. 写设备类
 VS：右键工站业务项目「PF: 新建硬件设备(Device)…」出骨架（设备类 + 调试 VM / View，顶部注释列出剩余三步注册）。按骨架改，遵守：
@@ -59,7 +59,7 @@ VS：右键工站业务项目「PF: 新建硬件设备(Device)…」出骨架（
 - 同一条串口 / Modbus 总线挂多台设备时，多个设备共用一个通讯实例，不要各开一个。
 
 ## 4. 注册与配置（三处，缺一处设备就静默不出现）
-1. **工厂**：Shell `App.xaml.cs` 的 `RegisterHardwareFactories` 里 `hwManager.RegisterFactory("<实现类>", cfg => new Xxx(...))`。连接参数用 `TryGetValue` + 默认值；必填参数缺失时抛出带设备 ID 的异常（Demo 的 `RequireParam`），别默默用 0。
+1. **工厂**：Shell `App.xaml.cs` 的 `RegisterHardwareFactories` 里 `hwManager.RegisterFactory("<实现类>", cfg => new Xxx(...))`。连接参数用 `cfg.ConnectionParameters.GetInt / GetDouble / GetText / GetRequired`（`PF.Infrastructure.Configuration`，≥ 2.5.0）读取：缺省取默认值，填错或必填缺失会抛出带键名的异常，别默默用 0。框架仓库里新增的标准设备写进 `StandardHardwareFactories` 与 `HardwareKeys`，用 lambda 注册。
 2. **配置**：Config.xlsx「硬件设备」加行（实现类与工厂 key 逐字一致，挂板卡的填「父设备」），「硬件连接参数」补键值，VS 生成 `DefaultParameters.cs`。**连接参数键名一旦发布就别改**（现场库里存的是旧键）。
 3. **调试页**：UI 项目 `UIModule` 里 `RegisterForNavigation<XxxDebugView, XxxDebugViewModel>(nameof(XxxDebugView))`，key 与类上 `[HardwareUI("XxxDebugView")]` 一致。设备实例由硬件综合调试页以导航参数 `"Device"` 传入，**不从容器解析**。
 

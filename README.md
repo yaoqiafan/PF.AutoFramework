@@ -79,7 +79,7 @@ push-only.bat      # 推送 nupkg 到私有 BaGet 服务器
 
 ## 🧭 接入新项目
 
-1. 新建 `App` 继承 `PFApplicationBase`，实现 `AppMutexId`、`CreateDefaultParameters`、`RegisterHardwareFactories` 等钩子
+1. 新建 `App` 继承 `PFApplicationBase`，实现 `AppMutexId`、`CreateDefaultParameters` 等钩子；框架自带的硬件和通讯不用注册工厂，名称见 `HardwareKeys` / `CommunicationKeys`
 2. 硬件：继承 `BaseMotionCard` 封装厂商 SDK，轴和 IO 继承 `BaseAxisDevice` / `BaseIODevice`
 3. 模组：继承 `BaseMechanism`，在 `InternalInitializeAsync` 里取设备、写业务动作
 4. 工站：继承 `StationBase<T>`，实现正常循环与空跑循环

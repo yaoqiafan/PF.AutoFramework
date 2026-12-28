@@ -62,7 +62,7 @@ _paramService.ParamChanged += (sender, e) =>
 ## HardwareManagerService
 
 ```csharp
-hwManager.RegisterFactory("LTDMCMotionCard", config => new LTDMCMotionCard(config));
+hwManager.RegisterFactory("MyDevice", cfg => new MyDevice(cfg.DeviceId, cfg.DeviceName, cfg.IsSimulated, log));   // 框架标准硬件（HardwareKeys）由 PFApplicationBase 自动注册
 await hwManager.LoadAndInitializeAsync(progress);   // 拓扑排序：父卡优先，progress 可选（Splash 进度回调）
 
 await hwManager.SetGlobalSimulationModeAsync(true);
@@ -82,7 +82,7 @@ v1.0.5 起父设备引用由 `IMotionCard` 放宽为 `IHardwareDevice`，挂载�
 结构对齐 `HardwareManagerService`，但通讯实例之间没有硬件那种父子拓扑，加载是单层的（逐个实例化 + `StartAsync`）：
 
 ```csharp
-commManager.RegisterFactory("TCPClient", config => new TCPClient(config));
+commManager.RegisterFactory("MyChannel", cfg => new MyChannel(cfg.InstanceId, log));   // 框架标准通讯（CommunicationKeys）由 PFApplicationBase 自动注册
 await commManager.LoadAndInitializeAsync(progress);   // 必须先于 IHardwareManagerService.LoadAndInitializeAsync()
 await commManager.ReloadAllAsync();
 

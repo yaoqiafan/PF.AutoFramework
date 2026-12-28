@@ -35,8 +35,6 @@ public partial class App : PFApplicationBase
 
     protected override IDefaultParam CreateDefaultParameters() => new DefaultParameters();
 
-    protected override void RegisterCommunicationFactories(ICommunicationManagerService commManager) { ... }
-    protected override void RegisterHardwareFactories(IHardwareManagerService hwManager, ICommunicationManagerService commManager) { ... }
     protected override void RegisterMechanismsAndStations(IContainerRegistry containerRegistry) { ... }
     protected override void RegisterRecipes(IContainerRegistry containerRegistry) { ... }
     protected override Task<bool> InitializeMechanismsAsync(IProgress<SplashProgressPayload>? progress = null) { ... }
@@ -52,14 +50,14 @@ public partial class App : PFApplicationBase
 
 ## 钩子速查
 
+**硬件 / 通讯工厂（可选）**：框架标准设备（`HardwareKeys` / `CommunicationKeys`）已自动注册。项目自己的设备重写 `RegisterHardwareFactories(hwManager, commManager)` / `RegisterCommunicationFactories(commManager)` 注册；用标准名称再注册一次则以项目的为准。`commManager` 供硬件工厂闭包按 `InstanceId` 查找通讯实例。
+
 **必须实现（抽象）**
 
 | 钩子 | 说明 |
 |---|---|
 | `AppMutexId` | 项目唯一互斥体 ID |
 | `CreateDefaultParameters()` | 返回项目默认参数集（硬件配置、系统参数、用户默认） |
-| `RegisterCommunicationFactories(commManager)` | 注册项目特有的通讯实例工厂 |
-| `RegisterHardwareFactories(hwManager, commManager)` | 注册项目特有的硬件工厂；`commManager` 供硬件工厂闭包按 `InstanceId` 查找已实例化的通讯连接 |
 | `RegisterMechanismsAndStations(containerRegistry)` | 注册项目特有的机构、工站、主控（含 `IPanelIoConfig`、`ITowerLightDoWriterConfig`） |
 | `RegisterRecipes(containerRegistry)` | 注册项目特有的配方服务 |
 | `InitializeMechanismsAsync(progress)` | 按顺序初始化项目机构，返回 `true` 表示全部成功 |

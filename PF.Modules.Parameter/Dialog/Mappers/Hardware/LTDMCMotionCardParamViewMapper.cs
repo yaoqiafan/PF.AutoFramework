@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Entities.Hardware;
 using PF.Modules.Parameter.ViewModels.Models.Hardware;
 using PF.UI.Infrastructure.Mappers;
@@ -42,7 +43,7 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                     IsSimulated           = view.IsSimulated,
                     Remarks               = view.Remarks,
                     Category              = "MotionCard",
-                    ImplementationClassName = "LTDMCMotionCard",
+                    ImplementationClassName = HardwareKeys.LTDMCMotionCard,
                     ParentDeviceId        = string.Empty,
                     ConnectionParameters  = new Dictionary<string, string>
                     {

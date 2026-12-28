@@ -466,13 +466,15 @@ namespace PF.Services.Hardware
         {
             // 锁内：取工厂（_factories 读需保护）
             Func<HardwareConfig, IHardwareDevice>? factory;
+            string[] availableKeys = [];
             lock (_configLock)
             {
-                _factories.TryGetValue(config.ImplementationClassName, out factory);
+                if (!_factories.TryGetValue(config.ImplementationClassName, out factory))
+                    availableKeys = _factories.Keys.ToArray();
             }
             if (factory == null)
             {
-                _logger.Warn($"[HardwareManager] 未找到工厂 '{config.ImplementationClassName}'，跳过设备 '{config.DeviceId}'");
+                _logger.Warn($"[HardwareManager] 设备 '{config.DeviceId}'（{config.DeviceName}）的实现类 '{config.ImplementationClassName}' 不存在，已跳过。{FactoryKeyHint.Describe(config.ImplementationClassName, availableKeys)}");
               
                 progress?.Report(new SplashProgressPayload
                 {

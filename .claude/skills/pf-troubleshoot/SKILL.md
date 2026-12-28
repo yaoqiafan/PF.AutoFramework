@@ -40,7 +40,7 @@ argument-hint: "[症状 / 报警码 / 日志片段]"
 | 换项目 / 升级后参数全没了 | 配置目录名 | 两个项目 `ProjectName` 相同互相清空；老布局升级没跑 `Migrate-Config.ps1` |
 | 参数保存后重启没了 | Database 日志"参数类型…未注册""[参数清理]" | POCO 未注册或不在默认参数集，见 `pf-params` |
 | 参数读出来是 0 / false | Database 日志反序列化错误 | 系统参数没填默认值被当字符串存；值类型默认值重载陷阱，见 `pf-params` |
-| 设备在硬件页不出现 | Hardware 日志 | 工厂 key 与「实现类」不一致；设备未启用；父设备 ID 写错 |
+| 设备在硬件页不出现 | Hardware 日志 | 工厂 key 与「实现类」不一致（日志"实现类 … 不存在"会给出可用名称）；设备未启用；父设备 ID 写错 |
 | 设备连不上 | Hardware 日志"第 N 次连接"、报警 `DeviceConnectFailed` | IP / 串口 / 卡号错；仍是仿真；厂商原生库缺失（`DllNotFoundException`，进程需 x64，看是否装了 `PF.Vendor.*`） |
 | 设备掉线 / 限位不报警 | — | 机构初始化后健康监控被抑制，工站回零后没 `ResumeHealthMonitoring()` |
 | 报警显示"未定义报警 (未知代码)" | System 日志"发现未定义报警代码" | 码没加 `[AlarmInfo]`，或报警码放在动态加载的模块程序集里 |
