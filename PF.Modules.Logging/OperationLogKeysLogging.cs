@@ -59,6 +59,18 @@ namespace PF.Modules.Logging
             [Description("从磁盘读取历史日志")]
             public const string QueryHistory = nameof(QueryHistory);
 
+            /// <summary>快捷时间范围</summary>
+            [Description("按快捷时间范围查询历史日志")]
+            public const string QuickRange = nameof(QuickRange);
+
+            /// <summary>右键菜单：查看前后日志</summary>
+            [Description("查看选中日志前后的日志")]
+            public const string ShowAround = nameof(ShowAround);
+
+            /// <summary>从前后日志返回</summary>
+            [Description("从前后日志返回")]
+            public const string ExitAround = nameof(ExitAround);
+
             /// <summary>按级别筛选</summary>
             [Description("按级别筛选历史日志")]
             public const string SelectedFilterLevel = nameof(SelectedFilterLevel);

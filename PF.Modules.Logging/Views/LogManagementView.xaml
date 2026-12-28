@@ -14,9 +14,14 @@
     prism:ViewModelLocator.AutoWireViewModel="True">
 
     <UserControl.Resources>
-        <local:LogLevelToBrushConverter x:Key="LogLevelToBrushConverter" />
-        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-        <local:LogMessageDisplayConverter x:Key="LogMessageDisplayConverter" />
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/PF.UI.Infrastructure;component/Styles/PageStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <local:LogLevelToBrushConverter x:Key="LogLevelToBrushConverter" />
+            <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+            <local:LogMessageDisplayConverter x:Key="LogMessageDisplayConverter" />
+        </ResourceDictionary>
     </UserControl.Resources>
 
     <pf:TransitioningContentControl TransitionMode="Right2LeftWithFade" TransitionStoryboard="{StaticResource Right2LeftWithFadeTransition}">
@@ -43,42 +48,53 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
                     <Border
                         Grid.Row="0"
                         Margin="0,0,0,10"
-                        Padding="0,0,0,10"
+                        Padding="0,0,0,2"
                         BorderBrush="{DynamicResource BorderBrush}"
                         BorderThickness="0,0,0,1">
                         <WrapPanel Orientation="Horizontal">
-                            <StackPanel
-                                Margin="0,0,20,0"
+                            <pf:DateTimeSelector
+                                Margin="0,0,16,8"
                                 VerticalAlignment="Center"
-                                Orientation="Horizontal">
-                                <TextBlock
-                                    Margin="0,0,5,0"
-                                    VerticalAlignment="Center"
-                                    FontWeight="Bold"
-                                    Text="时间范围：" />
-                                <DatePicker Width="120" SelectedDate="{Binding StartDate}" />
-                                <TextBlock
-                                    Margin="5,0"
-                                    VerticalAlignment="Center"
-                                    Text=" - " />
-                                <DatePicker Width="120" SelectedDate="{Binding EndDate}" />
-                            </StackPanel>
+                                EndTime="{Binding EndDate, Mode=TwoWay}"
+                                Mode="Range"
+                                ShowCheckBox="False"
+                                StartTime="{Binding StartDate, Mode=TwoWay}" />
 
-                            <Button
-                                Height="30"
-                                Padding="20,0"
-                                Command="{Binding QueryHistoryCommand}"
-                                icon:ButtonIcon.Kind="Magnify"
-                                Content="从磁盘读取"
+                            <!--  查询按当前时间范围；快捷按钮改好时间后直接查询  -->
+                            <StackPanel
+                                Margin="0,0,0,8"
+                                VerticalAlignment="Center"
                                 IsEnabled="{Binding IsQuerying, Converter={StaticResource Boolean2BooleanReConverter}}"
-                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.QueryHistory}"
-                                Style="{StaticResource ButtonPrimary}" />
+                                Orientation="Horizontal">
+                                <Button
+                                    Margin="0,0,16,0"
+                                    Command="{Binding QueryHistoryCommand}"
+                                    icon:ButtonIcon.Kind="Magnify"
+                                    Content="查询"
+                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.QueryHistory}"
+                                    Style="{StaticResource Page.PrimaryButton}" />
+                                <Button
+                                    Margin="0,0,8,0"
+                                    Command="{Binding QuickRangeCommand}"
+                                    CommandParameter="10"
+                                    Content="最近 10 分钟"
+                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.QuickRange}"
+                                    Style="{StaticResource Page.Button}" />
+                                <Button
+                                    Margin="0,0,8,0"
+                                    Command="{Binding QuickRangeCommand}"
+                                    CommandParameter="60"
+                                    Content="最近 1 小时"
+                                    oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.QuickRange}"
+                                    Style="{StaticResource Page.Button}" />
+                            </StackPanel>
                         </WrapPanel>
                     </Border>
 
@@ -99,7 +115,7 @@
                                 VerticalAlignment="Center"
                                 Text="等级：" />
                             <ComboBox
-                                Width="100"
+                                Width="130"
                                 ItemsSource="{Binding FilterLevels}"
                                 oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.SelectedFilterLevel}"
                                 SelectedItem="{Binding SelectedFilterLevel}" />
@@ -113,11 +129,63 @@
                                 Margin="0,0,5,0"
                                 VerticalAlignment="Center"
                                 Text="分类：" />
-                            <ComboBox
+                            <!--  弹层打开时按钮不接收点击，否则点按钮关闭会立刻又打开  -->
+                            <ToggleButton
+                                x:Name="CategoryToggle"
                                 Width="150"
-                                ItemsSource="{Binding FilterCategories}"
-                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.SelectedFilterCategory}"
-                                SelectedItem="{Binding SelectedFilterCategory}" />
+                                IsHitTestVisible="{Binding IsOpen, ElementName=CategoryPopup, Converter={StaticResource Boolean2BooleanReConverter}}"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.SelectedFilterCategory}">
+                                <DockPanel Width="122">
+                                    <pf:PackIcon
+                                        Width="16"
+                                        Height="16"
+                                        VerticalAlignment="Center"
+                                        DockPanel.Dock="Right"
+                                        Kind="ChevronDown" />
+                                    <TextBlock
+                                        VerticalAlignment="Center"
+                                        Text="{Binding CategoryFilterText}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </ToggleButton>
+                            <Popup
+                                x:Name="CategoryPopup"
+                                AllowsTransparency="True"
+                                IsOpen="{Binding IsChecked, ElementName=CategoryToggle, Mode=TwoWay}"
+                                Placement="Bottom"
+                                PlacementTarget="{Binding ElementName=CategoryToggle}"
+                                StaysOpen="False"
+                                VerticalOffset="4">
+                                <Border
+                                    MinWidth="200"
+                                    Padding="12,8"
+                                    Background="{DynamicResource RegionBrush}"
+                                    BorderBrush="{DynamicResource BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="4">
+                                    <DockPanel>
+                                        <Button
+                                            Margin="0,8,0,0"
+                                            HorizontalAlignment="Stretch"
+                                            Command="{Binding ClearCategoryFilterCommand}"
+                                            Content="显示全部分类"
+                                            DockPanel.Dock="Bottom" />
+                                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding FilterCategories}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox
+                                                            Margin="0,5"
+                                                            HorizontalAlignment="Left"
+                                                            Content="{Binding Name}"
+                                                            IsChecked="{Binding IsChecked}" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </DockPanel>
+                                </Border>
+                            </Popup>
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
@@ -140,8 +208,32 @@
                             ToolTip="将当前筛选出的日志导出为 CSV" />
                     </Grid>
 
+                    <!--  正在看前后日志时的提示条  -->
+                    <Border
+                        Grid.Row="2"
+                        Margin="0,0,0,10"
+                        Padding="12,6"
+                        BorderBrush="{DynamicResource PrimaryBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Visibility="{Binding IsAroundMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <DockPanel>
+                            <Button
+                                Command="{Binding ExitAroundCommand}"
+                                icon:ButtonIcon.Kind="ArrowLeft"
+                                Content="{Binding ExitAroundText}"
+                                DockPanel.Dock="Right"
+                                oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.ExitAround}"
+                                Style="{StaticResource Page.Button}" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Text="{Binding AroundTitle}"
+                                TextTrimming="CharacterEllipsis" />
+                        </DockPanel>
+                    </Border>
+
                     <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
-                    <pf:SkeletonPanel Grid.Row="2" IsLoading="{Binding IsQuerying}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                    <pf:SkeletonPanel Grid.Row="3" IsLoading="{Binding IsQuerying}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
                         <DataGrid
                             pf:Empty.ShowEmpty="True"
                             x:Name="LogDataGrid"
@@ -152,6 +244,7 @@
                             HeadersVisibility="Column"
                             IsReadOnly="True"
                             ItemsSource="{Binding DataList}"
+                            SelectedItem="{Binding SelectedLog}"
                             RowHeight="NaN"
                             ScrollViewer.CanContentScroll="True"
                             SelectionMode="Extended"
@@ -169,6 +262,16 @@
                             </DataGrid.InputBindings>
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
+                                    <MenuItem
+                                        Command="{Binding PlacementTarget.DataContext.ShowAroundCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        Header="查看前后 1 分钟日志"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysLogging+LogManagementView.ShowAround}">
+                                        <MenuItem.Icon>
+                                            <pf:PackIcon Width="16" Height="16" Kind="History" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
                                     <MenuItem
                                         Command="{Binding PlacementTarget.DataContext.CopySelectedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                         CommandParameter="{Binding PlacementTarget.SelectedItems, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -200,7 +303,7 @@
 
                             <DataGrid.Columns>
                                 <DataGridTextColumn
-                                    Width="170"
+                                    Width="205"
                                     Binding="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
                                     Header="时间" />
 

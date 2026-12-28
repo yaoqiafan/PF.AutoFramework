@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Enums;
 using PF.Core.Interfaces.Alarm;
 using PF.Core.Models;
@@ -264,6 +265,8 @@ namespace PF.Modules.Alarm.ViewModels
         public DelegateCommand<AlarmRankItem> ShowRankDetailCommand { get; }
         /// <summary>保存统计图表图片的命令</summary>
         public DelegateCommand SaveChartImageCommand { get; }
+        /// <summary>打开日志查询页，显示该报警触发时间前后的日志</summary>
+        public DelegateCommand<AlarmRecord> ShowLogsCommand { get; }
         /// <summary>清除历史查询筛选条件命令</summary>
         public DelegateCommand ClearHistoryFiltersCommand { get; }
         /// <summary>清除选中报警命令</summary>
@@ -292,6 +295,7 @@ namespace PF.Modules.Alarm.ViewModels
                 .ObservesProperty(() => IsQuerying).ObservesProperty(() => IsExporting);
             SaveChartImageCommand      = new DelegateCommand(OnSaveChartImage);
             ShowRankDetailCommand      = new DelegateCommand<AlarmRankItem>(OnShowRankDetail);
+            ShowLogsCommand            = new DelegateCommand<AlarmRecord>(OnShowLogs);
             ClearHistoryFiltersCommand = new DelegateCommand(OnClearHistoryFilters);
             ClearSelectedCommand       = new DelegateCommand(OnClearSelected, CanClearSelected);
             ClearSingleAlarmCommand    = new DelegateCommand<AlarmRecord>(OnClearSingle, CanClearSingle);
@@ -388,6 +392,28 @@ namespace PF.Modules.Alarm.ViewModels
                     "请登录更高权限账号后再处理。",
                     "权限不足", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
+        }
+
+        private void OnShowLogs(AlarmRecord record)
+        {
+            if (record == null) return;
+            if (!UserService.HasPagePermission(NavigationConstants.Views.LogManagementView))
+            {
+                MessageService.ShowMessage("当前用户没有日志查询页面的权限。", "权限不足",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion, NavigationConstants.Views.LogManagementView,
+                result =>
+                {
+                    if (!result.Success) LogService?.Error($"打开日志查询页失败：{result.Exception?.Message}", "UI", result.Exception);
+                },
+                new NavigationParameters
+                {
+                    { NavigationConstants.Parameters.LogAroundTime, record.TriggerTime },
+                    { NavigationConstants.Parameters.ReturnView, NavigationConstants.Views.AlarmCenterView },
+                });
         }
 
         private void OnClearSelected()

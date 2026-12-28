@@ -28,6 +28,18 @@ namespace PF.Core.Constants
         }
 
         /// <summary>
+        /// 跨页面跳转时的导航参数名
+        /// </summary>
+        public static class Parameters
+        {
+            /// <summary>打开日志查询页时传入一个时间（DateTime），页面直接显示它前后 1 分钟的日志</summary>
+            public const string LogAroundTime = nameof(LogAroundTime);
+
+            /// <summary>从哪个页面跳转过来（视图名），目标页据此提供返回按钮</summary>
+            public const string ReturnView = nameof(ReturnView);
+        }
+
+        /// <summary>
         /// 区域导航常量
         /// </summary>
         public static class Regions

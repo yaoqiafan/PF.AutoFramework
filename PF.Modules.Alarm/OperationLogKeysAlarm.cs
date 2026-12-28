@@ -48,6 +48,10 @@ namespace PF.Modules.Alarm
             [Description("导出异常统计图片")]
             public const string ExportChartImage = nameof(ExportChartImage);
 
+            /// <summary>右键菜单：查看报警触发时的日志</summary>
+            [Description("查看报警触发时的日志")]
+            public const string ShowLogs = nameof(ShowLogs);
+
             /// <summary>重置历史查询筛选条件</summary>
             [Description("重置历史报警查询筛选条件")]
             public const string ClearHistoryFilters = nameof(ClearHistoryFilters);

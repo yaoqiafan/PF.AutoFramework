@@ -7,9 +7,11 @@ PF.AutoFramework 日志查看 Prism 模块（当前 v1.0.2），以插件 DLL �
 | 视图 | 挂载方式 | 说明 |
 |---|---|---|
 | `LogListView`（`LogListViewModel`） | `RegionManager.RegisterViewWithRegion(LoggingListRegion, ...)`，模块 `OnInitialized` 时直接挂进区域，非导航页 | 实时滚动列表，订阅 `ILogService.OnLogAdded` 事件，新日志追加即刷新 |
-| `LogManagementView`（`LogManagementViewModel`） | 侧边栏导航页（`NavigationConstants.Views.LogManagementView`） | 按日期范围 / 级别 / 分类 / 关键词过滤查询历史日志，分页展示，支持导出 |
+| `LogManagementView`（`LogManagementViewModel`） | 侧边栏导航页（`NavigationConstants.Views.LogManagementView`） | 按时间范围（精确到秒，另有「最近 10 分钟 / 1 小时」）、级别（「某级别及以上」或只看某级别）、分类（可多选）、关键词查询历史日志，分页展示，支持导出；右键「查看前后 1 分钟日志」不带筛选地显示该条前后的全部日志，可返回原结果 |
 
-历史查询走 `ILogService.QueryHistoricalLogs(LogQueryParams)`，底层直接扫描按小时滚动的日志文件，不经数据库。
+历史查询走 `ILogService.QueryHistoricalLogs(LogQueryParams)`，底层直接扫描按小时滚动的日志文件，不经数据库。文件名里的日期是程序启动那天，跨天运行时零点后的日志仍写在这个文件里，查询时已处理。
+
+从其他页面打开并直接定位到某个时间：导航到 `NavigationConstants.Views.LogManagementView`，参数带 `NavigationConstants.Parameters.LogAroundTime`（`DateTime`）和可选的 `ReturnView`（返回按钮跳回的视图名）。异常中心右键「查看当时日志」就是这样实现的。
 
 ## 日志分类（`LogCategories`）
 

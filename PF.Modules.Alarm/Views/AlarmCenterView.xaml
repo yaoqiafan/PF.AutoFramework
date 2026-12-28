@@ -221,6 +221,19 @@
                             SelectedItem="{Binding SelectedAlarm}"
                             SelectionMode="Single"
                             Sorting="OnHistorySorting">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem
+                                        Command="{Binding PlacementTarget.DataContext.ShowLogsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        Header="查看当时日志"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ShowLogs}">
+                                        <MenuItem.Icon>
+                                            <pf:PackIcon Width="16" Height="16" Kind="History" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn
                                     Width="90"
@@ -405,6 +418,19 @@
                             SelectedItem="{Binding SelectedAlarm}"
                             VirtualizingStackPanel.IsVirtualizing="True">
 
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem
+                                        Command="{Binding PlacementTarget.DataContext.ShowLogsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                        Header="查看当时日志"
+                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ShowLogs}">
+                                        <MenuItem.Icon>
+                                            <pf:PackIcon Width="16" Height="16" Kind="History" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />

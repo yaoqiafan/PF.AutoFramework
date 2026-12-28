@@ -1,10 +1,13 @@
 using Microsoft.Win32;
 using PF.Infrastructure.Logging;
 using PF.UI.Infrastructure.PrismBase;
+using PF.Core.Constants;
 using PF.Core.Entities.Logging;
+using PF.Core.Enums;
 using PF.Core.Interfaces.Logging;
 using PF.UI.Shared.Data;
 using Prism.Commands;
+using Prism.Navigation.Regions;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -40,20 +43,14 @@ namespace PF.Modules.Logging.ViewModels
             CopySelectedCommand = new DelegateCommand<IList>(CopySelected);
             ExportSelectedCommand = new DelegateCommand<IList>(ExportSelected);
             QueryHistoryCommand = new DelegateCommand(async () => await QueryHistory());
+            QuickRangeCommand = new DelegateCommand<string>(async minutes => await QueryQuickRange(minutes));
+            ShowAroundCommand = new DelegateCommand<LogEntry>(async entry => await ShowAroundEntry(entry));
+            ExitAroundCommand = new DelegateCommand(ExitAround);
+            ClearCategoryFilterCommand = new DelegateCommand(() => CheckCategories(Array.Empty<string>()));
 
-            FilterLevels = new ObservableCollection<string> { "全部" };
-            foreach (var level in Enum.GetNames(typeof(Core.Enums.LogLevel)))
-            {
-                // All 不是日志自身的级别，选了一条都查不到；上面的"全部"就是不筛选
-                if (level != nameof(Core.Enums.LogLevel.All)) FilterLevels.Add(level);
-            }
-            SelectedFilterLevel = "全部";
-
-            FilterCategories = new ObservableCollection<string> { "全部" };
-            SelectedFilterCategory = "全部";
-
-            StartDate = DateTime.Today;
-            EndDate = DateTime.Today;
+            _selectedFilterLevel = AllLevels;
+            _startDate = DateTime.Today;
+            _endDate = EndOfToday;
         }
 
         #region 数据集合
@@ -97,9 +94,12 @@ namespace PF.Modules.Logging.ViewModels
         /// <summary>翻页命令</summary>
         public DelegateCommand<FunctionEventArgs<int>> PageUpdatedCmd => new(PageUpdated);
 
+        // 前后日志不分页，否则目标正好在页边时，它前面或后面的日志会在另一页
+        private int EffectivePageSize => IsAroundMode ? int.MaxValue : PageSize;
+
         private void RecalculatePagination()
         {
-            int pages = (int)Math.Ceiling(_filteredLogs.Count / (double)PageSize);
+            int pages = (int)Math.Ceiling(_filteredLogs.Count / (double)EffectivePageSize);
             MaxPageCount = pages > 0 ? pages : 1;
             PageUpdated(new FunctionEventArgs<int>(1));
         }
@@ -112,7 +112,7 @@ namespace PF.Modules.Logging.ViewModels
 
             PageIndex = target;
             DataList.Clear();
-            foreach (var item in _filteredLogs.Skip((PageIndex - 1) * PageSize).Take(PageSize))
+            foreach (var item in _filteredLogs.Skip((PageIndex - 1) * EffectivePageSize).Take(EffectivePageSize))
                 DataList.Add(item);
 
             UpdateStatusMessage();
@@ -122,8 +122,10 @@ namespace PF.Modules.Logging.ViewModels
 
         #region 查询/筛选属性
 
+        private static DateTime EndOfToday => DateTime.Today.AddDays(1).AddSeconds(-1);
+
         private DateTime _startDate;
-        /// <summary>开始日期</summary>
+        /// <summary>开始时间（精确到秒）</summary>
         public DateTime StartDate
         {
             get => _startDate;
@@ -131,7 +133,7 @@ namespace PF.Modules.Logging.ViewModels
         }
 
         private DateTime _endDate;
-        /// <summary>结束日期</summary>
+        /// <summary>结束时间（精确到秒，含这一秒）</summary>
         public DateTime EndDate
         {
             get => _endDate;
@@ -150,8 +152,25 @@ namespace PF.Modules.Logging.ViewModels
             }
         }
 
+        private const string AllLevels = "全部";
+
+        // 选项文字 → 判断条件。排查时多半要"某级别及以上"，单看一种级别的放在后面
+        private static readonly (string Text, Func<LogLevel, bool> Match)[] LevelFilters =
+        {
+            (AllLevels, _ => true),
+            ("Info 及以上", l => l >= LogLevel.Info),
+            ("Warn 及以上", l => l >= LogLevel.Warn),
+            ("Error 及以上", l => l >= LogLevel.Error),
+            ("仅 Debug", l => l == LogLevel.Debug),
+            ("仅 Info", l => l == LogLevel.Info),
+            ("仅 Success", l => l == LogLevel.Success),
+            ("仅 Warn", l => l == LogLevel.Warn),
+            ("仅 Error", l => l == LogLevel.Error),
+            ("仅 Fatal", l => l == LogLevel.Fatal),
+        };
+
         /// <summary>日志级别过滤选项</summary>
-        public ObservableCollection<string> FilterLevels { get; }
+        public IReadOnlyList<string> FilterLevels { get; } = LevelFilters.Select(f => f.Text).ToArray();
 
         private string _selectedFilterLevel;
         /// <summary>选中的过滤级别</summary>
@@ -165,20 +184,179 @@ namespace PF.Modules.Logging.ViewModels
             }
         }
 
-        /// <summary>分类过滤选项</summary>
-        public ObservableCollection<string> FilterCategories { get; }
+        /// <summary>分类过滤选项，可多选；一个都不勾表示全部。查到过的分类一直保留</summary>
+        public ObservableCollection<LogCategoryOption> FilterCategories { get; } = new();
 
-        private string _selectedFilterCategory;
-        /// <summary>选中的过滤分类</summary>
-        public string SelectedFilterCategory
+        /// <summary>分类筛选按钮上的文字</summary>
+        public string CategoryFilterText
         {
-            get => _selectedFilterCategory;
-            set
+            get
             {
-                if (SetProperty(ref _selectedFilterCategory, value))
-                    ApplyFilterAndPaginate();
+                var names = CheckedCategories();
+                return names.Count switch { 0 => "全部", 1 => names.First(), _ => $"已选 {names.Count} 类" };
             }
         }
+
+        private HashSet<string> CheckedCategories() =>
+            FilterCategories.Where(c => c.IsChecked).Select(c => c.Name).ToHashSet();
+
+        /// <summary>只勾选指定的分类，合并成一次筛选。</summary>
+        private void CheckCategories(ICollection<string> names)
+        {
+            _suspendFilter = true;
+            foreach (var option in FilterCategories) option.IsChecked = names.Contains(option.Name);
+            _suspendFilter = false;
+            OnCategoryChecked();
+        }
+
+        private void OnCategoryChecked()
+        {
+            if (_suspendFilter) return;
+            RaisePropertyChanged(nameof(CategoryFilterText));
+            ApplyFilterAndPaginate();
+        }
+
+        private void AddCategoryOptions(IEnumerable<LogEntry> logs)
+        {
+            var known = FilterCategories.Select(c => c.Name).ToHashSet();
+            foreach (var name in logs.Select(l => l.Category).Where(c => !string.IsNullOrEmpty(c)).Distinct().Where(known.Add).ToList())
+            {
+                int index = FilterCategories.TakeWhile(c => string.CompareOrdinal(c.Name, name) < 0).Count();
+                FilterCategories.Insert(index, new LogCategoryOption(name, OnCategoryChecked));
+            }
+        }
+
+        #endregion
+
+        #region 前后日志
+
+        private const int AroundMinutes = 1;
+
+        /// <summary>进入"前后日志"之前的查询条件与结果，用来原样返回</summary>
+        private sealed record Snapshot(DateTime Start, DateTime End, string Level, string Keyword,
+            HashSet<string> Categories, List<LogEntry> Logs, int Page, LogEntry Entry);
+
+        private Snapshot? _snapshot;
+        private string? _returnView;
+
+        private string? _aroundTitle;
+        /// <summary>正在看某条日志（或某个时间）的前后日志时的提示；平时为 null</summary>
+        public string? AroundTitle
+        {
+            get => _aroundTitle;
+            private set
+            {
+                if (SetProperty(ref _aroundTitle, value)) RaisePropertyChanged(nameof(IsAroundMode));
+            }
+        }
+
+        /// <summary>是否正在看前后日志</summary>
+        public bool IsAroundMode => AroundTitle != null;
+
+        private string _exitAroundText = string.Empty;
+        /// <summary>返回按钮文字</summary>
+        public string ExitAroundText
+        {
+            get => _exitAroundText;
+            private set => SetProperty(ref _exitAroundText, value);
+        }
+
+        private LogEntry? _selectedLog;
+        /// <summary>选中的日志（多选时为第一条）</summary>
+        public LogEntry? SelectedLog
+        {
+            get => _selectedLog;
+            set => SetProperty(ref _selectedLog, value);
+        }
+
+        /// <summary>需要把某条日志滚动到可见位置时触发（UI 线程）</summary>
+        public event Action<LogEntry>? ScrollRequested;
+
+        /// <summary>带着时间参数打开本页时（如从异常中心跳转），直接显示那个时间前后的日志</summary>
+        public override async void OnNavigatedTo(NavigationContext navigationContext)
+        {
+            base.OnNavigatedTo(navigationContext);
+            var parameters = navigationContext?.Parameters;
+            if (parameters == null || !parameters.TryGetValue(NavigationConstants.Parameters.LogAroundTime, out DateTime time)) return;
+
+            parameters.TryGetValue(NavigationConstants.Parameters.ReturnView, out _returnView);
+            ExitAroundText = "返回上一页";
+            await ShowAround(time, null);
+        }
+
+        private async Task ShowAroundEntry(LogEntry entry)
+        {
+            if (entry == null || IsQuerying) return;
+            // 在前后日志里继续往前后看时，仍然返回最初的结果
+            if (!IsAroundMode)
+            {
+                _snapshot = new Snapshot(StartDate, EndDate, SelectedFilterLevel, QueryKeyword, CheckedCategories(), _allLogs, PageIndex, entry);
+                ExitAroundText = "返回原结果";
+            }
+            await ShowAround(entry.Timestamp, entry);
+        }
+
+        /// <summary>不带任何筛选条件，显示某个时间前后的全部日志，并定位到那条日志（没有指定时定位到最接近的一条）。</summary>
+        private async Task ShowAround(DateTime time, LogEntry? entry)
+        {
+            SetFilters(AllLevels, string.Empty, Array.Empty<string>());
+            StartDate = TrimToSecond(time.AddMinutes(-AroundMinutes));
+            EndDate = TrimToSecond(time.AddMinutes(AroundMinutes));
+            AroundTitle = $"{time:yyyy-MM-dd HH:mm:ss} 前后 {AroundMinutes} 分钟的全部日志";
+            await LoadLogs();
+
+            var target = entry == null ? null : _allLogs.FirstOrDefault(l =>
+                l.Timestamp == entry.Timestamp && l.Level == entry.Level && l.Category == entry.Category && l.Message == entry.Message);
+            target ??= _allLogs.MinBy(l => (l.Timestamp - time).Duration());
+            if (target != null) GoTo(target);
+        }
+
+        private void ExitAround()
+        {
+            if (IsQuerying) return;
+            if (_snapshot is not { } s)
+            {
+                if (!string.IsNullOrEmpty(_returnView))
+                    RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion, _returnView);
+                return;
+            }
+
+            LeaveAroundMode();
+            StartDate = s.Start;
+            EndDate = s.End;
+            _allLogs = s.Logs;
+            SetFilters(s.Level, s.Keyword, s.Categories);
+            PageUpdated(new FunctionEventArgs<int>(s.Page));
+            GoTo(s.Entry);
+        }
+
+        private void LeaveAroundMode()
+        {
+            _snapshot = null;
+            AroundTitle = null;
+        }
+
+        /// <summary>一次改多个筛选条件，只筛选一遍。</summary>
+        private void SetFilters(string level, string keyword, ICollection<string> categories)
+        {
+            _suspendFilter = true;
+            SelectedFilterLevel = level;
+            QueryKeyword = keyword;
+            _suspendFilter = false;
+            CheckCategories(categories);
+        }
+
+        /// <summary>翻到日志所在的页，选中并滚动到它。</summary>
+        private void GoTo(LogEntry entry)
+        {
+            int index = _filteredLogs.IndexOf(entry);
+            if (index < 0) return;
+            PageUpdated(new FunctionEventArgs<int>(index / EffectivePageSize + 1));
+            SelectedLog = entry;
+            ScrollRequested?.Invoke(entry);
+        }
+
+        private static DateTime TrimToSecond(DateTime time) => time.AddTicks(-(time.Ticks % TimeSpan.TicksPerSecond));
 
         #endregion
 
@@ -212,25 +390,34 @@ namespace PF.Modules.Logging.ViewModels
         public DelegateCommand<IList> ExportSelectedCommand { get; }
         /// <summary>查询历史日志命令</summary>
         public DelegateCommand QueryHistoryCommand { get; }
+        /// <summary>快捷时间范围命令，参数为最近多少分钟；点击后直接查询</summary>
+        public DelegateCommand<string> QuickRangeCommand { get; }
+        /// <summary>查看某条日志前后的全部日志</summary>
+        public DelegateCommand<LogEntry> ShowAroundCommand { get; }
+        /// <summary>退出前后日志，返回之前的结果或来源页面</summary>
+        public DelegateCommand ExitAroundCommand { get; }
+        /// <summary>取消分类勾选，显示全部分类</summary>
+        public DelegateCommand ClearCategoryFilterCommand { get; }
 
         #endregion
 
         #region 方法
 
+        private bool _suspendFilter;
+
         private void ApplyFilterAndPaginate()
         {
-            _filteredLogs = _allLogs.Where(OnFilterLog).ToList();
+            if (_suspendFilter) return;
+            var level = LevelFilters.FirstOrDefault(f => f.Text == SelectedFilterLevel).Match ?? (_ => true);
+            var categories = CheckedCategories();
+            _filteredLogs = _allLogs.Where(l => level(l.Level)
+                && (categories.Count == 0 || categories.Contains(l.Category))
+                && MatchKeyword(l)).ToList();
             RecalculatePagination();
         }
 
-        private bool OnFilterLog(LogEntry entry)
+        private bool MatchKeyword(LogEntry entry)
         {
-            if (SelectedFilterLevel != "全部" && entry.Level.ToString() != SelectedFilterLevel)
-                return false;
-
-            if (SelectedFilterCategory != "全部" && entry.Category != SelectedFilterCategory)
-                return false;
-
             if (!string.IsNullOrEmpty(QueryKeyword))
             {
                 bool msgMatch = entry.Message?.Contains(QueryKeyword, StringComparison.OrdinalIgnoreCase) ?? false;
@@ -259,22 +446,40 @@ namespace PF.Modules.Logging.ViewModels
         private async Task QueryHistory()
         {
             if (IsQuerying) return;
+            if (StartDate > EndDate)
+            {
+                MessageService.ShowMessage("开始时间不能晚于结束时间。", "提示");
+                return;
+            }
+            LeaveAroundMode();
+            await LoadLogs();
+        }
 
+        private async Task QueryQuickRange(string minutes)
+        {
+            if (IsQuerying || !int.TryParse(minutes, out int value)) return;
+            var now = DateTime.Now;
+            StartDate = TrimToSecond(now.AddMinutes(-value));
+            EndDate = TrimToSecond(now);
+            await QueryHistory();
+        }
+
+        /// <summary>按当前时间范围从磁盘读取，等级 / 分类 / 关键字条件保持不变。</summary>
+        private async Task LoadLogs()
+        {
             IsQuerying = true;
             QueryStatusMessage = "正在扫描文件...";
-            _allLogs.Clear();
-            _filteredLogs.Clear();
+            // 换新列表而不是清空：旧列表可能还留在 _snapshot 里等着返回
+            _allLogs = new();
+            _filteredLogs = new();
             DataList.Clear();
-            FilterCategories.Clear();
-            FilterCategories.Add("全部");
-            SelectedFilterCategory = "全部";
 
             try
             {
                 var queryParams = new LogQueryParams
                 {
-                    StartTime = StartDate.Date,
-                    EndTime = EndDate.Date.AddDays(1).AddTicks(-1),
+                    StartTime = StartDate,
+                    EndTime = EndDate.AddSeconds(1).AddTicks(-1),
                     Keyword = null,     // 全量取回，内存二次筛选
                     MaxResults = null,  // 无上限
                     OrderByDescending = true
@@ -286,18 +491,13 @@ namespace PF.Modules.Logging.ViewModels
                 {
                     _allLogs = results;
 
-                    var categories = results.Select(x => x.Category)
-                                            .Where(c => !string.IsNullOrEmpty(c))
-                                            .Distinct()
-                                            .OrderBy(c => c);
-                    foreach (var cat in categories)
-                        FilterCategories.Add(cat);
-
+                    AddCategoryOptions(results);
                     ApplyFilterAndPaginate();
                 }
                 else
                 {
-                    QueryStatusMessage = "未找到符合日期范围的记录";
+                    RecalculatePagination();
+                    QueryStatusMessage = "这段时间没有日志（超过保留天数的日志会自动删除）";
                 }
             }
             catch (Exception ex)
@@ -408,5 +608,32 @@ namespace PF.Modules.Logging.ViewModels
         }
 
         #endregion
+    }
+
+    /// <summary>日志分类的一个勾选项</summary>
+    public class LogCategoryOption : BindableBase
+    {
+        private readonly Action _checkedChanged;
+
+        /// <summary>初始化勾选项</summary>
+        public LogCategoryOption(string name, Action checkedChanged)
+        {
+            Name = name;
+            _checkedChanged = checkedChanged;
+        }
+
+        /// <summary>分类名</summary>
+        public string Name { get; }
+
+        private bool _isChecked;
+        /// <summary>是否勾选</summary>
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set
+            {
+                if (SetProperty(ref _isChecked, value)) _checkedChanged();
+            }
+        }
     }
 }

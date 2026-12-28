@@ -108,6 +108,8 @@ namespace PF.Application.Base.ViewModels
             NavigateToAlarmCenterCmd = new DelegateCommand(() =>
             {
                 CancelPendingNavigation();
+                WatchRegionNavigation();
+                _menuTargetView = NavigationConstants.Views.AlarmCenterView;
                 _currentViewName = NavigationConstants.Views.AlarmCenterView;
                 RegionManager.RequestNavigate(
                     NavigationConstants.Regions.SoftwareViewRegion,
@@ -441,8 +443,13 @@ namespace PF.Application.Base.ViewModels
         /// </summary>
         private void NavigateAfterMenuAnimation(string menuViewName, string targetView, NavigationParameters? parameters = null)
         {
-            void Navigate() => RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
-                targetView, NavigationComplete, parameters ?? new NavigationParameters());
+            void Navigate()
+            {
+                WatchRegionNavigation();
+                _menuTargetView = targetView;
+                RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
+                    targetView, NavigationComplete, parameters ?? new NavigationParameters());
+            }
 
             if (!AnimationAssist.IsEnabled)
             {
@@ -463,6 +470,27 @@ namespace PF.Application.Base.ViewModels
             };
             _pendingNavigation = timer;
             timer.Start();
+        }
+
+        private string _menuTargetView = string.Empty;
+        private bool _watchingRegion;
+
+        /// <summary>
+        /// 页面之间直接跳转（如异常中心 → 日志查询）不经过菜单：取消菜单选中，否则再点原来那一项时
+        /// 菜单认为已经选中、不会切换；同时更新当前页面名，权限与运行锁定的判断才准确。
+        /// </summary>
+        private void WatchRegionNavigation()
+        {
+            if (_watchingRegion || !RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion)) return;
+            _watchingRegion = true;
+            RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion].NavigationService.Navigated += (_, e) =>
+            {
+                string view = e.Uri.OriginalString.Split('?')[0];
+                if (view == _menuTargetView) return;
+                _menuTargetView = string.Empty;
+                _currentViewName = view;
+                SelectedMenuItem = null;
+            };
         }
 
         private void CancelPendingNavigation()

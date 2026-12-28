@@ -711,6 +711,14 @@ namespace PF.Services.Logging
                 // 获取所有日志文件
                 var allFiles = directory.GetFiles("*.log", SearchOption.AllDirectories);
 
+                // 文件名里的日期是程序启动那天：跨天运行时，零点以后的日志仍写在这个文件里，不能只按文件名判断覆盖范围。
+                // 每组最新的文件可能还在写（写入期间目录里的修改时间不会及时更新），按没有结束时间处理
+                string GroupKey(FileInfo f) => Path.Combine(f.DirectoryName ?? string.Empty, dateRegex.Replace(f.Name, string.Empty));
+                var newestFiles = allFiles.Where(f => dateRegex.IsMatch(f.Name))
+                    .GroupBy(GroupKey, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => g.OrderByDescending(f => f.Name, StringComparer.OrdinalIgnoreCase).First().FullName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
                 foreach (var file in allFiles)
                 {
                     // --- 1. 时间过滤 (Time Filter) ---
@@ -727,6 +735,8 @@ namespace PF.Services.Logging
                             // 按天分割的文件覆盖 [fileTime, fileTime + 1天)
                             // 按小时分割的文件覆盖 [fileTime, fileTime + 1小时)
                             DateTime fileEndTime = isHourly ? fileStartTime.AddHours(1) : fileStartTime.AddDays(1);
+                            if (newestFiles.Contains(file.FullName)) fileEndTime = DateTime.MaxValue;
+                            else if (file.LastWriteTime.AddSeconds(1) > fileEndTime) fileEndTime = file.LastWriteTime.AddSeconds(1);
 
                             // 判断【文件时间段】与【查询时间段】是否有交集
                             // 逻辑：如果 (文件结束时间 <= 查询开始) 或 (文件开始时间 >= 查询结束)，则无交集，跳过
