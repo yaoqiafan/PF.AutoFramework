@@ -532,7 +532,29 @@ namespace PF.Core.Constants
     49301, "Sensor input overridden")]
             public const string InputOverridden = "HW_IO_OVR_001";
         }
-    }
+
+        // ─────────────────────────────────────────────────────────────────────
+        // 本机资源占用 (SYS_RES_*) —— 公共参数打开「资源超限时报警」后才会产生，编号用 494xx
+        // ─────────────────────────────────────────────────────────────────────
+        /// <summary>本机 CPU / 内存占用相关报警代码。占用降下来后自动消除。</summary>
+        public static class SystemResource
+        {
+            /// <summary>整机 CPU 占用持续超过阈值</summary>
+            [AlarmInfo("系统异常", "CPU 占用持续过高", "CPU usage too high", AlarmSeverity.Warning,
+    "1. 报警详情列出整机占用和本程序占用;\n" +
+                "2. 打开任务管理器，关闭占用高的无关软件;\n" +
+                "3. 本程序占用高且长时间不下降时，停机后重启软件并联系开发人员;",
+    49401, "CPU usage too high")]
+            public const string CpuExceeded = "SYS_RES_001";
+
+            /// <summary>整机内存占用持续超过阈值</summary>
+            [AlarmInfo("系统异常", "内存占用持续过高", "Memory usage too high", AlarmSeverity.Warning,
+    "1. 报警详情列出整机占用和本程序占用;\n" +
+                "2. 打开任务管理器，关闭占用高的无关软件;\n" +
+                "3. 本程序占用持续上涨时，停机后重启软件并联系开发人员;",
+    49402, "Memory usage too high")]
+            public const string MemoryExceeded = "SYS_RES_002";
+        }    }
 
     
 }

@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using PF.Core.Models;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -60,7 +61,7 @@ namespace PF.Application.Base.Services
     }
 
     /// <summary>
-    /// 本机 CPU、内存、磁盘占用采集，供主窗口导航栏底部显示。只显示，不产生报警。
+    /// 本机 CPU、内存、磁盘占用采集，供主窗口导航栏底部显示；超限判断由 <see cref="ResourceThresholdWatcher"/> 根据采样结果进行。
     /// <para>在独立的后台定时器里采集，不放进主窗口的设备状态轮询：磁盘有故障时读取可能卡住很久。</para>
     /// </summary>
     public sealed class SystemResourceMonitor : BindableBase, IDisposable
@@ -80,6 +81,10 @@ namespace PF.Application.Base.Services
         private ulong _lastIdle, _lastTotal;
         private TimeSpan _lastProcessCpu;
         private long _lastTimestamp;
+        private double _elapsedSeconds;
+
+        /// <summary>CPU / 内存每次采样后在后台线程调用；须在 <see cref="Start"/> 之前设置。</summary>
+        internal ResourceThresholdWatcher? Watcher { get; set; }
 
         /// <summary>CPU 占用。</summary>
         public ResourceUsage Cpu { get; } = new("CPU");
@@ -144,6 +149,9 @@ namespace PF.Application.Base.Services
 
                 var elapsed = Stopwatch.GetElapsedTime(_lastTimestamp, timestamp).TotalMilliseconds * Environment.ProcessorCount;
                 var own = elapsed > 0 ? Math.Clamp(100 * (processCpu - _lastProcessCpu).TotalMilliseconds / elapsed, 0, 100) : 0;
+                // 间隔最多按两个采样周期算，电脑休眠的时间不计入持续时间
+                _elapsedSeconds = Math.Min(Stopwatch.GetElapsedTime(_lastTimestamp, timestamp).TotalMilliseconds, SampleIntervalMs * 2) / 1000;
+                Watcher?.Check(SystemResourceKind.Cpu, _cpuHistory.Average(), $"{own:F1}%", _elapsedSeconds);
                 Cpu.Update(percent, _cpuHistory.Average(), $"{own:F1}%",
                     $"整机 CPU：{Math.Clamp(percent, 0, 100):F0}%（近 10 秒平均 {_cpuHistory.Average():F0}%）\n本程序 CPU：{own:F1}%（占整机）\n逻辑处理器：{Environment.ProcessorCount} 个");
             }
@@ -162,6 +170,7 @@ namespace PF.Application.Base.Services
 
             var used = status.TotalPhysical - status.AvailablePhysical;
             var percent = 100d * used / status.TotalPhysical;
+            Watcher?.Check(SystemResourceKind.Memory, percent, $"{process.WorkingSet64 / GB:F2} GB", _elapsedSeconds);
             Memory.Update(percent, percent, $"{process.WorkingSet64 / GB:F2} GB",
                 $"整机内存：已用 {used / GB:F1} GB / 共 {status.TotalPhysical / GB:F1} GB\n本程序内存：{process.WorkingSet64 / GB:F2} GB（占整机 {100d * process.WorkingSet64 / status.TotalPhysical:F1}%）");
         }

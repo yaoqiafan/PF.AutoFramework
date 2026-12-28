@@ -179,7 +179,7 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 
 **品牌主色与界面密度**（公共参数「08.品牌主色」`CommonSettings.AccentColor` / 「09.界面密度」`UIDensity`，控件库 3.3.0 起）：主色存 `#RRGGBB`，空或写错都按默认绿色；只换强调色，状态色和报警等级色不变，页面引用 `PrimaryBrush` 等主题画刷即自动跟随。密度分紧凑 28 / 标准 30（默认）/ 触摸 44，页面里写死的 `Height` 不跟随，要跟随用 `{DynamicResource DefaultControlHeight}`；放控件的行用 `Height="Auto"` + `MinHeight`，不要写死，否则触摸密度下会被裁
 
-**资源占用显示**（导航栏底部）：`SystemResourceMonitor`（PF.Application.Base，`MainWindowViewModelBase.SystemResource`）每 2 秒采 CPU / 内存、30 秒采一次本地磁盘空间（CPU / 内存横条并列本程序占用，每个盘一个圆环，悬停看明细），≥ 80% 变黄、≥ 90% 变红，只显示不报警。用独立定时器，不要并进 `PollDeviceStatuses` 轮询。开关是公共参数「11.显示资源占用」
+**资源占用显示**（导航栏底部）：`SystemResourceMonitor`（PF.Application.Base，`MainWindowViewModelBase.SystemResource`）每 2 秒采 CPU / 内存、30 秒采一次本地磁盘空间（CPU / 内存横条并列本程序占用，每个盘一个圆环，悬停看明细），≥ 80% 变黄、≥ 90% 变红。用独立定时器，不要并进 `PollDeviceStatuses` 轮询。开关是公共参数「11.显示资源占用」。超限监控（`ResourceThresholdWatcher`，公共参数 12～16，与显示开关无关）：整机 CPU（近 10 秒平均）/ 内存连续超过阈值（默认 90%、30 秒）时写 Warn 日志并发布 `ResourceThresholdEvent`（`PF.UI.Infrastructure.PrismBase`，后台线程；载体 `PF.Core.Models.ResourceThresholdInfo`），低于阈值 5% 时再发一次恢复；不停机，要停机 / 暂停上料由订阅方决定。「16.资源超限时报警」默认关，打开后产生 `SYS_RES_001/002`（49401 / 49402，警告级），恢复自动清除
 
 **Prism 事件桥接**（解耦 Infrastructure 与 Prism）：
 ```

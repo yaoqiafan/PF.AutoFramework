@@ -133,6 +133,6 @@ public class ParamViewModel : RegionViewModelBase
 
 供 `PF.Infrastructure` 与 Prism 解耦——`PF.Infrastructure` 零 Prism 依赖，实际的事件桥接在 `App.xaml.cs` 中用这些 `PubSubEvent` 类型完成：
 
-`MachineStateChangedEvent` / `AlarmTriggeredEvent` / `AlarmClearedEvent` / `AlarmAcknowledgeEvent` / `HardwareResetRequestedEvent` / `SystemResetRequestedEvent` / `ReinitializeRequiredEvent` / `UserChangedEvent`。
+`MachineStateChangedEvent` / `AlarmTriggeredEvent` / `AlarmClearedEvent` / `AlarmAcknowledgeEvent` / `HardwareResetRequestedEvent` / `SystemResetRequestedEvent` / `ReinitializeRequiredEvent` / `UserChangedEvent` / `ResourceThresholdEvent`（CPU / 内存占用持续超限与恢复）。
 
 `PFDialogViewModelBase` 是弹窗类 ViewModel（配合 `PFDialogBaseWindow`）的基类；`ViewDataMapperBase`（`Mappers` 目录）是硬件/通讯参数界面常用的"实体 ↔ 界面模型"映射基类；`PermissionHelper`（`Navigation` 目录）供菜单/页面按钮做 `UserLevel` 权限过滤。

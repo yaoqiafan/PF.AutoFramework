@@ -540,6 +540,7 @@ namespace PF.Application.Base.ViewModels
             // Loaded 可能不止触发一次，重复启动会出现两条轮询循环
             if (_runningTask != null && !_runningTask.IsCompleted) return;
 
+            SystemResource.Watcher ??= new ResourceThresholdWatcher(_commonSettings, EventAggregator, _alarmService, LogService);
             SystemResource.Start();
 
             _cts = new CancellationTokenSource();

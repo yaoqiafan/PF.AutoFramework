@@ -109,6 +109,38 @@ namespace PF.Application.Base.Configuration
         [BrowsableAttribute(true)]
         public bool ShowResourceUsage { get; set; } = true;
 
+        /// <summary>
+        /// 整机 CPU / 内存占用持续超过阈值时，写日志并发布 <see cref="PF.UI.Infrastructure.PrismBase.ResourceThresholdEvent"/>。
+        /// 与是否显示资源占用无关；本组参数修改后立即生效。
+        /// </summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("12.启用资源超限监控")]
+        [BrowsableAttribute(true)]
+        public bool EnableResourceThreshold { get; set; } = true;
+
+        /// <summary>整机 CPU 占用阈值（%，按近 10 秒平均值判断）。低于阈值 5% 以上才算恢复。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("13.CPU超限阈值(%)")]
+        [BrowsableAttribute(true)]
+        public int CpuThreshold { get; set; } = 90;
+
+        /// <summary>整机内存占用阈值（%）。低于阈值 5% 以上才算恢复。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("14.内存超限阈值(%)")]
+        [BrowsableAttribute(true)]
+        public int MemoryThreshold { get; set; } = 90;
+
+        /// <summary>占用连续超过阈值多少秒才算超限。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("15.超限持续时间(秒)")]
+        [BrowsableAttribute(true)]
+        public int ResourceThresholdSeconds { get; set; } = 30;
+
+        /// <summary>资源超限时是否同时产生警告级报警（不停机，恢复后自动清除）。</summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("16.资源超限时报警")]
+        [BrowsableAttribute(true)]
+        public bool EnableResourceAlarm { get; set; } = false;
         /// <summary>操作员登录时是否播放庆祝动画。</summary>
         [CategoryAttribute("B.登录参数")]
         [DisplayNameAttribute("1.启用操作员登录动画")]
