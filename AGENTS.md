@@ -201,7 +201,7 @@ ReinitializationRequired    → ReinitializeRequiredEvent
 | **ParamService** | `RegisterParamType<TEntity, TModel>()` 显式类型映射（注意泛型顺序：实体在前、模型在后）；值未变更跳过写库；`ParamChanged` 事件携带审计信息（旧值/新值/用户/时间）；泛型约束 `where T : class`，不可直接用值类型 |
 | **AlarmService** | 复合键 `(Source, ErrorCode)` 幂等触发；`Channel<PersistJob>`（容量 10000）异步持久化；按年动态路由表 `AlarmRecord_{Year}`（含 `RuntimeMessage` 列，老表自动补列）。**`ClearAlarm` = 人工清除，会发硬件复位请求**（主控对同名报警态工站执行局部复位）；程序自动清除（自恢复、门关闭等）必须用 `ClearAlarmAutomatically`，否则会在无人操作时触发工站复位动作 |
 | **AlarmDictionaryService / AlarmPermissionService** | 报警文案只来自代码 `[AlarmInfo]`（已取消数据库扩展报警码合并加载）；清除等级 `ClearLevel`（命名参数，默认 Operator）首次写入 `AlarmDefinitions` 表后以数据库为准，在「权限管控 → 异常权限配置」修改；人为清除/复位按当前用户等级判定，复位需 ≥ 活跃报警中最高等级，程序自动清除不受控 |
-| **LogService** | 内存循环缓冲 1000 条；`Channel` 异步文件写入；按小时滚动，30 天自动清理 |
+| **LogService** | 内存循环缓冲 1000 条；`Channel` 异步文件写入；按小时滚动，30 天自动清理。Debug 始终写文件、日志查询页可查；底部实时日志默认不显示 Debug（公共参数「17.底部日志显示调试信息」`CommonSettings.ShowDebugLog` → `ILogService.ShowDebugInUI`），打开后仍受 `log_config.json` 各分类 `MinLevel` 限制 |
 | **StationSyncService** | 命名信号量跨工站协同：`WaitAsync(name, token)` / `Release(name)` / `ResetSingleSignal(name, initialCount)` |
 | **SpeechService**（PF.CommonTools） | System.Speech（SAPI5，离线）；`Speak(text, priority, source)` 入队立即返回、`SpeakAsync` 等这一句结束，全局串行，`High` 插队并打断当前普通播报；`source` 由调用方显式传入（工站名等），只进播报记录（内存 200 条 + `RecordUpdated`）；`SaveToWaveFileAsync` 用独立合成器出 WAV，不占扬声器；无语音包时 `IsAvailable=false` 全部空操作；语音/音量/语速/静音/常用语存 `speech_config.json`（防抖 500ms），调试页「语音播报调试」仅超级用户。实测打断时 System.Speech 把 `OperationCanceledException` 放进 `e.Error` 而不置 `Cancelled` |
 | **ProductionDataService** | 泛型 `RecordAsync<TData>()` POCO → JSON 非阻塞写入；`DataRecorded` 事件实时订阅；支持 Excel（NPOI）/ CSV 导出 |
@@ -287,7 +287,7 @@ Meta 有两类目标（2.7.0 起）：`net8.0-windows` / `net10.0-windows` 带�
 - **net8 目标的 EF Core 停在 9.x**：10.0.x 起 lib 仅 `net10.0`，只有 net10 目标用 EF 10。EF 10.0.16 要求 Microsoft.Extensions.* ≥ 10.0.16，所以 net10 一侧的运行时包一起升；net8 一侧保持原版本，nupkg 的 net8 依赖组不变，业务项目里固定的 10.0.10 不会触发 NU1109 降级错误。
 - **NPOI 停在 2.7.6**：2.8.0 起二进制包改用 OSMF EULA（年营收 ≥ 1 万美元的商业用户需按月付维护费，且须在 csproj 显式写 `AcceptNPOIOSMFLicense=true`），2.7.6 是最后的纯 Apache-2.0 稳定版。
 
-图表库 ScottPlot.WPF 5.1.59（MIT，带入 SkiaSharp / OpenTK）只由 `PF.Modules.Alarm` 引用（异常中心「统计图表」），随 Meta 传递到业务项目；编译时的 NU1701（`SkiaSharp.Views.WPF 3.119.0`）来自这个依赖。界面图表颜色取主题画刷、微浮雕风格下柱子带浮雕效果；导出的 PNG / Excel 固定浅色纯色。
+图表库 ScottPlot.WPF 5.1.59（MIT，带入 SkiaSharp / OpenTK）只由 `PF.Modules.Alarm` 引用（异常中心「统计图表」），随 Meta 传递到业务项目；编译时的 NU1701（`SkiaSharp.Views.WPF 3.119.0`）来自这个依赖，net8 / net10 下实测可用，已在 `Directory.Build.props` 的 `NoWarn` 里屏蔽（业务项目要各自屏蔽）。界面图表颜色取主题画刷、微浮雕风格下柱子带浮雕效果；导出的 PNG / Excel 固定浅色纯色。
 
 全局编译配置（`Directory.Build.props`）：`net8.0;net10.0` 双目标 / `Nullable=enable` / `ImplicitUsings=enable` / 抑制 ~30 个 CS8xxx + CA1416 告警。WPF 项目额外继承 `Common.Desktop.props`（`net8.0-windows;net10.0-windows` / `UseWPF=true`）。
 

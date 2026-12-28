@@ -141,6 +141,15 @@ namespace PF.Application.Base.Configuration
         [DisplayNameAttribute("16.资源超限时报警")]
         [BrowsableAttribute(true)]
         public bool EnableResourceAlarm { get; set; } = false;
+
+        /// <summary>
+        /// 主界面底部日志是否显示调试（Debug）信息。保存后对新产生的日志生效；关闭时调试信息仍写入日志文件，可在日志查询页查看。
+        /// </summary>
+        [CategoryAttribute("A.系统参数")]
+        [DisplayNameAttribute("17.底部日志显示调试信息")]
+        [BrowsableAttribute(true)]
+        public bool ShowDebugLog { get; set; } = false;
+
         /// <summary>操作员登录时是否播放庆祝动画。</summary>
         [CategoryAttribute("B.登录参数")]
         [DisplayNameAttribute("1.启用操作员登录动画")]

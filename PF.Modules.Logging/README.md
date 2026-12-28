@@ -77,3 +77,5 @@ _log.Info("送料工站开始初始化");
 ## 实时日志 UI 绑定
 
 `LogListView` 已在模块初始化时自动订阅 `ILogService.OnLogAdded` 事件并挂入区域，消费项目无需额外配置；新日志条目实时插入列表顶部（按时间倒序）。实时列表不按日期过滤，只显示内存中最近的日志，跨天也会持续刷新；查历史请用 `LogManagementView`。勾选「自动滚动」时始终停在顶部最新一条，往下滚动自动取消跟随（此时新日志不会挤走正在看的内容），滚回顶部或重新勾选即恢复跟随。
+
+实时列表默认不显示 Debug（公共参数「17.底部日志显示调试信息」，默认关闭，对应 `ILogService.ShowDebugInUI`）；打开后各分类仍按 `log_config.json` 的 `MinLevel` 过滤。Debug 始终写入文件，在 `LogManagementView` 里可以查到。

@@ -31,6 +31,12 @@ namespace PF.Core.Interfaces.Logging
         /// <summary>获取日志配置</summary>
         LogConfiguration GetConfiguration();
 
+        /// <summary>
+        /// 实时日志（<see cref="LogEntries"/> 与 <see cref="OnLogAdded"/>，即主界面底部的日志）是否包含 Debug 级别，默认 true，可随时切换，
+        /// 只影响切换之后的日志。为 true 时仍按各分类的最低级别过滤。不影响写文件和历史查询：Debug 始终落盘。
+        /// </summary>
+        bool ShowDebugInUI { get => true; set { } }
+
         /// <summary>内存日志条目</summary>
         IEnumerable<LogEntry> LogEntries { get; }
 

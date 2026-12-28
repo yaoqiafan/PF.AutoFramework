@@ -628,6 +628,7 @@ namespace PF.Application.Base
 
             containerRegistry.AddLogging();
             LogService = containerRegistry.GetContainer().Resolve<ILogService>();
+            LogService.ShowDebugInUI = commonSettings.ShowDebugLog;
             UILogger = CategoryLoggerFactory.UI(LogService);
             _dbLogger = CategoryLoggerFactory.Database(LogService);
 

@@ -23,6 +23,7 @@ namespace PF.Application.Base.ViewModels
                 // 此前不论成败都提示"保存成功"（Save 内部吞掉异常），磁盘满/无写权限时用户以为改好了
                 if (_commonSettings.Save())
                 {
+                    if (LogService != null) LogService.ShowDebugInUI = _commonSettings.ShowDebugLog;
                     // 等扩散动画放完再弹提示，否则弹窗会盖住动画
                     if (ApplyAppearance(source)) await Task.Delay(600);
                     MessageService.ShowMessage("参数保存成功！");

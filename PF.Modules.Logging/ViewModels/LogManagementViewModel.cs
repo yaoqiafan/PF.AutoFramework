@@ -43,7 +43,10 @@ namespace PF.Modules.Logging.ViewModels
 
             FilterLevels = new ObservableCollection<string> { "全部" };
             foreach (var level in Enum.GetNames(typeof(Core.Enums.LogLevel)))
-                FilterLevels.Add(level);
+            {
+                // All 不是日志自身的级别，选了一条都查不到；上面的"全部"就是不筛选
+                if (level != nameof(Core.Enums.LogLevel.All)) FilterLevels.Add(level);
+            }
             SelectedFilterLevel = "全部";
 
             FilterCategories = new ObservableCollection<string> { "全部" };

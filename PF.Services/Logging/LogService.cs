@@ -32,6 +32,9 @@ namespace PF.Services.Logging
         private const string DEFAULT_CATEGORY = "Default";
         private const string SYSTEM_CATEGORY = "System";
 
+        // log4net 没有 SUCCESS 级别。此前按 INFO 写文件，历史查询读回来就分不出成功日志
+        private static readonly Level SuccessLevel = new Level(Level.Info.Value + 5000, "SUCCESS");
+
         // 历史日志查询正则
         // 正则表达式说明：
         // ^(\d{...})          : 捕获组1 - 时间戳 (yyyy-MM-dd HH:mm:ss,fff)
@@ -85,6 +88,15 @@ namespace PF.Services.Logging
         #endregion
 
         #region 公共属性
+        private volatile bool _showDebugInUI = true;
+
+        /// <inheritdoc/>
+        public bool ShowDebugInUI
+        {
+            get => _showDebugInUI;
+            set => _showDebugInUI = value;
+        }
+
         // 注意：接口 ILogService 需要同步修改，将此处类型改为 IEnumerable 或 IReadOnlyList
         // 这里返回副本以保证线程安全
         /// <summary>
@@ -1014,6 +1026,7 @@ namespace PF.Services.Logging
         /// </summary>
         private bool ShouldShowInUI(LogLevel level, string category)
         {
+            if (level == LogLevel.Debug && !_showDebugInUI) return false;
             if (level < _configuration.MinimumLevel) return false;
             category = category ?? DEFAULT_CATEGORY;
             var config = _configuration.GetCategoryConfig(category);
@@ -1026,7 +1039,7 @@ namespace PF.Services.Logging
             {
                 LogLevel.Debug => Level.Debug,
                 LogLevel.Info => Level.Info,
-                LogLevel.Success => Level.Info,
+                LogLevel.Success => SuccessLevel,
                 LogLevel.Warn => Level.Warn,
                 LogLevel.Error => Level.Error,
                 LogLevel.Fatal => Level.Fatal,
@@ -1061,8 +1074,8 @@ namespace PF.Services.Logging
                 switch (entry.Level)
                 {
                     case LogLevel.Debug: logger.Debug(logMessage, entry.Exception); break;
-                    case LogLevel.Info:
-                    case LogLevel.Success: logger.Info(logMessage, entry.Exception); break;
+                    case LogLevel.Info: logger.Info(logMessage, entry.Exception); break;
+                    case LogLevel.Success: logger.Logger.Log(typeof(LogService), SuccessLevel, logMessage, entry.Exception); break;
                     case LogLevel.Warn: logger.Warn(logMessage, entry.Exception); break;
                     case LogLevel.Error: logger.Error(logMessage, entry.Exception); break;
                     case LogLevel.Fatal: logger.Fatal(logMessage, entry.Exception); break;
