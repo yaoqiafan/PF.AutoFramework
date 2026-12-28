@@ -3,6 +3,7 @@
   <ItemGroup>
     <PackageReference Include="NPOI" />
     <PackageReference Include="Prism.Wpf" />
+    <PackageReference Include="ScottPlot.WPF" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PF.UI.Infrastructure\PF.UI.Infrastructure.csproj" />

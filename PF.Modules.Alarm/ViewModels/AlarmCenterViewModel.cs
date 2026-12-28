@@ -165,6 +165,26 @@ namespace PF.Modules.Alarm.ViewModels
             set => SetProperty(ref _isExporting, value);
         }
 
+        private bool _isChartMode;
+        /// <summary>历史报警区显示统计图表（false 为明细表格）</summary>
+        public bool IsChartMode
+        {
+            get => _isChartMode;
+            set
+            {
+                if (SetProperty(ref _isChartMode, value) && ChartSource != null)
+                    UpdateHistoryStatusMessage();
+            }
+        }
+
+        private AlarmChartSource? _chartSource;
+        /// <summary>统计图表的数据：最近一次查询的全部结果</summary>
+        public AlarmChartSource? ChartSource
+        {
+            get => _chartSource;
+            private set => SetProperty(ref _chartSource, value);
+        }
+
         private string _historyStatusMessage = "";
         /// <summary>历史查询状态提示文本</summary>
         public string HistoryStatusMessage
@@ -206,6 +226,10 @@ namespace PF.Modules.Alarm.ViewModels
         public DelegateCommand QueryHistoryCommand        { get; }
         /// <summary>按当前筛选条件导出全部历史报警到 Excel 的命令</summary>
         public DelegateCommand ExportHistoryCommand       { get; }
+        /// <summary>点击图表排行中的一项：按该报警筛选并切回明细</summary>
+        public DelegateCommand<AlarmRankItem> ShowRankDetailCommand { get; }
+        /// <summary>保存统计图表图片的命令</summary>
+        public DelegateCommand SaveChartImageCommand { get; }
         /// <summary>清除历史查询筛选条件命令</summary>
         public DelegateCommand ClearHistoryFiltersCommand { get; }
         /// <summary>清除选中报警命令</summary>
@@ -232,6 +256,8 @@ namespace PF.Modules.Alarm.ViewModels
                 .ObservesProperty(() => IsQuerying).ObservesProperty(() => IsExporting);
             ExportHistoryCommand       = new DelegateCommand(async () => await OnExportHistoryAsync(), CanAccessHistory)
                 .ObservesProperty(() => IsQuerying).ObservesProperty(() => IsExporting);
+            SaveChartImageCommand      = new DelegateCommand(OnSaveChartImage);
+            ShowRankDetailCommand      = new DelegateCommand<AlarmRankItem>(OnShowRankDetail);
             ClearHistoryFiltersCommand = new DelegateCommand(OnClearHistoryFilters);
             ClearSelectedCommand       = new DelegateCommand(OnClearSelected, CanClearSelected);
             ClearSingleAlarmCommand    = new DelegateCommand<AlarmRecord>(OnClearSingle, CanClearSingle);
@@ -402,6 +428,7 @@ namespace PF.Modules.Alarm.ViewModels
                 _allHistoricalAlarms = await Task.Run(() => AlarmHistoryReader.ReadAllAsync(_alarmService, filter));
                 RefreshFilterDropdowns(_allHistoricalAlarms);
                 RecalculateHistoryPagination();
+                ChartSource = new AlarmChartSource(_allHistoricalAlarms, filter.StartTime, filter.EndTime, DescribeFilter(filter));
                 return filter;
             }
             catch (Exception ex)
@@ -415,6 +442,54 @@ namespace PF.Modules.Alarm.ViewModels
             {
                 IsQuerying = false;
             }
+        }
+
+        /// <summary>时间以外的筛选条件，写在导出的图片上</summary>
+        private string DescribeFilter(AlarmHistoryFilter filter)
+        {
+            var parts = new List<string>();
+            if (filter.Severity != null)           parts.Add($"等级：{SelectedSeverity}");
+            if (filter.Category != null)           parts.Add($"分类：{filter.Category}");
+            if (filter.Source != null)             parts.Add($"来源：{filter.Source}");
+            if (filter.ErrorCode != null)          parts.Add($"代码：{filter.ErrorCode}");
+            if (filter.DescriptionKeyword != null) parts.Add($"描述：{filter.DescriptionKeyword}");
+            return string.Join("  ", parts);
+        }
+
+        private void OnSaveChartImage()
+        {
+            if (ChartSource is not { Records.Count: > 0 } source) return;
+            try
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Title    = "导出异常统计图片",
+                    Filter   = "PNG 图片 (*.png)|*.png",
+                    FileName = $"异常统计_{source.StartTime:yyyyMMdd}-{source.EndTime:yyyyMMdd}_{DateTime.Now:yyyyMMddHHmmss}.png"
+                };
+                if (dialog.ShowDialog() != true) return;
+
+                File.WriteAllBytes(dialog.FileName, AlarmChartPainter.ToPng(AlarmChartPainter.RenderForExport(source)));
+
+                LogService?.Info($"[报警中心] 用户[{CurrentUserName}] 导出异常统计图片：{dialog.FileName}", "操作日志");
+                MessageService.ShowMessage($"图片已保存：\n{dialog.FileName}", "导出图片",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                LogService?.Error($"[报警中心] 导出异常统计图片失败：{ex.Message}", "Alarm", ex);
+                MessageService.ShowMessage($"导出失败：{ex.Message}", "导出图片",
+                    System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        private void OnShowRankDetail(AlarmRankItem item)
+        {
+            if (item == null || !QueryHistoryCommand.CanExecute()) return;
+            QueryErrorCode = item.ErrorCode;
+            if (AvailableSources.Contains(item.Source)) SelectedSource = item.Source;
+            IsChartMode = false;
+            QueryHistoryCommand.Execute();
         }
 
         /// <summary>导出前先按当前条件重新查询，保证报表和表格显示的是同一批数据</summary>
@@ -448,7 +523,9 @@ namespace PF.Modules.Alarm.ViewModels
                 if (dialog.ShowDialog() != true) return;
 
                 HistoryStatusMessage = $"正在导出 {records.Count} 条...";
-                await Task.Run(() => AlarmReportExporter.Export(records, dialog.FileName));
+                var chart = AlarmChartPainter.RenderForExport(
+                    new AlarmChartSource(records, filter.StartTime, filter.EndTime, DescribeFilter(filter)));
+                await Task.Run(() => AlarmReportExporter.Export(records, chart, dialog.FileName));
 
                 LogService?.Info($"[报警中心] 用户[{CurrentUserName}] 导出异常报表 {records.Count} 条：{dialog.FileName}", "操作日志");
                 MessageService.ShowMessage($"已导出 {records.Count} 条报警：\n{dialog.FileName}", "导出报表",
@@ -504,6 +581,11 @@ namespace PF.Modules.Alarm.ViewModels
             if (total == 0)
             {
                 HistoryStatusMessage = "无记录";
+                return;
+            }
+            if (IsChartMode)
+            {
+                HistoryStatusMessage = $"共 {total} 条";
                 return;
             }
             int start = (_historyPageIndex - 1) * _historyPageSize + 1;

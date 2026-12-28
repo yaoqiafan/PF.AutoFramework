@@ -10,6 +10,7 @@
     xmlns:opkeys="clr-namespace:PF.Modules.Alarm"
     xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     xmlns:sys="clr-namespace:System;assembly=mscorlib"
+    xmlns:views="clr-namespace:PF.Modules.Alarm.Views"
     xmlns:vm="clr-namespace:PF.Modules.Alarm.ViewModels"
     d:DesignHeight="900"
     d:DesignWidth="1280"
@@ -81,42 +82,51 @@
                         BorderThickness="0,0,0,1">
                         <StackPanel>
                             <!--  第一行：时间范围 + 操作按钮；窗口较窄时按钮整组换行  -->
-                            <WrapPanel>
-                                <pf:DateTimeSelector
-                                    Margin="0,0,16,8"
-                                    VerticalAlignment="Center"
-                                    EndTime="{Binding EndDate, Mode=TwoWay}"
-                                    MinDate="{Binding MinQueryDate, Mode=OneTime}"
-                                    Mode="Range"
-                                    ShowCheckBox="False"
-                                    StartTime="{Binding StartDate, Mode=TwoWay}" />
-                                <StackPanel
-                                    Margin="0,0,0,8"
-                                    VerticalAlignment="Center"
-                                    Orientation="Horizontal">
-                                    <Button
-                                        Margin="0,0,8,0"
-                                        icon:ButtonIcon.Kind="Magnify"
-                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryHistory}"
-                                        Command="{Binding QueryHistoryCommand}"
-                                        Content="查询"
-                                        Style="{StaticResource Page.PrimaryButton}" />
-                                    <Button
-                                        Margin="0,0,8,0"
-                                        icon:ButtonIcon.Kind="Refresh"
-                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearHistoryFilters}"
-                                        Command="{Binding ClearHistoryFiltersCommand}"
-                                        Content="重置"
-                                        Style="{StaticResource Page.Button}" />
-                                    <Button
-                                        icon:ButtonIcon.Kind="Export"
-                                        oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ExportHistory}"
-                                        Command="{Binding ExportHistoryCommand}"
-                                        Content="导出报表"
-                                        Style="{StaticResource Page.Button}"
-                                        ToolTip="按当前筛选条件导出全部页到 Excel，含报警明细和报警统计两张表" />
-                                </StackPanel>
-                            </WrapPanel>
+                            <DockPanel>
+                                <pf:ButtonGroup
+                                    Margin="16,0,0,8"
+                                    VerticalAlignment="Top"
+                                    DockPanel.Dock="Right">
+                                    <RadioButton Content="明细" IsChecked="{Binding IsChartMode, Converter={StaticResource Boolean2BooleanReConverter}}" />
+                                    <RadioButton Content="统计图表" IsChecked="{Binding IsChartMode}" />
+                                </pf:ButtonGroup>
+                                <WrapPanel>
+                                    <pf:DateTimeSelector
+                                        Margin="0,0,16,8"
+                                        VerticalAlignment="Center"
+                                        EndTime="{Binding EndDate, Mode=TwoWay}"
+                                        MinDate="{Binding MinQueryDate, Mode=OneTime}"
+                                        Mode="Range"
+                                        ShowCheckBox="False"
+                                        StartTime="{Binding StartDate, Mode=TwoWay}" />
+                                    <StackPanel
+                                        Margin="0,0,0,8"
+                                        VerticalAlignment="Center"
+                                        Orientation="Horizontal">
+                                        <Button
+                                            Margin="0,0,8,0"
+                                            icon:ButtonIcon.Kind="Magnify"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.QueryHistory}"
+                                            Command="{Binding QueryHistoryCommand}"
+                                            Content="查询"
+                                            Style="{StaticResource Page.PrimaryButton}" />
+                                        <Button
+                                            Margin="0,0,8,0"
+                                            icon:ButtonIcon.Kind="Refresh"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ClearHistoryFilters}"
+                                            Command="{Binding ClearHistoryFiltersCommand}"
+                                            Content="重置"
+                                            Style="{StaticResource Page.Button}" />
+                                        <Button
+                                            icon:ButtonIcon.Kind="Export"
+                                            oplog:OperationLog.Key="{x:Static opkeys:OperationLogKeysAlarm+AlarmCenterView.ExportHistory}"
+                                            Command="{Binding ExportHistoryCommand}"
+                                            Content="导出报表"
+                                            Style="{StaticResource Page.Button}"
+                                            ToolTip="按当前筛选条件导出全部页到 Excel，含报警明细、报警统计和统计图表" />
+                                    </StackPanel>
+                                </WrapPanel>
+                            </DockPanel>
 
                             <!--  第二行：其余条件，按比例占满整行  -->
                             <Grid>
@@ -194,7 +204,9 @@
                     <!--  历史记录表格  -->
                     <!--  读取数据时显示骨架屏；进入页面先占位 0.3 秒，等切页动画播完再生成表格  -->
                     <pf:SkeletonPanel Grid.Row="1" IsLoading="{Binding IsQuerying}" PlaceholderTemplate="{StaticResource SkeletonTableTemplate}" EntryDelay="300" ShowDelay="200">
+                        <Grid>
                         <DataGrid
+                            Visibility="{Binding IsChartMode, Converter={StaticResource Boolean2VisibilityReConverter}}"
                             pf:Empty.ShowEmpty="True"
                             AutoGenerateColumns="False"
                             CanUserAddRows="False"
@@ -247,6 +259,12 @@
 
                             </DataGrid.Columns>
                         </DataGrid>
+                        <views:AlarmChartsView
+                            ItemCommand="{Binding ShowRankDetailCommand}"
+                            SaveImageCommand="{Binding SaveChartImageCommand}"
+                            Source="{Binding ChartSource}"
+                            Visibility="{Binding IsChartMode, Converter={StaticResource Boolean2VisibilityConverter}}" />
+                        </Grid>
                     </pf:SkeletonPanel>
 
                 </Grid>
@@ -262,6 +280,8 @@
                         </Grid.ColumnDefinitions>
 
                         <!--  分页控件  -->
+                        <!--  分页控件会自己改 Visibility，所以在外面套一层来隐藏  -->
+                        <Grid Visibility="{Binding IsChartMode, Converter={StaticResource Boolean2VisibilityReConverter}}">
                         <pf:Pagination
                             Grid.Column="0"
                             Height="34"
@@ -275,6 +295,7 @@
                                 </pf:EventTrigger>
                             </pf:Interaction.Triggers>
                         </pf:Pagination>
+                        </Grid>
 
                         <!--  状态文本  -->
                         <TextBlock
@@ -286,6 +307,7 @@
                         <!--  每页条数  -->
                         <StackPanel
                             Grid.Column="3"
+                            Visibility="{Binding IsChartMode, Converter={StaticResource Boolean2VisibilityReConverter}}"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Orientation="Horizontal">

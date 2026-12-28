@@ -6,12 +6,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Windows.Media.Imaging;
 
 namespace PF.Modules.Alarm.History
 {
     /// <summary>
-    /// 把历史报警写成 Excel：「报警明细」逐条列出，「报警统计」按报警代码 + 来源汇总。
-    /// 时间和时长写成 Excel 的日期 / 时间值，可直接排序、筛选、求和。
+    /// 把历史报警写成 Excel：「报警明细」逐条列出，「报警统计」按报警代码 + 来源汇总次数，「统计图表」放趋势图和排行。
+    /// 时间写成 Excel 的日期值，可直接排序、筛选。
     /// </summary>
     internal static class AlarmReportExporter
     {
@@ -24,17 +25,17 @@ namespace PF.Modules.Alarm.History
         private static readonly (string Title, int Width)[] DetailColumns =
         {
             ("级别", 8), ("分类", 16), ("代码", 20), ("来源", 24), ("描述", 50),
-            ("触发时间", 21), ("清除时间", 21), ("持续时长", 13), ("排故指导", 60)
+            ("触发时间", 21), ("清除时间", 21), ("排故指导", 60)
         };
 
         private static readonly (string Title, int Width)[] SummaryColumns =
         {
             ("代码", 20), ("来源", 24), ("级别", 8), ("分类", 16), ("最近一次描述", 50),
-            ("次数", 10), ("未清除次数", 13), ("累计时长", 13), ("平均时长", 13), ("最近触发时间", 21)
+            ("次数", 10), ("未清除次数", 13), ("最近触发时间", 21)
         };
 
-        /// <summary>写出报表。<paramref name="records"/> 须按触发时间从新到旧排列</summary>
-        public static void Export(IReadOnlyList<AlarmRecord> records, string filePath)
+        /// <summary>写出报表。<paramref name="records"/> 须按触发时间从新到旧排列；<paramref name="chart"/> 须已冻结</summary>
+        public static void Export(IReadOnlyList<AlarmRecord> records, BitmapSource chart, string filePath)
         {
             if (records.Count > MaxRecords)
                 throw new InvalidOperationException($"共 {records.Count} 条，超过单个工作表上限 {MaxRecords} 条，请缩小时间范围后分次导出。");
@@ -49,6 +50,7 @@ namespace PF.Modules.Alarm.History
                     var styles = new Styles(workbook);
                     WriteDetail(workbook, styles, records);
                     WriteSummary(workbook, styles, records);
+                    WriteChart(workbook, chart);
 
                     using var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write);
                     workbook.Write(stream, leaveOpen: true);
@@ -78,8 +80,7 @@ namespace PF.Modules.Alarm.History
                 SetDate(row, 5, record.TriggerTime, styles.Date);
                 if (record.ClearTime is { } clearTime) SetDate(row, 6, clearTime, styles.Date);
                 else SetText(row, 6, "未清除", styles.Text);
-                if (GetDuration(record) is { } duration) SetDuration(row, 7, duration, styles.Duration);
-                SetText(row, 8, record.Solution, styles.Text);
+                SetText(row, 7, record.Solution, styles.Text);
             }
         }
 
@@ -88,8 +89,7 @@ namespace PF.Modules.Alarm.History
             var groups = records
                 .GroupBy(r => (r.ErrorCode, r.Source))
                 .Select(g => (Latest: g.First(), Count: g.Count(),
-                              Uncleared: g.Count(r => r.ClearTime == null),
-                              Durations: g.Select(GetDuration).OfType<TimeSpan>().ToList()))
+                              Uncleared: g.Count(r => r.ClearTime == null)))
                 .OrderByDescending(g => g.Count)
                 .ThenByDescending(g => g.Latest.TriggerTime)
                 .ToList();
@@ -98,7 +98,7 @@ namespace PF.Modules.Alarm.History
 
             for (int i = 0; i < groups.Count; i++)
             {
-                var (latest, count, uncleared, durations) = groups[i];
+                var (latest, count, uncleared) = groups[i];
                 var row = sheet.CreateRow(i + 1);
                 SetText(row, 0, latest.ErrorCode, styles.Text);
                 SetText(row, 1, latest.Source, styles.Text);
@@ -107,21 +107,33 @@ namespace PF.Modules.Alarm.History
                 SetText(row, 4, latest.Message, styles.Text);
                 row.CreateCell(5).SetCellValue(count);
                 row.CreateCell(6).SetCellValue(uncleared);
-                if (durations.Count > 0)
-                {
-                    var total = TimeSpan.FromTicks(durations.Sum(d => d.Ticks));
-                    SetDuration(row, 7, total, styles.Duration);
-                    SetDuration(row, 8, total / durations.Count, styles.Duration);
-                }
-                SetDate(row, 9, latest.TriggerTime, styles.Date);
+                SetDate(row, 7, latest.TriggerTime, styles.Date);
             }
         }
 
-        /// <summary>已清除报警的持续时长；未清除，或系统时间被往回调过（清除早于触发）时为 null</summary>
-        private static TimeSpan? GetDuration(AlarmRecord record)
-            => record.ClearTime is { } clearTime && clearTime >= record.TriggerTime
-                ? clearTime - record.TriggerTime
-                : null;
+        private static void WriteChart(IWorkbook workbook, BitmapSource chart)
+        {
+            var sheet = workbook.CreateSheet("统计图表");
+            sheet.DisplayGridlines = false;
+
+            // 列宽固定 60 像素、行高 20 像素，据此算出图片占到哪一格，保持原比例
+            const int columnPixels = 60, rowPixels = 20, emuPerPixel = 9525;
+            int width = (int)Math.Round(chart.Width), height = (int)Math.Round(chart.Height);
+            for (int i = 0; i <= width / columnPixels; i++)
+                sheet.SetColumnWidth(i, columnPixels * 256 / 7);
+            sheet.DefaultRowHeightInPoints = rowPixels * 0.75f;
+
+            int picture = workbook.AddPicture(AlarmChartPainter.ToPng(chart), PictureType.PNG);
+            var anchor = workbook.GetCreationHelper().CreateClientAnchor();
+            anchor.AnchorType = AnchorType.MoveDontResize;
+            anchor.Col1 = 0;
+            anchor.Row1 = 0;
+            anchor.Col2 = width / columnPixels;
+            anchor.Dx2 = width % columnPixels * emuPerPixel;
+            anchor.Row2 = height / rowPixels;
+            anchor.Dy2 = height % rowPixels * emuPerPixel;
+            sheet.CreateDrawingPatriarch().CreatePicture(anchor, picture);
+        }
 
         private static ISheet CreateSheet(
             IWorkbook workbook, Styles styles, string name, (string Title, int Width)[] columns, int rowCount)
@@ -153,13 +165,6 @@ namespace PF.Modules.Alarm.History
             cell.CellStyle = style;
         }
 
-        private static void SetDuration(IRow row, int column, TimeSpan value, ICellStyle style)
-        {
-            var cell = row.CreateCell(column);
-            cell.SetCellValue(value.TotalDays);
-            cell.CellStyle = style;
-        }
-
         private sealed class Styles
         {
             public Styles(IWorkbook workbook)
@@ -172,10 +177,6 @@ namespace PF.Modules.Alarm.History
                 Date = workbook.CreateCellStyle();
                 Date.DataFormat = format.GetFormat("yyyy-mm-dd hh:mm:ss");
 
-                // [h] 让超过 24 小时的时长继续累加显示，而不是从 0 重新开始
-                Duration = workbook.CreateCellStyle();
-                Duration.DataFormat = format.GetFormat("[h]:mm:ss");
-
                 var font = workbook.CreateFont();
                 font.IsBold = true;
                 Header = workbook.CreateCellStyle();
@@ -185,7 +186,6 @@ namespace PF.Modules.Alarm.History
             public ICellStyle Header { get; }
             public ICellStyle Text { get; }
             public ICellStyle Date { get; }
-            public ICellStyle Duration { get; }
         }
     }
 }

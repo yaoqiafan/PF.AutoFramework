@@ -285,6 +285,8 @@ Meta 有两类目标（2.7.0 起）：`net8.0-windows` / `net10.0-windows` 带�
 - **net8 目标的 EF Core 停在 9.x**：10.0.x 起 lib 仅 `net10.0`，只有 net10 目标用 EF 10。EF 10.0.16 要求 Microsoft.Extensions.* ≥ 10.0.16，所以 net10 一侧的运行时包一起升；net8 一侧保持原版本，nupkg 的 net8 依赖组不变，业务项目里固定的 10.0.10 不会触发 NU1109 降级错误。
 - **NPOI 停在 2.7.6**：2.8.0 起二进制包改用 OSMF EULA（年营收 ≥ 1 万美元的商业用户需按月付维护费，且须在 csproj 显式写 `AcceptNPOIOSMFLicense=true`），2.7.6 是最后的纯 Apache-2.0 稳定版。
 
+图表库 ScottPlot.WPF 5.1.59（MIT，带入 SkiaSharp / OpenTK）只由 `PF.Modules.Alarm` 引用（异常中心「统计图表」），随 Meta 传递到业务项目；编译时的 NU1701（`SkiaSharp.Views.WPF 3.119.0`）来自这个依赖。界面图表颜色取主题画刷、微浮雕风格下柱子带浮雕效果；导出的 PNG / Excel 固定浅色纯色。
+
 全局编译配置（`Directory.Build.props`）：`net8.0;net10.0` 双目标 / `Nullable=enable` / `ImplicitUsings=enable` / 抑制 ~30 个 CS8xxx + CA1416 告警。WPF 项目额外继承 `Common.Desktop.props`（`net8.0-windows;net10.0-windows` / `UseWPF=true`）。
 
 **目标框架选择**（`PFDotNet`，定义在 `Directory.Build.props`，取值校验在 `Directory.Build.targets`）：
