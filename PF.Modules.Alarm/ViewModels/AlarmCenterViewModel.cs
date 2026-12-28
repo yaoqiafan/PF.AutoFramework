@@ -9,9 +9,11 @@ using Prism.Navigation.Regions;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Threading;
 
 namespace PF.Modules.Alarm.ViewModels
 {
@@ -31,16 +33,18 @@ namespace PF.Modules.Alarm.ViewModels
         /// <summary>当前活跃报警列表</summary>
         public ObservableCollection<AlarmRecord> ActiveAlarms { get; } = new();
 
-        // 历史查询三层结构：全量缓存 → 当前页显示
+        // 历史查询三层结构：全量缓存（从新到旧，图表和导出用）→ 按表头排序后的全量 → 当前页显示
         private List<AlarmRecord> _allHistoricalAlarms = new();
+        private List<AlarmRecord> _sortedHistoricalAlarms = new();
+        private (string Member, ListSortDirection Direction)? _historySort;
 
         /// <summary>当前页历史报警（DataGrid 数据源）</summary>
         public ObservableCollection<AlarmRecord> HistoricalAlarms { get; } = new();
 
         // ── 历史查询过滤条件 ──────────────────────────────────────────────────
 
-        // 默认范围：今年 1 月 1 日到今天结束
-        private static DateTime DefaultStartDate => new(DateTime.Now.Year, 1, 1);
+        // 默认范围：近 7 天（含今天）
+        private static DateTime DefaultStartDate => DateTime.Today.AddDays(-6);
         private static DateTime DefaultEndDate => DateTime.Today.AddDays(1).AddSeconds(-1);
 
         // 最近一次填入的默认范围，用来判断用户有没有改过时间
@@ -172,8 +176,9 @@ namespace PF.Modules.Alarm.ViewModels
             get => _isChartMode;
             set
             {
-                if (SetProperty(ref _isChartMode, value) && ChartSource != null)
-                    UpdateHistoryStatusMessage();
+                if (!SetProperty(ref _isChartMode, value)) return;
+                if (ChartSource != null) UpdateHistoryStatusMessage();
+                if (value) LeaveRankDetail();
             }
         }
 
@@ -193,7 +198,35 @@ namespace PF.Modules.Alarm.ViewModels
             set => SetProperty(ref _historyStatusMessage, value);
         }
 
+        // ── 活跃报警概况 ─────────────────────────────────────────────────────
+
+        // 只在本页显示期间走，用来刷新"已持续"
+        private readonly DispatcherTimer _clockTimer;
+
+        private DateTime _now = DateTime.Now;
+        /// <summary>当前时间，每秒更新，用来计算活跃报警已持续多久</summary>
+        public DateTime Now
+        {
+            get => _now;
+            private set => SetProperty(ref _now, value);
+        }
+
+        /// <summary>活跃报警卡片标题，带各等级数量</summary>
+        public string ActiveAlarmsHeader => ActiveAlarms.Count == 0
+            ? "活跃报警"
+            : $"活跃报警（{string.Join(" · ", ActiveAlarms.GroupBy(r => r.Severity).OrderByDescending(g => g.Key).Select(g => $"{g.First().SeverityDisplay} {g.Count()}"))}）";
+
         // ── 选中的报警（联动 SOP 看板） ─────────────────────────────────────
+
+        private const int RecurrenceDays = 30;
+
+        private string _recurrenceText = "";
+        /// <summary>选中的报警是 30 天内第几次发生、上次是什么时候；没有选中或还没查到时为空</summary>
+        public string RecurrenceText
+        {
+            get => _recurrenceText;
+            private set => SetProperty(ref _recurrenceText, value);
+        }
 
         private AlarmRecord? _selectedAlarm;
         /// <summary>获取或设置选中的报警记录</summary>
@@ -207,6 +240,7 @@ namespace PF.Modules.Alarm.ViewModels
                     RaisePropertyChanged(nameof(SelectedSolution));
                     RaisePropertyChanged(nameof(HasSelectedAlarm));
                     ClearSelectedCommand.RaiseCanExecuteChanged();
+                    _ = LoadRecurrenceAsync(value);
                 }
             }
         }
@@ -279,6 +313,10 @@ namespace PF.Modules.Alarm.ViewModels
 
             foreach (var record in _alarmService.ActiveAlarms)
                 ActiveAlarms.Add(record);
+            ActiveAlarms.CollectionChanged += (_, _) => RaisePropertyChanged(nameof(ActiveAlarmsHeader));
+
+            _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _clockTimer.Tick += (_, _) => Now = DateTime.Now;
         }
 
         // ── 导航生命周期 ──────────────────────────────────────────────────────
@@ -288,6 +326,22 @@ namespace PF.Modules.Alarm.ViewModels
 
         /// <summary>本实例依赖 IsNavigationTarget 复用，必须保留在 Region 中才可能被匹配到。</summary>
         public override bool KeepAlive => true;
+
+        /// <summary>进入页面：开始计时并自动查询。正在翻看后面的页时不查，以免丢掉翻到的位置</summary>
+        public override void OnNavigatedTo(NavigationContext navigationContext)
+        {
+            base.OnNavigatedTo(navigationContext);
+            Now = DateTime.Now;
+            _clockTimer.Start();
+            if (HistoryPageIndex == 1 && CanAccessHistory()) _ = OnQueryHistoryAsync();
+        }
+
+        /// <summary>离开页面：实例常驻，停掉计时</summary>
+        public override void OnNavigatedFrom(NavigationContext navigationContext)
+        {
+            _clockTimer.Stop();
+            base.OnNavigatedFrom(navigationContext);
+        }
 
         // ── EventAggregator 回调（已在 UI 线程） ──────────────────────────────
 
@@ -312,7 +366,21 @@ namespace PF.Modules.Alarm.ViewModels
 
         private void OnClearAll()
         {
-            var (cleared, skipped) = _alarmPermission.ClearAllAuthorized();
+            // 只清确认框里列出的这一批：确认期间新来的报警操作员还没看过，不能一起清掉
+            var records = ActiveAlarms.ToList();
+            var allowed = records.Where(_alarmPermission.CanClear).ToList();
+            int skipped = records.Count - allowed.Count, cleared = 0;
+            if (allowed.Count > 0)
+            {
+                if (!ConfirmClear(allowed)) return;
+                foreach (var record in allowed.Where(_alarmPermission.CanClear))
+                {
+                    ClearAndLog(record);
+                    cleared++;
+                }
+                skipped = records.Count - cleared;
+            }
+
             if (skipped > 0)
             {
                 MessageService.ShowMessage(
@@ -337,8 +405,34 @@ namespace PF.Modules.Alarm.ViewModels
 
         private bool CanClearSingle(AlarmRecord record) => record != null && _alarmPermission.CanClear(record);
 
-        /// <summary>执行前再校验一次：按钮状态刷新与用户切换之间可能有时间差</summary>
+        /// <summary>
+        /// 清除前确认。人工清除会发出硬件复位请求，主控对处于报警态的来源工站执行复位，机构可能动作，
+        /// 所以要列出来源并提醒确认现场安全。
+        /// </summary>
+        private bool ConfirmClear(IReadOnlyList<AlarmRecord> records)
+        {
+            const int maxSources = 8;
+            var sources = records.Select(r => r.Source).Distinct().ToList();
+            var sourceText = string.Join("、", sources.Take(maxSources)) + (sources.Count > maxSources ? $" 等 {sources.Count} 个" : string.Empty);
+            var target = records.Count == 1 ? $"清除报警「{records[0].Message}」" : $"清除 {records.Count} 条报警";
+
+            bool confirmed = false;
+            MessageService.ShowMessage(
+                $"{target}\n来源：{sourceText}\n\n" +
+                "来源工站如果处于报警状态，清除后会执行复位，轴和气缸可能动作。\n请确认设备周围安全，是否继续？",
+                "清除报警", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning,
+                result => confirmed = result == ButtonResult.Yes);
+            return confirmed;
+        }
+
         private void ClearWithPermission(AlarmRecord record)
+        {
+            // 执行前再校验一次：按钮状态刷新与用户切换之间可能有时间差，确认框打开期间也可能换了用户
+            if (CheckClearPermission(record) && ConfirmClear(new[] { record }) && CheckClearPermission(record))
+                ClearAndLog(record);
+        }
+
+        private bool CheckClearPermission(AlarmRecord record)
         {
             if (!_alarmPermission.CanClear(record))
             {
@@ -346,9 +440,13 @@ namespace PF.Modules.Alarm.ViewModels
                     $"清除报警「{record.Message}」需要「{_alarmPermission.GetRequiredLevel(record.ErrorCode).ToDisplayName()}」及以上权限，" +
                     $"当前用户为「{_alarmPermission.CurrentUserLevel.ToDisplayName()}」。",
                     "权限不足", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
-                return;
+                return false;
             }
+            return true;
+        }
 
+        private void ClearAndLog(AlarmRecord record)
+        {
             LogService.Info(
                 $"[报警处理] 用户[{CurrentUserName}] 清除报警 | 报警：{record.Message} | 代码：{record.ErrorCode} | 来源：{record.Source}",
                 "操作日志");
@@ -425,8 +523,10 @@ namespace PF.Modules.Alarm.ViewModels
                 var filter = BuildHistoryFilter();
 
                 // SQLite 的异步接口实际是同步执行，放到后台线程，避免数据多时界面卡住
-                _allHistoricalAlarms = await Task.Run(() => AlarmHistoryReader.ReadAllAsync(_alarmService, filter));
-                RefreshFilterDropdowns(_allHistoricalAlarms);
+                var result = await Task.Run(() => AlarmHistoryReader.ReadAllAsync(_alarmService, filter));
+                _allHistoricalAlarms = result.Records;
+                RefreshFilterDropdowns(result);
+                ApplyHistorySort();
                 RecalculateHistoryPagination();
                 ChartSource = new AlarmChartSource(_allHistoricalAlarms, filter.StartTime, filter.EndTime, DescribeFilter(filter));
                 return filter;
@@ -441,6 +541,26 @@ namespace PF.Modules.Alarm.ViewModels
             finally
             {
                 IsQuerying = false;
+                RunPendingQuery();
+            }
+        }
+
+        /// <summary>查询选中的报警 30 天内是第几次发生，只作参考，失败时不显示</summary>
+        private async Task LoadRecurrenceAsync(AlarmRecord? alarm)
+        {
+            RecurrenceText = "";
+            if (alarm == null) return;
+            try
+            {
+                var (count, lastTime) = await Task.Run(() => AlarmHistoryReader.ReadPreviousAsync(_alarmService, alarm, RecurrenceDays));
+                if (!ReferenceEquals(alarm, _selectedAlarm)) return; // 查询期间又选了别的报警
+                RecurrenceText = lastTime == null
+                    ? $"{RecurrenceDays} 天内首次发生"
+                    : $"{RecurrenceDays} 天内第 {count + 1} 次，上次 {lastTime:yyyy-MM-dd HH:mm:ss}";
+            }
+            catch (Exception ex)
+            {
+                LogService?.Warn($"[报警中心] 查询报警发生次数失败：{ex.Message}", "Alarm");
             }
         }
 
@@ -483,12 +603,39 @@ namespace PF.Modules.Alarm.ViewModels
             }
         }
 
+        // 从排行点进明细时临时加的代码 / 来源条件，以及加之前的值；回到图表时还原，否则条件留着，排行只剩这一条
+        private (string? Code, string Source, string? OldCode, string OldSource)? _rankDetail;
+        private bool _queryAgain;
+
         private void OnShowRankDetail(AlarmRankItem item)
         {
             if (item == null || !QueryHistoryCommand.CanExecute()) return;
+            var (oldCode, oldSource) = (QueryErrorCode, SelectedSource);
             QueryErrorCode = item.ErrorCode;
             if (AvailableSources.Contains(item.Source)) SelectedSource = item.Source;
+            _rankDetail = (QueryErrorCode, SelectedSource, oldCode, oldSource);
             IsChartMode = false;
+            QueryHistoryCommand.Execute();
+        }
+
+        /// <summary>从明细回到图表：还原点排行之前的条件并重新查询。期间用户自己改过代码或来源的，按用户的条件</summary>
+        private void LeaveRankDetail()
+        {
+            if (_rankDetail is not { } detail) return;
+            _rankDetail = null;
+            if (QueryErrorCode != detail.Code || SelectedSource != detail.Source) return;
+
+            QueryErrorCode = detail.OldCode;
+            SelectedSource = detail.OldSource;
+            _queryAgain = true;
+            RunPendingQuery();
+        }
+
+        /// <summary>上一次查询或导出还没结束时先记下，结束后再查</summary>
+        private void RunPendingQuery()
+        {
+            if (!_queryAgain || !CanAccessHistory()) return;
+            _queryAgain = false;
             QueryHistoryCommand.Execute();
         }
 
@@ -543,9 +690,46 @@ namespace PF.Modules.Alarm.ViewModels
             finally
             {
                 IsExporting = false;
+                RunPendingQuery();
                 if (HistoryStatusMessage.StartsWith("正在导出", StringComparison.Ordinal)) UpdateHistoryStatusMessage();
             }
         }
+
+        // ── 排序 ─────────────────────────────────────────────────────────────
+
+        /// <summary>按表头对全部查询结果排序（不只是当前页），回到第一页；重新查询后保持这个排序</summary>
+        public void SortHistory(string member, ListSortDirection direction)
+        {
+            _historySort = (member, direction);
+            ApplyHistorySort();
+            RecalculateHistoryPagination();
+        }
+
+        private void ApplyHistorySort()
+        {
+            if (_historySort is not { } sort)
+            {
+                _sortedHistoricalAlarms = _allHistoricalAlarms;
+                return;
+            }
+
+            Func<AlarmRecord, object?> key = sort.Member switch
+            {
+                nameof(AlarmRecord.Severity)  => r => r.Severity,
+                nameof(AlarmRecord.Category)  => r => r.Category,
+                nameof(AlarmRecord.ErrorCode) => r => r.ErrorCode,
+                nameof(AlarmRecord.Source)    => r => r.Source,
+                nameof(AlarmRecord.Message)   => r => r.Message,
+                nameof(AlarmRecord.ClearTime) => r => r.ClearTime,
+                _                             => r => r.TriggerTime
+            };
+
+            // 稳定排序：值相同的仍按触发时间从新到旧
+            _sortedHistoricalAlarms = (sort.Direction == ListSortDirection.Ascending
+                ? _allHistoricalAlarms.OrderBy(key)
+                : _allHistoricalAlarms.OrderByDescending(key)).ToList();
+        }
+
         // ── 分页方法 ──────────────────────────────────────────────────────────
 
         private void OnHistoryPageUpdated(FunctionEventArgs<int> e)
@@ -566,7 +750,7 @@ namespace PF.Modules.Alarm.ViewModels
 
         private void ApplyHistoryPage(int pageIndex)
         {
-            var page = _allHistoricalAlarms
+            var page = _sortedHistoricalAlarms
                 .Skip((pageIndex - 1) * HistoryPageSize)
                 .Take(HistoryPageSize);
 
@@ -593,30 +777,32 @@ namespace PF.Modules.Alarm.ViewModels
             HistoryStatusMessage = $"共 {total} 条，显示第 {start}–{end} 条";
         }
 
-        private void RefreshFilterDropdowns(IReadOnlyList<AlarmRecord> results)
+        private void RefreshFilterDropdowns(AlarmHistoryResult result)
         {
             var currentCategory = SelectedCategory;
             var currentSource   = SelectedSource;
 
-            AvailableCategories.Clear();
-            AvailableCategories.Add("全部");
-            foreach (var cat in results.Select(r => r.Category).Where(c => !string.IsNullOrEmpty(c)).Distinct().OrderBy(c => c))
-                AvailableCategories.Add(cat!);
+            FillOptions(AvailableCategories, result.Categories, currentCategory);
+            FillOptions(AvailableSources,    result.Sources,    currentSource);
 
-            AvailableSources.Clear();
-            AvailableSources.Add("全部");
-            foreach (var src in results.Select(r => r.Source).Where(s => !string.IsNullOrEmpty(s)).Distinct().OrderBy(s => s))
-                AvailableSources.Add(src!);
-
-            SelectedCategory = AvailableCategories.Contains(currentCategory) ? currentCategory : "全部";
-            SelectedSource   = AvailableSources.Contains(currentSource)      ? currentSource   : "全部";
+            SelectedCategory = currentCategory;
+            SelectedSource   = currentSource;
         }
 
+        /// <summary>只增不减：缩短时间范围后，之前出现过的选项仍然保留</summary>
+        private static void FillOptions(ObservableCollection<string> options, IReadOnlyList<string> names, string current)
+        {
+            var all = options.Concat(names).Append(current).Where(n => n != "全部").Distinct().OrderBy(n => n).ToList();
+            options.Clear();
+            options.Add("全部");
+            foreach (var name in all) options.Add(name);
+        }
         // ── 清理 ─────────────────────────────────────────────────────────────
 
         /// <summary>销毁 ViewModel 并取消事件订阅</summary>
         public override void Destroy()
         {
+            _clockTimer.Stop();
             EventAggregator.GetEvent<AlarmTriggeredEvent>().Unsubscribe(OnAlarmTriggered);
             EventAggregator.GetEvent<AlarmClearedEvent>().Unsubscribe(OnAlarmCleared);
             base.Destroy();

@@ -1,4 +1,6 @@
 using PF.Core.Attributes;
+using PF.Modules.Alarm.ViewModels;
+using System.ComponentModel;
 using System.Windows.Controls;
 
 namespace PF.Modules.Alarm.Views
@@ -21,6 +23,20 @@ namespace PF.Modules.Alarm.Views
         public AlarmCenterView()
         {
             InitializeComponent();
+        }
+
+        /// <summary>表格只绑定了当前页，默认排序只会排这一页；改为由 ViewModel 对全部结果排序</summary>
+        private void OnHistorySorting(object sender, DataGridSortingEventArgs e)
+        {
+            e.Handled = true;
+            if (DataContext is not AlarmCenterViewModel vm) return;
+
+            var direction = e.Column.SortDirection == ListSortDirection.Ascending
+                ? ListSortDirection.Descending
+                : ListSortDirection.Ascending;
+            foreach (var column in ((DataGrid)sender).Columns) column.SortDirection = null;
+            e.Column.SortDirection = direction;
+            vm.SortHistory(e.Column.SortMemberPath, direction);
         }
     }
 }

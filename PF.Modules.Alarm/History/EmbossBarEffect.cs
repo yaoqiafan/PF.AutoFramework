@@ -40,25 +40,26 @@ namespace PF.Modules.Alarm.History
         public void Render(RenderPack rp)
         {
             using var paint = new SKPaint { IsAntialias = true };
-            using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.5f);
+            using var blur = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.2f);
 
             foreach (var bar in _bars.Bars)
             {
                 if (bar.Value <= 0) continue;
                 var rect = GetRect(bar);
-                float opacity = bar.FillColor.A / 255f;   // 悬停时变淡的柱子，效果跟着变淡
+                if (rect.Right < rp.DataRect.Left || rect.Left > rp.DataRect.Right) continue;   // 横移到画面外的不画
+                float opacity = MathF.Sqrt(bar.FillColor.A / 255f);   // 浅色柱子（展开的下级、悬停时变淡的）效果跟着变淡，但仍看得出立体感
 
                 if (_isShadow)
                 {
                     paint.MaskFilter = blur;
-                    paint.Color = _shadow.WithAlpha((byte)(_shadow.Alpha * opacity));
-                    rp.Canvas.DrawRect(SKRect.Create(rect.Left + 1.5f, rect.Top + 1.5f, rect.Width, rect.Height), paint);
+                    paint.Color = _shadow.WithAlpha((byte)Math.Min(255, _shadow.Alpha * 1.8f * opacity));
+                    rp.Canvas.DrawRect(SKRect.Create(rect.Left + 2.5f, rect.Top + 2.5f, rect.Width, rect.Height), paint);
                     continue;
                 }
 
                 var end = _horizontal ? new SKPoint(rect.Left, rect.Bottom) : new SKPoint(rect.Right, rect.Top);
                 using (var shader = SKShader.CreateLinearGradient(new SKPoint(rect.Left, rect.Top), end,
-                           new[] { White(0.20f), White(0f), Black(0f), Black(0.18f) }, new[] { 0f, 0.45f, 0.55f, 1f }, SKShaderTileMode.Clamp))
+                           new[] { White(0.42f), White(0.05f), Black(0.05f), Black(0.38f) }, new[] { 0f, 0.45f, 0.55f, 1f }, SKShaderTileMode.Clamp))
                 {
                     paint.Style = SKPaintStyle.Fill;
                     paint.Color = SKColors.Black;
@@ -67,13 +68,17 @@ namespace PF.Modules.Alarm.History
                     paint.Shader = null;
                 }
 
-                // 上边和左边各一条细高光
+                // 上边和左边各一条细高光，下边和右边各一条暗线
                 paint.Style = SKPaintStyle.Stroke;
                 paint.StrokeWidth = 1;
-                paint.Color = White(0.35f);
+                paint.Color = White(0.6f);
                 rp.Canvas.DrawLine(rect.Left, rect.Top + 0.5f, rect.Right, rect.Top + 0.5f, paint);
                 if (!_horizontal)
                     rp.Canvas.DrawLine(rect.Left + 0.5f, rect.Top + 1, rect.Left + 0.5f, rect.Bottom, paint);
+                paint.Color = Black(0.35f);
+                rp.Canvas.DrawLine(rect.Right - 0.5f, rect.Top + 1, rect.Right - 0.5f, rect.Bottom, paint);
+                if (_horizontal)
+                    rp.Canvas.DrawLine(rect.Left, rect.Bottom - 0.5f, rect.Right - 1, rect.Bottom - 0.5f, paint);
 
                 SKColor White(float a) => SKColors.White.WithAlpha((byte)(255 * a * opacity));
                 SKColor Black(float a) => SKColors.Black.WithAlpha((byte)(255 * a * opacity));

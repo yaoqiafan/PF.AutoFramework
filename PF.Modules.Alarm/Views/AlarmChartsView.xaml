@@ -5,6 +5,7 @@
     xmlns:icon="clr-namespace:PF.UI.Infrastructure.Controls;assembly=PF.UI.Infrastructure"
     xmlns:opkeys="clr-namespace:PF.Modules.Alarm"
     xmlns:oplog="clr-namespace:PF.UI.Infrastructure.Operation;assembly=PF.UI.Infrastructure"
+    xmlns:pf="clr-namespace:PF.UI.Controls;assembly=PF.UI.Controls"
     xmlns:scott="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF">
     <Grid>
         <Grid.ColumnDefinitions>
@@ -17,19 +18,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock
-            x:Name="TrendTitle"
-            VerticalAlignment="Center"
-            FontWeight="SemiBold"
-            Foreground="{DynamicResource PrimaryTextBrush}" />
-        <scott:WpfPlot x:Name="TrendPlot" Grid.Row="1" />
-
-        <DockPanel Grid.Column="2" LastChildFill="False">
-            <TextBlock
-                x:Name="RankTitle"
-                VerticalAlignment="Center"
-                FontWeight="SemiBold"
-                Foreground="{DynamicResource PrimaryTextBrush}" />
+        <DockPanel>
             <Button
                 x:Name="SaveImageButton"
                 icon:ButtonIcon.Kind="Export"
@@ -37,16 +26,128 @@
                 Command="{Binding SaveImageCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                 Content="导出图片"
                 DockPanel.Dock="Right"
-                ToolTip="把趋势图和完整排行保存成一张 PNG 图片（固定浅色）" />
+                ToolTip="把趋势图、类别 / 来源 / 等级排行和完整的报警排行保存成一张 PNG 图片（固定浅色）" />
+            <TextBlock
+                x:Name="TrendTitle"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource PrimaryTextBrush}"
+                TextTrimming="CharacterEllipsis" />
         </DockPanel>
-        <!--  列出全部报警，图的高度随条数增加，超出时滚动查看  -->
+        <!--  一屏最多显示一个月，更长的范围用滚动条或滚轮横移，纵坐标保持不动  -->
+        <DockPanel x:Name="TrendArea" Grid.Row="1">
+            <ScrollBar
+                x:Name="TrendScroll"
+                DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                Style="{DynamicResource ScrollBarBaseStyle}"
+                ValueChanged="OnTrendScrolled"
+                Visibility="Collapsed" />
+            <scott:WpfPlot x:Name="TrendPlot" />
+        </DockPanel>
+
+        <DockPanel Grid.Column="2" LastChildFill="False">
+            <TextBlock
+                x:Name="RankTitle"
+                VerticalAlignment="Center"
+                FontWeight="SemiBold"
+                Foreground="{DynamicResource PrimaryTextBrush}" />
+            <pf:ButtonGroup
+                Margin="8,0"
+                VerticalAlignment="Center"
+                DockPanel.Dock="Right">
+                <RadioButton
+                    x:Name="ByCategoryButton"
+                    Checked="OnRankModeChanged"
+                    Content="类别"
+                    IsChecked="True"
+                    ToolTip="按报警分类汇总，看出了什么问题；点击一类展开具体报警" />
+                <RadioButton
+                    x:Name="BySourceButton"
+                    Checked="OnRankModeChanged"
+                    Content="来源"
+                    ToolTip="按来源（工站 / 模组 / 设备）汇总，看哪里问题多；点击展开具体报警" />
+                <RadioButton
+                    x:Name="BySeverityButton"
+                    Checked="OnRankModeChanged"
+                    Content="等级"
+                    ToolTip="按等级汇总，从高到低；点击展开具体报警" />
+                <RadioButton
+                    Checked="OnRankModeChanged"
+                    Content="报警"
+                    ToolTip="列出每一种报警" />
+            </pf:ButtonGroup>
+        </DockPanel>
+        <!--  列出全部分组或报警，图的高度随行数增加，超出时滚动查看  -->
         <ScrollViewer
             x:Name="RankScroll"
             Grid.Row="1"
             Grid.Column="2"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
-            <scott:WpfPlot x:Name="RankPlot" VerticalAlignment="Top" />
+            <Grid
+                x:Name="RankArea"
+                VerticalAlignment="Top"
+                Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="176" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <!--  名称：分组用粗体大字带展开箭头，具体报警缩进、字小、颜色浅  -->
+                <ItemsControl
+                    x:Name="RankNames"
+                    Margin="0,12,8,0"
+                    IsHitTestVisible="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Height="28">
+                                <pf:PackIcon
+                                    x:Name="Arrow"
+                                    Width="18"
+                                    Height="18"
+                                    Margin="0,0,4,0"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource SecondaryTextBrush}"
+                                    Kind="ChevronRight"
+                                    Visibility="Collapsed" />
+                                <Border
+                                    x:Name="Guide"
+                                    Width="1"
+                                    Margin="9,0,28,0"
+                                    Background="{DynamicResource BorderBrush}"
+                                    Visibility="Collapsed" />
+                                <TextBlock
+                                    x:Name="NameText"
+                                    VerticalAlignment="Center"
+                                    FontSize="13"
+                                    Foreground="{DynamicResource PrimaryTextBrush}"
+                                    Text="{Binding Label, Mode=OneTime}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsGroup, Mode=OneTime}" Value="True">
+                                    <Setter TargetName="Arrow" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="NameText" Property="FontSize" Value="14" />
+                                    <Setter TargetName="NameText" Property="FontWeight" Value="Bold" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsExpanded, Mode=OneTime}" Value="True">
+                                    <Setter TargetName="Arrow" Property="Kind" Value="ChevronDown" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsChild, Mode=OneTime}" Value="True">
+                                    <Setter TargetName="Guide" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="NameText" Property="FontSize" Value="12" />
+                                    <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <scott:WpfPlot
+                    x:Name="RankPlot"
+                    Grid.Column="1"
+                    VerticalAlignment="Top"
+                    IsHitTestVisible="False" />
+            </Grid>
         </ScrollViewer>
         <TextBlock
             x:Name="EmptyText"

@@ -11,7 +11,8 @@ using System.Windows.Media.Imaging;
 namespace PF.Modules.Alarm.History
 {
     /// <summary>
-    /// 把历史报警写成 Excel：「报警明细」逐条列出，「报警统计」按报警代码 + 来源汇总次数，「统计图表」放趋势图和排行。
+    /// 把历史报警写成 Excel：「报警明细」逐条列出，「报警统计」按报警代码 + 来源汇总次数，
+    /// 「分类统计」「来源统计」「等级统计」分别按分类、来源、等级汇总次数，「统计图表」放趋势图和排行。
     /// 时间写成 Excel 的日期值，可直接排序、筛选。
     /// </summary>
     internal static class AlarmReportExporter
@@ -34,6 +35,13 @@ namespace PF.Modules.Alarm.History
             ("次数", 10), ("未清除次数", 13), ("最近触发时间", 21)
         };
 
+        /// <summary>分类 / 来源 / 等级统计表在名称列之后的公共列</summary>
+        private static readonly (string Title, int Width)[] GroupColumns =
+        {
+            ("次数", 10), ("占比", 10), ("报警种类数", 13),
+            ("未清除次数", 13), ("次数最多的报警", 50), ("最近触发时间", 21)
+        };
+
         /// <summary>写出报表。<paramref name="records"/> 须按触发时间从新到旧排列；<paramref name="chart"/> 须已冻结</summary>
         public static void Export(IReadOnlyList<AlarmRecord> records, BitmapSource chart, string filePath)
         {
@@ -50,6 +58,13 @@ namespace PF.Modules.Alarm.History
                     var styles = new Styles(workbook);
                     WriteDetail(workbook, styles, records);
                     WriteSummary(workbook, styles, records);
+                    WriteGroups(workbook, styles, records, "分类统计", new[] { ("大类", 16), ("小类", 16) },
+                        r => AlarmCategoryName.Normalize(r.Category),
+                        r => new[] { AlarmCategoryName.Major(r.Category), AlarmCategoryName.Minor(r.Category) });
+                    WriteGroups(workbook, styles, records, "来源统计", new[] { ("来源", 28) },
+                        AlarmChartData.SourceName, r => new[] { AlarmChartData.SourceName(r) });
+                    WriteGroups(workbook, styles, records, "等级统计", new[] { ("等级", 12) },
+                        r => r.SeverityDisplay, r => new[] { r.SeverityDisplay }, r => (int)r.Severity);
                     WriteChart(workbook, chart);
 
                     using var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write);
@@ -108,6 +123,45 @@ namespace PF.Modules.Alarm.History
                 row.CreateCell(5).SetCellValue(count);
                 row.CreateCell(6).SetCellValue(uncleared);
                 SetDate(row, 7, latest.TriggerTime, styles.Date);
+            }
+        }
+
+        /// <param name="workbook">工作簿</param>
+        /// <param name="styles">单元格样式</param>
+        /// <param name="records">全部记录，从新到旧</param>
+        /// <param name="sheetName">表名</param>
+        /// <param name="nameColumns">名称列</param>
+        /// <param name="key">按什么归组</param>
+        /// <param name="names">名称列的内容，个数与 <paramref name="nameColumns"/> 相同</param>
+        /// <param name="order">优先按它从大到小排；不传则只按次数排</param>
+        private static void WriteGroups(IWorkbook workbook, Styles styles, IReadOnlyList<AlarmRecord> records, string sheetName,
+            (string Title, int Width)[] nameColumns, Func<AlarmRecord, string> key, Func<AlarmRecord, string[]> names, Func<AlarmRecord, int>? order = null)
+        {
+            var groups = records
+                .GroupBy(key)
+                .Select(g => (Latest: g.First(), Count: g.Count(), Uncleared: g.Count(r => r.ClearTime == null),
+                              Alarms: g.GroupBy(r => (r.ErrorCode, r.Source)).OrderByDescending(a => a.Count()).ToList()))
+                .OrderByDescending(g => order?.Invoke(g.Latest) ?? 0)
+                .ThenByDescending(g => g.Count)
+                .ThenByDescending(g => g.Latest.TriggerTime)
+                .ToList();
+
+            var sheet = CreateSheet(workbook, styles, sheetName, nameColumns.Concat(GroupColumns).ToArray(), groups.Count);
+
+            for (int i = 0; i < groups.Count; i++)
+            {
+                var (latest, count, uncleared, alarms) = groups[i];
+                var row = sheet.CreateRow(i + 1);
+                int c = 0;
+                foreach (var name in names(latest)) SetText(row, c++, name, styles.Text);
+                row.CreateCell(c++).SetCellValue(count);
+                var share = row.CreateCell(c++);
+                share.SetCellValue((double)count / records.Count);
+                share.CellStyle = styles.Percent;
+                row.CreateCell(c++).SetCellValue(alarms.Count);
+                row.CreateCell(c++).SetCellValue(uncleared);
+                SetText(row, c++, alarms[0].First().Message, styles.Text);
+                SetDate(row, c, latest.TriggerTime, styles.Date);
             }
         }
 
@@ -177,6 +231,9 @@ namespace PF.Modules.Alarm.History
                 Date = workbook.CreateCellStyle();
                 Date.DataFormat = format.GetFormat("yyyy-mm-dd hh:mm:ss");
 
+                Percent = workbook.CreateCellStyle();
+                Percent.DataFormat = format.GetFormat("0.0%");
+
                 var font = workbook.CreateFont();
                 font.IsBold = true;
                 Header = workbook.CreateCellStyle();
@@ -186,6 +243,7 @@ namespace PF.Modules.Alarm.History
             public ICellStyle Header { get; }
             public ICellStyle Text { get; }
             public ICellStyle Date { get; }
+            public ICellStyle Percent { get; }
         }
     }
 }

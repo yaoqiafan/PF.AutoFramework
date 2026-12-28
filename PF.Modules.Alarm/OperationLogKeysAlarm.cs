@@ -60,7 +60,7 @@ namespace PF.Modules.Alarm
             [Description("选中活跃报警")]
             public const string SelectActiveAlarm = nameof(SelectActiveAlarm);
 
-            /// <summary>确认全部活跃报警（软确认，不触发硬件复位）</summary>
+            /// <summary>确认全部活跃报警（来源工站处于报警状态时会执行复位）</summary>
             [Description("确认全部活跃报警")]
             [OperationLogCritical]
             public const string ClearAllAlarms = nameof(ClearAllAlarms);
