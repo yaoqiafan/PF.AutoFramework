@@ -36,6 +36,8 @@ using PF.Data;
 using PF.Data.Context;
 using PF.Data.Entity.Category;
 using PF.Data.Entity.Category.Basic;
+using PF.Infrastructure.Communication;
+using PF.Infrastructure.Hardware;
 using PF.Infrastructure.Logging;
 using PF.Infrastructure.SecsGem;
 using PF.Infrastructure.SecsGem.Command;
@@ -192,21 +194,6 @@ namespace PF.Application.Base
         /// <summary>返回项目的默认参数集（硬件配置、系统参数、用户默认）</summary>
         protected abstract IDefaultParam CreateDefaultParameters();
 
-        /// <summary>
-        /// 向 HardwareManagerService 注册项目特有的硬件工厂。
-        /// 同时传入 ICommunicationManagerService，供需要引用通讯实例的硬件工厂闭包
-        /// 通过 GetCommunication&lt;T&gt;(InstanceId) 查找（此时通讯实例已实例化完成，AutoStart=true 的也已连接/监听）。
-        /// </summary>
-        protected abstract void RegisterHardwareFactories(IHardwareManagerService hwManager, ICommunicationManagerService commManager);
-
-        /// <summary>
-        /// 向 CommunicationManagerService 注册项目特有的通讯实例工厂。
-        /// 硬件工厂如需引用某个通讯实例，可在 RegisterHardwareFactories 的闭包里
-        /// 通过 ICommunicationManagerService.GetCommunication&lt;T&gt; 按 InstanceId 查找——
-        /// 因为 RegisterCommunicationTypes 固定先于 RegisterHardwareTypes 执行，届时通讯管理服务已可解析。
-        /// </summary>
-        protected abstract void RegisterCommunicationFactories(ICommunicationManagerService commManager);
-
         /// <summary>注册项目特有的机构、工站和主控（包括 IPanelIoConfig、ITowerLightDoWriterConfig）</summary>
         protected abstract void RegisterMechanismsAndStations(IContainerRegistry containerRegistry);
 
@@ -220,6 +207,20 @@ namespace PF.Application.Base
         #endregion
 
         #region 子类可选重写的钩子
+
+        /// <summary>
+        /// 注册项目自己的硬件工厂，默认不注册。框架标准硬件（名称见 <see cref="HardwareKeys"/>）已由基类先行注册，
+        /// 这里只写框架没有的设备；用标准名称再注册一次则以这里的为准。
+        /// 需要引用通讯实例时，在工厂闭包里用 <paramref name="commManager"/>.GetCommunication&lt;T&gt;(InstanceId) 取
+        /// （此时通讯实例已创建，AutoStart=true 的也已连接 / 监听）。
+        /// </summary>
+        protected virtual void RegisterHardwareFactories(IHardwareManagerService hwManager, ICommunicationManagerService commManager) { }
+
+        /// <summary>
+        /// 注册项目自己的通讯实例工厂，默认不注册。框架标准通讯（名称见 <see cref="CommunicationKeys"/>）已由基类先行注册，
+        /// 用标准名称再注册一次则以这里的为准。固定先于 <see cref="RegisterHardwareFactories"/> 执行。
+        /// </summary>
+        protected virtual void RegisterCommunicationFactories(ICommunicationManagerService commManager) { }
 
         /// <summary>按顺序初始化项目机构，返回 true 表示全部成功</summary>
         protected virtual async Task<bool> LoadConfigurationAsync()
@@ -827,6 +828,8 @@ namespace PF.Application.Base
 
             var commManager = container.Resolve<ICommunicationManagerService>();
             var hwManager = new HardwareManagerService(LogService, paramService);
+            // 先注册框架标准工厂，再执行项目的注册，同名时以项目的为准
+            hwManager.RegisterStandardFactories(commManager, LogService);
             RegisterHardwareFactories(hwManager, commManager);
 
             containerRegistry.RegisterSingleton<IIOMappingService, IOMappingService>();
@@ -847,6 +850,7 @@ namespace PF.Application.Base
             paramService.RegisterParamType<CommunicationParam, CommunicationConfig>();
 
             var commManager = new CommunicationManagerService(LogService, paramService);
+            commManager.RegisterStandardFactories(LogService);
             RegisterCommunicationFactories(commManager);
 
             containerRegistry.RegisterInstance<ICommunicationManagerService>(commManager);

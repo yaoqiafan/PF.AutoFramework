@@ -63,7 +63,7 @@ argument-hint: "[项目名或需求概述]"
 - 不在表里管的（工厂注册、机构 / 工站 / 主控、UI）才手写。
 
 ## 4. 硬件与通讯
-1. 表里每个「实现类」都要在 `App.xaml.cs` 有对应工厂：硬件 `RegisterHardwareFactories`，通讯 `RegisterCommunicationFactories`（先于硬件执行，硬件闭包可 `commManager.GetCommunication<T>(InstanceId)`）。模板里注释掉的扫码枪 / 相机 / 三色灯示例可直接取用。**工厂 key 与表里拼写必须一字不差**，否则该设备静默不实例化。
+1. 框架标准设备（`HardwareKeys` / `CommunicationKeys`）的工厂自动注册（PF.Application.Base ≥ 2.5.0），表里照名称填即可；其余「实现类」（老版本则是全部）要在 `App.xaml.cs` 有对应工厂：硬件 `RegisterHardwareFactories`，通讯 `RegisterCommunicationFactories`（先于硬件执行，硬件闭包可 `commManager.GetCommunication<T>(InstanceId)`）。模板里注释掉的扫码枪 / 相机 / 三色灯示例可直接取用。**工厂 key 与表里拼写必须一字不差**，否则该设备静默不实例化。
 2. 框架没有的设备 → `pf-new-device`（VS：「PF: 新建硬件设备(Device)…」出骨架）。
 3. 厂商原生库（海康 HCNetSDK 等）→ VS：「PF: 添加供应商 SDK 包引用…」装 `PF.Vendor.*`，不要手拷 DLL；进程 x64。用 Halcon → 引用 `PF.Vision.Halcon` / `PF.Modules.Halcon`，实现 `RegisterVisionServices` 并 `AddModule<HalconModule>()`。用 VisionMaster → 引用 `PF.Vision.VisionMaster` / `PF.Modules.VisionMaster`，`RegisterVisionServices` 里 `containerRegistry.AddVisionMaster(默认配置)`，`ConfigureModuleCatalog` 里 `AddModule<VisionMasterModule>()`（「系统调试 → VisionMaster 调试」页：改实例配置、导入本地图片执行、看结果叠加）；用到它的模组 `RegisterResource(instance)`。目标机须装 VisionMaster 运行时并授权，整机最多一个非仿真实例。
 4. `RegisterIOMappings` 里 `RegisterInputEnum<E_InPutName>("<IO设备ID>")` 的设备 ID 要与「硬件设备」表一致（模板是 `IO_Collector`）。多块 IO 各注册一次。

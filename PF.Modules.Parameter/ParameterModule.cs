@@ -16,7 +16,7 @@ namespace PF.Modules.Parameter
     /// <summary>参数管理模块</summary>
     public class ParameterModule : IModule
     {
-        /// <summary>模块初始化时注册导航菜单，并预加载参数视图程序���</summary>
+        /// <summary>模块初始化时注册导航菜单，并预加载参数视图程序集</summary>
         public void OnInitialized(IContainerProvider containerProvider)
         {
             // 此时所有模块程序集均已加载完毕，PreloadAssemblies 扫描结果最完整
@@ -29,7 +29,7 @@ namespace PF.Modules.Parameter
             OperationLogKeyRegistry.RegisterAssembly(Assembly.GetExecutingAssembly());
         }
 
-        /// <summary>注册参数模块的视图、对话框及硬件配置视图路���</summary>
+        /// <summary>注册参数模块的视图、对话框及硬件配置视图路由</summary>
         public void RegisterTypes(IContainerRegistry containerRegistry)
         {
             containerRegistry.RegisterForNavigation<ParameterView, ParameterViewModel>(
@@ -40,20 +40,21 @@ namespace PF.Modules.Parameter
 
             // 硬件配置参数视图路由（按 HardwareConfig.ImplementationClassName 分发）
             // 所有 View/Mapper 类型均属于本模块，注册责任归属于此
-            ViewFactory.RegisterHardwareConfigType<LTDMCMotionCardParamView,          LTDMCMotionCardParamViewMapper>         ("LTDMCMotionCard");
-            ViewFactory.RegisterHardwareConfigType<EtherCatAxisParamView,             EtherCatAxisParamViewMapper>            ("EtherCatAxis");
-            ViewFactory.RegisterHardwareConfigType<EtherCatIOParamView,               EtherCatIOParamViewMapper>              ("EtherCatIO");
-            ViewFactory.RegisterHardwareConfigType<EtherCatAuxEncoderParamView,       EtherCatAuxEncoderParamViewMapper>      ("EtherCatAuxEncoder");
-            ViewFactory.RegisterHardwareConfigType<EtherCatAnalogIOParamView,         EtherCatAnalogIOParamViewMapper>        ("EtherCatAnalogIO");
-            ViewFactory.RegisterHardwareConfigType<HKBarcodeScanParamView,            HKBarcodeScanParamViewMapper>           ("HKBarcodeScan");
-            ViewFactory.RegisterHardwareConfigType<MvCodeReaderBarcodeScanParamView,  MvCodeReaderBarcodeScanParamViewMapper> ("MvCodeReaderBarcodeScan");
-            ViewFactory.RegisterHardwareConfigType<KeyenceSdkBarcodeScanParamView, KeyenceSdkBarcodeScanParamViewMapper>("KeyenceBarcodeScan");
-            ViewFactory.RegisterHardwareConfigType<KeyenceIntelligentCameraParamView, KeyenceIntelligentCameraParamViewMapper>("KeyenceIntelligentCamera");
-            ViewFactory.RegisterHardwareConfigType<CTSLightControllerParamView,       CTSLightControllerParamViewMapper>      ("CTS_LightController");
-            ViewFactory.RegisterHardwareConfigType<HikFrameGrabberCardParamView,      HikFrameGrabberCardParamViewMapper>     ("HikFrameGrabberCard");
-            ViewFactory.RegisterHardwareConfigType<HikLineScanCameraParamView,        HikLineScanCameraParamViewMapper>       ("HikLineScanCamera");
-            ViewFactory.RegisterHardwareConfigType<HikNetworkCameraParamView,        HikNetworkCameraParamViewMapper>        ("HikNetworkCamera");
-            ViewFactory.RegisterHardwareConfigType<HikComLightControllerParamView,    HikComLightControllerParamViewMapper>   ("HikComLightController");
+            ViewFactory.RegisterHardwareConfigType<LTDMCMotionCardParamView,          LTDMCMotionCardParamViewMapper>         (HardwareKeys.LTDMCMotionCard);
+            ViewFactory.RegisterHardwareConfigType<EtherCatAxisParamView,             EtherCatAxisParamViewMapper>            (HardwareKeys.EtherCatAxis);
+            ViewFactory.RegisterHardwareConfigType<EtherCatIOParamView,               EtherCatIOParamViewMapper>              (HardwareKeys.EtherCatIO);
+            ViewFactory.RegisterHardwareConfigType<EtherCatAuxEncoderParamView,       EtherCatAuxEncoderParamViewMapper>      (HardwareKeys.EtherCatAuxEncoder);
+            ViewFactory.RegisterHardwareConfigType<EtherCatAnalogIOParamView,         EtherCatAnalogIOParamViewMapper>        (HardwareKeys.EtherCatAnalogIO);
+            ViewFactory.RegisterHardwareConfigType<HKBarcodeScanParamView,            HKBarcodeScanParamViewMapper>           (HardwareKeys.HKBarcodeScan);
+            ViewFactory.RegisterHardwareConfigType<MvCodeReaderBarcodeScanParamView,  MvCodeReaderBarcodeScanParamViewMapper> (HardwareKeys.MvCodeReaderBarcodeScan);
+            ViewFactory.RegisterHardwareConfigType<KeyenceSdkBarcodeScanParamView, KeyenceSdkBarcodeScanParamViewMapper>(HardwareKeys.KeyenceBarcodeScan);
+            ViewFactory.RegisterHardwareConfigType<KeyenceIntelligentCameraParamView, KeyenceIntelligentCameraParamViewMapper>(HardwareKeys.KeyenceIntelligentCamera);
+            ViewFactory.RegisterHardwareConfigType<KeyenceIVCameraParamView,         KeyenceIVCameraParamViewMapper>         (HardwareKeys.KeyenceIntelligent_IVCamera);
+            ViewFactory.RegisterHardwareConfigType<CTSLightControllerParamView,       CTSLightControllerParamViewMapper>      (HardwareKeys.CTS_LightController);
+            ViewFactory.RegisterHardwareConfigType<HikFrameGrabberCardParamView,      HikFrameGrabberCardParamViewMapper>     (HardwareKeys.HikFrameGrabberCard);
+            ViewFactory.RegisterHardwareConfigType<HikLineScanCameraParamView,        HikLineScanCameraParamViewMapper>       (HardwareKeys.HikLineScanCamera);
+            ViewFactory.RegisterHardwareConfigType<HikNetworkCameraParamView,        HikNetworkCameraParamViewMapper>        (HardwareKeys.HikNetworkCamera);
+            ViewFactory.RegisterHardwareConfigType<HikComLightControllerParamView,    HikComLightControllerParamViewMapper>   (HardwareKeys.HikComLightController);
         }
     }
 }

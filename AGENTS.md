@@ -153,7 +153,9 @@ Uninitialized ──(Initialize)──► Initializing ──(InitializeDone)─
 2. `CreateShell()` → `PerformInitializationAsync()` — 加载配置，Splash 进度驱动硬件初始化
 3. `RegisterTypes()` — 全量 DI 注册（~450 行）：
 
-   **硬件工厂**（6 种）：
+   **标准工厂由框架自动注册**：`PFApplicationBase` 先注册框架的（硬件 15 种 `PF.Infrastructure.Hardware.StandardHardwareFactories`、通讯 6 种 `PF.Infrastructure.Communication.StandardCommunicationFactories`），再执行项目的 `RegisterHardwareFactories` / `RegisterCommunicationFactories`（virtual，默认空），**同名以项目的为准**。名称只在 `PF.Core.Constants.HardwareKeys` / `CommunicationKeys` 定义，工厂、参数视图、`DefaultParameters` 都引用常量；名称不一定等于类名，已发布的值不能改（现场库里存的就是它）。驱动新增连接参数时在标准工厂里读取，项目升级即生效。注册必须写 lambda，不要写方法组（会提前加载厂商 DLL，没装 SDK 包的项目启动失败）
+
+   **硬件工厂**（常用）：
    - `LTDMCMotionCard` — 雷赛运动控制卡（`CardIndex`）
    - `EtherCatAxis` — EtherCAT 伺服轴（`AxisIndex` / `AxisParam` JSON）
    - `EtherCatIO` — EtherCAT 数字 IO（`InPutCount` / `OutPutCount`）
@@ -346,6 +348,9 @@ Meta 有两类目标（2.7.0 起）：`net8.0-windows` / `net10.0-windows` 带�
 | VisionMaster 调试页「配置…」打开后只能看不能保存 | 整机在运行 / 初始化 / 复位中，或有例程占用 | 停机（待机 / 未初始化 / 报警）且无例程时再改；保存后有改动的实例立即重启、重新加载方案 |
 | 例程被停止 / 开门后轴还在动，或例程结束后还在跑 | 例程把 `OperationCanceledException` 吞掉了，或模组方法没把 token 传下去；`OnAbortAsync` 没停轴 | 例程与模组里 `catch (OperationCanceledException) { throw; }`；`OnAbortAsync` 里调用到的模组 `StopAsync()` |
 | 调试页跨模组流程运行中有人点了初始化 / 启动，两边抢轴 | 流程写在调试页 / 静态类里，自己检查一次整机状态就开跑，期间没有占用主控 | 改成继承 `MachineRoutine`，经 `IRoutineRunner.RunAsync` 执行 |
+| 设备没出来，日志"实现类 'xxx' 不存在，已跳过" | 配置里的「实现类」写错，或项目自己的设备没注册工厂 | 日志会给出最接近的名称和全部可用名称；标准名称见 `HardwareKeys` / `CommunicationKeys` |
+| 升级框架后多出一台以前没有的设备 | 配置里早就有这台设备，只是项目没注册工厂被跳过；现在标准工厂自动注册，启用状态的就会创建 | 不需要的在硬件参数里取消启用 |
+| 新增参数视图后保存，实现类被改成另一款设备 | 两个实现类共用了同一个视图类型，`ViewFactory` 按视图类型反查映射器 | 每个实现类用独立的视图类型（可继承，见 `KeyenceIVCameraParamView`） |
 | 设备掉线/限位不报警 | 机构 `InitializeAsync` 会抑制其设备的健康监控，成功后保持抑制，等工站回零后 `ResumeHealthMonitoring()` | 工站流程回零完成后调用 `ResumeHealthMonitoring()`；重写 `GetMechanisms()` 后 `ExecuteInitializeAsync` 结束时框架会兜底恢复。调试页手动初始化模组用 `InitializeStandaloneAsync()` |
 | 自定义 POCO 参数保存成功、重启后没了 | 没 `RegisterParamType` 注册，落到系统参数表，且不在项目默认参数集里，启动清理删掉了（日志有"参数类型…未注册"和"[参数清理]"） | `RegisterParamType<实体, 模型>()` 注册到合适的表，或把它写进 `GetSystemDefaults()` |
 | 工站在空跑/某模式下一启动就报"业务循环意外结束" | 该模式的 `ProcessXxxLoopAsync` 直接 `return` 了 | 实现循环；暂不支持的模式也要 `await Task.Delay(Timeout.Infinite, token)` 等待取消，而不是返回 |

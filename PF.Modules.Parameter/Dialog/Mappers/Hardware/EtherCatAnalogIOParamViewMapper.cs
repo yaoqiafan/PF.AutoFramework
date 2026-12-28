@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Entities.Hardware;
 using PF.Modules.Parameter.ViewModels.Models.Hardware;
 using PF.UI.Infrastructure.Mappers;
@@ -47,7 +48,7 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                     ParentDeviceId        = view.ParentDeviceId ?? string.Empty,
                     Remarks               = view.Remarks,
                     Category              = "AnalogIO",
-                    ImplementationClassName = "EtherCatAnalogIO",
+                    ImplementationClassName = HardwareKeys.EtherCatAnalogIO,
                     ConnectionParameters  = new Dictionary<string, string>
                     {
                         [NodeIdKey] = view.NodeId?.Trim() ?? string.Empty

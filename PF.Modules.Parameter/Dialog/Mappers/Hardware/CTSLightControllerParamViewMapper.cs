@@ -1,3 +1,4 @@
+using PF.Core.Constants;
 using PF.Core.Entities.Hardware;
 using PF.Modules.Parameter.ViewModels.Models.Hardware;
 using PF.UI.Infrastructure.Mappers;
@@ -48,7 +49,7 @@ namespace PF.Modules.Parameter.Dialog.Mappers.Hardware
                     Remarks               = view.Remarks,
                     Category              = "Light",
                     // 必须与硬件工厂注册键逐字一致，否则保存后设备再也实例化不出来
-                    ImplementationClassName = "CTS_LightController",
+                    ImplementationClassName = HardwareKeys.CTS_LightController,
                     ConnectionParameters  = new Dictionary<string, string>
                     {
                         ["COM"] = view.Com ?? string.Empty,
