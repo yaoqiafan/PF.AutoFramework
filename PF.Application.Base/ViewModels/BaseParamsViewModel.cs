@@ -1,4 +1,6 @@
 using PF.Core.Constants;
+using PF.Core.Entities.Identity;
+using PF.Core.Enums;
 using PF.Application.Base.Configuration;
 using PF.UI.Controls;
 using PF.UI.Infrastructure.PrismBase;
@@ -19,6 +21,7 @@ namespace PF.Application.Base.ViewModels
         public BaseParamsViewModel(CommonSettings commonSettings)
         {
             _commonSettings = commonSettings;
+            if (UserService != null) UserService.CurrentUserChanged += OnCurrentUserChanged;
             SaveCommmand = new DelegateCommand<FrameworkElement>(async source =>
             {
                 // 此前不论成败都提示"保存成功"（Save 内部吞掉异常），磁盘满/无写权限时用户以为改好了
@@ -51,6 +54,18 @@ namespace PF.Application.Base.ViewModels
 
         /// <summary>当前系统公共参数对象（绑定到 PropertyGrid）。</summary>
         public CommonSettings Params => _commonSettings;
+
+        /// <summary>当前用户等级，低于参数要求等级的项不显示。</summary>
+        public UserLevel ViewLevel => UserService?.CurrentUser?.Root ?? UserLevel.Null;
+
+        private void OnCurrentUserChanged(object? sender, UserInfo? user) => RaisePropertyChanged(nameof(ViewLevel));
+
+        /// <summary>离开页面时退订用户变更。</summary>
+        public override void Destroy()
+        {
+            if (UserService != null) UserService.CurrentUserChanged -= OnCurrentUserChanged;
+            base.Destroy();
+        }
 
         /// <summary>保存当前公共参数到 user.config 文件；命令参数传保存按钮本身，切换外观时从它那里扩散。</summary>
         public ICommand SaveCommmand { get; private set; }

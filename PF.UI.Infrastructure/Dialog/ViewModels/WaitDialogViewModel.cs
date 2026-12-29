@@ -24,6 +24,9 @@ namespace PF.UI.Infrastructure.Dialog.ViewModels
         /// <inheritdoc />
         public override bool CanResize => false;
 
+        /// <inheritdoc />
+        public override bool IsWorking => true;   // 任务结束后自己关闭
+
         /// <summary>
         /// 处理DialogOpened事件
         /// </summary>

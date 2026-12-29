@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -48,6 +49,61 @@ namespace PF.UI.Infrastructure.PrismBase
         /// Result
         /// </summary>
         public IDialogResult Result { get; set; }
+
+        private bool _forceClosing;
+
+        /// <summary>
+        /// 关闭全部普通弹窗，按取消处理，不再询问"是否放弃修改"。用于自动降权：不能让后来的人接着用高权限账号打开的弹窗。
+        /// 报警弹窗用的是另一种窗口，不受影响。必须在 UI 线程调用。
+        /// </summary>
+        /// <returns>有弹窗正在执行不能中断的操作（见 <see cref="PFDialogViewModelBase.IsWorking"/>）时一个都不关，返回 false，稍后再试</returns>
+        public static bool TryCloseAll()
+        {
+            var app = Application.Current;
+            if (app == null) return true;
+
+            // 后打开的先关，嵌套的模态弹窗才能依次退出
+            var dialogs = app.Windows.OfType<PFDialogBaseWindow>().Reverse().ToList();
+            if (dialogs.Any(d => d.DataContext is PFDialogViewModelBase { IsWorking: true })) return false;
+
+            foreach (var dialog in dialogs) dialog.ForceClose();
+            return true;
+        }
+
+        private void ForceClose()
+        {
+            // 弹窗打开期间弹出的报警窗口会挂在本弹窗名下，先转给主窗口，否则跟着一起被关掉
+            foreach (var owned in OwnedWindows.OfType<Window>().Where(w => w is not PFDialogBaseWindow).ToList())
+                owned.Owner = Application.Current.MainWindow is { IsVisible: true } main && !ReferenceEquals(main, owned) ? main : null;
+
+            _forceClosing = true;
+            Close();
+        }
+
+        /// <inheritdoc />
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (!_forceClosing)
+            {
+                base.OnClosing(e);
+                return;
+            }
+
+            // Prism 关闭前会问 DataContext.CanCloseDialog()，里面可能再弹出确认框；强制关闭时临时换成总是同意的对象
+            var context = DataContext;
+            DataContext = new AlwaysCloseDialog();
+            try { base.OnClosing(e); }
+            finally { DataContext = context; }
+        }
+
+        private sealed class AlwaysCloseDialog : IDialogAware
+        {
+            public string Title => string.Empty;
+            public DialogCloseListener RequestClose { get; } = default;
+            public bool CanCloseDialog() => true;
+            public void OnDialogClosed() { }
+            public void OnDialogOpened(IDialogParameters parameters) { }
+        }
 
         private void CloseEvent(object sender, ExecutedRoutedEventArgs e)
         {

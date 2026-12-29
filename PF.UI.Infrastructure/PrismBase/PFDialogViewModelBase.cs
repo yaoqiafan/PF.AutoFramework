@@ -63,6 +63,11 @@ namespace PF.UI.Infrastructure.PrismBase
         }
 
         /// <summary>
+        /// 是否正在执行不能中断的操作（保存、等待任务）。自动降权要关弹窗时会等它变为 false
+        /// </summary>
+        public virtual bool IsWorking => false;
+
+        /// <summary>
         /// 处理DialogClosed事件
         /// </summary>
         public virtual void OnDialogClosed()

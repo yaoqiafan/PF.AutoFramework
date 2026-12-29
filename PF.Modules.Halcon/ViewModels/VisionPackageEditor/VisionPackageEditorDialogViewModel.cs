@@ -215,6 +215,9 @@ public sealed class VisionPackageEditorDialogViewModel : PFDialogViewModelBase, 
     }
 
     /// <inheritdoc/>
+    public override bool IsWorking => IsBusy;
+
+    /// <inheritdoc/>
     public override bool CanCloseDialog()
     {
         if (IsBusy) return false;

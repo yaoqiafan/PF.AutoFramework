@@ -118,6 +118,8 @@ namespace PF.Core.Constants
                     NavigationConstants.Views.StationDebugView,
                     NavigationConstants.Views.PagePermissionView,
                     NavigationConstants.Views.AlarmPermissionView,
+                    // 管理员可进，敏感参数由 [RequiredLevel] 逐项隐藏
+                    NavigationConstants.Views.CommonParamView,
                 });
             }
 
@@ -125,7 +127,6 @@ namespace PF.Core.Constants
             {
                 views.AddRange(new[]
                 {
-                    NavigationConstants.Views.CommonParamView,
                     NavigationConstants.Views.ParameterView_HardwareParam,
                 });
             }

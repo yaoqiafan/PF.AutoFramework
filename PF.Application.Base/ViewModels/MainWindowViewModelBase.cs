@@ -85,12 +85,15 @@ namespace PF.Application.Base.ViewModels
             _alarmService = alarmService;
             _masterController = masterController;
 
-            _idleMonitor = new IdleMonitorService(TimeSpan.FromSeconds(_commonSettings.NoUseTime));
+            _idleMonitor = new IdleMonitorService(_commonSettings.NoUseTime);
+            _commonSettings.Saved += (_, _) => _idleMonitor.SetTimeout(_commonSettings.NoUseTime);
 
             UserService.CurrentUserChanged += OnUserChanged;
             CurrentUser = UserService.CurrentUser ?? new UserInfo { Root = UserLevel.Null, AccessibleViews = new List<string>() };
 
             _idleMonitor.IdleTimeout += OnIdleTimeout;
+            // 主窗口创建前已登录高权限账号时收不到变更事件，这里补上计时
+            if (CurrentUser.Root > UserLevel.Operator) _idleMonitor.Start();
 
             EventAggregator.GetEvent<AlarmTriggeredEvent>()
                 .Subscribe(OnGlobalAlarmTriggered, ThreadOption.UIThread, keepSubscriberReferenceAlive: true);
@@ -257,25 +260,30 @@ namespace PF.Application.Base.ViewModels
             if (!RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion)) return;
 
             var region = RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion];
-            foreach (var view in region.ActiveViews.ToArray())
+            bool canStayHome = UserService.HasPagePermission(NavigationConstants.Views.HomeView);
+            foreach (var view in region.ActiveViews.Where(v => !canStayHome || !IsHomeView(v)).ToArray())
                 region.Remove(view);
 
-            if (!UserService.HasPagePermission(NavigationConstants.Views.HomeView)) return;
+            if (!canStayHome) return;
             _currentViewName = NavigationConstants.Views.HomeView;
             RegionManager.RequestNavigate(NavigationConstants.Regions.SoftwareViewRegion,
                 NavigationConstants.Views.HomeView, NavigationComplete);
         }
 
+        /// <summary>按类型名认首页，与 Prism 导航复用页面时的判断一致</summary>
+        private static bool IsHomeView(object view) => view.GetType().Name == NavigationConstants.Views.HomeView;
+
         private void OnIdleTimeout(object? sender, EventArgs e)
         {
-            LogService?.Info("检测到无操作超时，权限自动重置为 Operator", LogCategories.Operation);
+            LogService?.Info($"检测到无操作超时，账号 [{CurrentUser?.UserName}] 的权限自动重置为 Operator", LogCategories.Operation);
             System.Windows.Application.Current.Dispatcher.Invoke(() =>
             {
                 CancelPendingNavigation();
                 if (RegionManager.Regions.ContainsRegionWithName(NavigationConstants.Regions.SoftwareViewRegion))
                 {
                     var region = RegionManager.Regions[NavigationConstants.Regions.SoftwareViewRegion];
-                    foreach (var view in region.Views.ToArray())
+                    // 首页要留着：上面可能有等操作员处理的提示（如 OCR 比对异常），重建首页会丢掉提示，工站一直等下去
+                    foreach (var view in region.Views.Where(v => !IsHomeView(v)).ToArray())
                         region.Remove(view);
                 }
                 SelectedMenuItem = null;
@@ -283,6 +291,30 @@ namespace PF.Application.Base.ViewModels
             });
             UserService.ResetToOperator();
             System.Windows.Application.Current.Dispatcher.Invoke(ShowHomeView);
+            System.Windows.Application.Current.Dispatcher.Invoke(CloseDialogsAfterDowngrade);
+        }
+
+        private DispatcherTimer? _closeDialogsTimer;
+
+        /// <summary>降权后关掉高权限账号打开的弹窗（报警弹窗保留）；有弹窗正在保存或执行任务时，等它做完再关。</summary>
+        private void CloseDialogsAfterDowngrade()
+        {
+            _closeDialogsTimer?.Stop();
+            if (PFDialogBaseWindow.TryCloseAll()) return;
+
+            _closeDialogsTimer ??= CreateCloseDialogsTimer();
+            _closeDialogsTimer.Start();
+        }
+
+        private DispatcherTimer CreateCloseDialogsTimer()
+        {
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            timer.Tick += (_, _) =>
+            {
+                // 等待期间又登录了高权限账号，就不用关了
+                if (CurrentUser?.Root > UserLevel.Operator || PFDialogBaseWindow.TryCloseAll()) timer.Stop();
+            };
+            return timer;
         }
 
         #endregion
