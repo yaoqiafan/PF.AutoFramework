@@ -20,6 +20,7 @@ namespace PF.Modules.Identity.Views
     [ModuleNavigation(NavigationConstants.Views.UserManagementView, "权限管理",
         GroupName = "权限管控", Order = 2,
         Icon = "AccountCogOutline",
+        GroupIcon = "/PF.UI.Infrastructure;component/Images/MenuGroup/3.png",
         NavigationParameter = "UserLoginParam")]
     public partial class UserManagementView : UserControl
     {

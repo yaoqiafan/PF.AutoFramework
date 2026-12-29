@@ -24,7 +24,8 @@ namespace PF.Modules.Identity
         {
             //containerRegistry.RegisterSingleton<LoginViewModel>();
             containerRegistry.RegisterForNavigation<LoginView, LoginViewModel>(NavigationConstants.Dialogs.LoginView);
-            containerRegistry.RegisterForNavigation<PagePermissionView, PagePermissionViewModel>(NavigationConstants.Views.PagePermissionView);
+            // 「窗体权限更改」已并入权限管理页，旧的导航名称也打开这一页
+            containerRegistry.RegisterForNavigation<UserManagementView, UserManagementViewModel>(NavigationConstants.Views.PagePermissionView);
             containerRegistry.RegisterForNavigation<UserManagementView, UserManagementViewModel>(NavigationConstants.Views.UserManagementView);
             containerRegistry.RegisterForNavigation<AlarmPermissionView, AlarmPermissionViewModel>(NavigationConstants.Views.AlarmPermissionView);
         }

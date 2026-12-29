@@ -1,14 +1,16 @@
 # PF.Modules.Identity
 
-PF.AutoFramework 身份认证 Prism 模块（当前 v1.0.2），提供登录、用户管理、逐页面权限配置三个视图。以插件 DLL 方式加载。
+PF.AutoFramework 身份认证 Prism 模块（当前 v1.0.2），提供登录、权限管理（账号 + 逐页面权限）、异常权限配置三个视图。以插件 DLL 方式加载。
 
 ## 三个视图
 
 | 视图 | ViewModel | 说明 |
 |---|---|---|
 | `LoginView` | `LoginViewModel` | 用户名 + 密码登录对话框（`NavigationConstants.Dialogs.LoginView`） |
-| `UserManagementView` | `UserManagementViewModel` | 用户增删改、分配等级 |
-| `PagePermissionView` | `PagePermissionViewModel` | 逐用户勾选可访问页面（Per-User 精细权限），并可"应用默认权限"把某等级的默认页面列表一键套用到选中用户 |
+| `UserManagementView` | `UserManagementViewModel` | 权限管理：账号增删改、分配等级、逐用户开关可访问页面。「卡片」与「等级对照」两种视图可切换；管理员和超级用户可编辑，其他等级只读且看不到密码 |
+| `AlarmPermissionView` | `AlarmPermissionViewModel` | 报警码清除等级配置 |
+
+> `PagePermissionView`（窗体权限更改）已并入权限管理页，菜单不再显示，旧导航名称会打开权限管理页；类保留并标为过时。
 
 ## 用户权限等级
 
@@ -30,7 +32,7 @@ UserLevel.SuperUser     //  3：超级用户
 
    另有一份内置的"机台运行期锁定页面"名单（参数视图、硬件/模组/工站调试视图、权限管理页等），运行/初始化/复位期间普通用户看不到，SuperUser 豁免。
 
-2. **逐用户覆盖（`PagePermissionView`）**：管理员可为某个具体用户单独勾选/取消每一个已注册的导航页面，形成该用户的 `AccessibleViews` 列表，覆盖等级默认值。`IUserService.HasPagePermission(viewName)` 是最终判定入口：SuperUser / Administrator 默认拥有全部页面权限，其余等级严格比对 `AccessibleViews`。
+2. **逐用户覆盖（`UserManagementView`）**：管理员可为某个具体用户单独勾选/取消每一个已注册的导航页面，形成该用户的 `AccessibleViews` 列表，覆盖等级默认值。`IUserService.HasPagePermission(viewName)` 是最终判定入口：SuperUser / Administrator 默认拥有全部页面权限，其余等级严格比对 `AccessibleViews`。
 
 ## 接入步骤
 

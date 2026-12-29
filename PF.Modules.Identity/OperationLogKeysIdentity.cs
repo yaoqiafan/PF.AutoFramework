@@ -87,6 +87,32 @@ namespace PF.Modules.Identity
             [OperationLogCritical]
             public const string SaveUser = nameof(SaveUser);
 
+            /// <summary>撤销未保存的修改</summary>
+            [Description("撤销未保存的修改")]
+            public const string RevertUser = nameof(RevertUser);
+
+            /// <summary>切换卡片 / 列表视图</summary>
+            [Description("切换卡片/列表视图")]
+            public const string SwitchView = nameof(SwitchView);
+
+            /// <summary>按等级筛选账号</summary>
+            [Description("按等级筛选账号")]
+            public const string FilterLevel = nameof(FilterLevel);
+
+            /// <summary>授权 / 取消授权某个页面</summary>
+            [Description("授权/取消授权页面")]
+            [OperationLogCritical]
+            public const string Authorize = nameof(Authorize);
+
+            /// <summary>恢复等级默认权限</summary>
+            [Description("恢复等级默认权限")]
+            [OperationLogCritical]
+            public const string ApplyDefaultPermissions = nameof(ApplyDefaultPermissions);
+
+            /// <summary>选择要编辑的用户</summary>
+            [Description("选择要编辑的用户")]
+            public const string SelectUser = nameof(SelectUser);
+
             /// <summary>删除用户</summary>
             [Description("删除用户")]
             [OperationLogCritical]

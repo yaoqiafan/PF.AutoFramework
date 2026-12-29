@@ -29,7 +29,7 @@ DefaultPermissions.RegisterProtectedViews(nameof(XxxView));              // 运�
 ```
 - 侧边栏只显示"管理员默认可访问"的页面（加首页、对话框白名单）；没登记的页面普通用户在菜单里根本看不到。
 - 能改参数、配方、硬件状态的页面一律 `RegisterProtectedViews`；纯查看页面不需要。
-- 最低等级与用户确认：操作员 / 工程师 / 管理员。现场还能在「权限管控 → 窗体权限更改」按用户调整。
+- 最低等级与用户确认：操作员 / 工程师 / 管理员。现场还能在「权限管控 → 权限管理」按用户调整（管理员及以上；没登记到管理员及以下等级的页面不会出现在那里）。
 
 ## 3. ViewModel 生命周期
 - 默认每次导航都新建实例（`IsNavigationTarget` = false，`KeepAlive` = false），离开时调用 `Destroy()`。

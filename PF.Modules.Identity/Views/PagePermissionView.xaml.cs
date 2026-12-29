@@ -18,7 +18,8 @@ using System.Windows.Shapes;
 
 namespace PF.Modules.Identity.Views
 {
-    [ModuleNavigation(NavigationConstants.Views.PagePermissionView, "窗体权限更改", GroupName = "权限管控", Icon = "KeyVariant", Order = 3,GroupIcon = "/PF.UI.Infrastructure;component/Images/MenuGroup/3.png")]
+    /// <summary>旧的窗体权限更改页，菜单里已不显示，只为引用过它的项目保留</summary>
+    [Obsolete("已并入权限管理页，改用 UserManagementView")]
     public partial class PagePermissionView : UserControl
     {
         /// <summary>初始化页面权限视图</summary>

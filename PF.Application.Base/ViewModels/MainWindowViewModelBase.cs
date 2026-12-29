@@ -422,7 +422,7 @@ namespace PF.Application.Base.ViewModels
                 LogService?.Warn($"用户 [{CurrentUser?.UserName}] 尝试访问无权限页面: {viewName}", LogCategories.Operation);
                 var displayName = PermissionHelper.GetViewDisplayName(viewName);
                 MessageService.ShowMessage(
-                    $"您无权访问「{displayName}」页面，请联系管理员在「权限管控 → 窗体权限更改」中配置相应权限。",
+                    $"您无权访问「{displayName}」页面，请联系管理员在「权限管控 → 权限管理」中配置相应权限。",
                     "权限不足", MessageBoxButton.OK, MessageBoxImage.Warning);
                 SelectedMenuItem = null;
                 return;

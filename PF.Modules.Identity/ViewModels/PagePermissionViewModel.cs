@@ -12,6 +12,7 @@ using System.Windows;
 namespace PF.Modules.Identity.ViewModels
 {
     /// <summary>页面权限管理 ViewModel</summary>
+    [Obsolete("已并入权限管理页，改用 UserManagementViewModel")]
     public class PagePermissionViewModel : RegionViewModelBase
     {
         private readonly IUserService _userService;
