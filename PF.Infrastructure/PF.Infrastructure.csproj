@@ -71,8 +71,19 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.4.0</Version>
+		<Version>2.5.0</Version>
 		<PackageReleaseNotes>
+v2.5.0 (2026-12-28) — 标准硬件 / 通讯工厂，基类日志自带分类（需 PF.Core 2.5.0）
+
+[新增]
+- StandardHardwareFactories / StandardCommunicationFactories：框架标准设备（15 种）和通讯（6 种）的创建工厂，由 PF.Application.Base 2.5.0 自动注册。
+- ConnectionParameterReader：连接参数读取扩展 GetInt / GetDouble / GetText / GetRequired，填错或必填缺失时抛出带键名的异常。
+- ILogService.WithCategory：得到自带默认分类的日志对象。
+
+[行为变更 — 日志]
+- 设备、模组、工站、主控、受监控资源基类的 _logger 自带分类：设备为硬件，模组 / 工站 / 主控为流程。原来没写分类的日志从默认分类移到这里；子类请直接用 _logger，不要自己再存一份 ILogService。
+- 扫码枪连接、触发、取图失败由普通级别升为 Warn；注册、挂载等启动细节降为 Debug；正常取消改为 Info；模组和工站转发报警的日志降为 Debug（报警本身由报警服务记录）。
+
 v2.4.0 (2026-12-25) — 海康读码器多帧选取、扫码异常图保存、扫码枪返回数据写入日志
 
 [新增 — 海康 SDK 读码器 MvCodeReaderBarcodeScan]

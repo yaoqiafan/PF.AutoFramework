@@ -3,8 +3,13 @@
 
   <PropertyGroup>
     <IsPackable>true</IsPackable>
-    <Version>2.1.0</Version>
+    <Version>2.1.1</Version>
     <PackageReleaseNotes>
+v2.1.1 (2026-12-28) — 实例日志统一归入视觉分类（需 PF.Infrastructure 2.5.0）
+
+[变更]
+- 实例的报警、复位日志也归入视觉分类（D:\PF_Logs\Vision\）；旧 log_config.json 里没有 Vision 分类时框架自动补上。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标（需 PF.Core 2.4.0、PF.Infrastructure 2.3.0）
 
 [新增]

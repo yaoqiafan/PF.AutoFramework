@@ -3,8 +3,22 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.4.0</Version>
+		<Version>2.5.0</Version>
 		<PackageReleaseNotes>
+v2.5.0 (2026-12-28) — 日志分类合并为 8 类，标准硬件 / 通讯实现类名称常量
+
+[新增]
+- HardwareKeys / CommunicationKeys：框架标准设备、通讯的实现类名称常量，注释里写明各自的连接参数。
+- LogCategories：新增 Process（流程）、Hardware、Operation（交互）、Alarm，以及 Normalize（旧名称归并）、GetDisplayName（中文名）。
+- ILogService.ShowDebugInUI：实时日志是否包含 Debug，接口默认实现为 true，自己实现 ILogService 的项目不用改。
+- RequiredLevelAttribute：给参数属性标可见等级，配合 PF.UI.Infrastructure 2.3.0 的 LevelPropertyGrid 使用。
+- ResourceThresholdInfo 与报警码 SYS_RES_001 / SYS_RES_002（49401 / 49402，整机 CPU / 内存超限，警告级）。
+- NavigationConstants.Parameters：LogAroundTime（日志查询页直接定位到某个时间）、ReturnView。
+
+[行为变更]
+- 内置日志分类由 9 个改为 8 个：流程 / 硬件 / 视觉 / 通讯 / SecsGem / 交互 / 报警 / 系统。旧常量（UI、Database、Recipe、Custom、HaraWare）保留，写日志时自动归并；项目自定义的分类不受影响。旧 log_config.json 不用改。
+- 公共参数页默认管理员可进（原为仅超级用户），敏感参数逐项按等级隐藏。
+
 v2.4.0 (2026-12-24) — net8 / net10 双目标，仅超级用户页面判定
 
 [新增]

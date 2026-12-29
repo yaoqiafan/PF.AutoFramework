@@ -12,8 +12,18 @@
 		<PropertyGroup>
 			<IsModuleProject>true</IsModuleProject>
 			<IsPackable>true</IsPackable>
-			<Version>2.1.1</Version>
+			<Version>2.2.0</Version>
 			<PackageReleaseNotes>
+v2.2.0 (2026-12-28) — 权限管理页重做，合并窗体权限（需 PF.Core 2.5.0、PF.UI.Infrastructure 2.3.0）
+
+[新增]
+- 权限管理页分两个视图：卡片详情（账号卡片 + 页面权限勾选）和等级对照（各等级默认可访问的页面、账号差别）。账号很多时进入和搜索不卡顿。
+
+[行为变更]
+- 「窗体权限更改」菜单取消，功能并入权限管理页；旧路由仍可用，指向新页。
+- 管理员和超级用户可编辑，工程师及以下只读；密码默认隐藏。
+- 运行中不再锁定该页。
+
 v2.1.1 (2026-12-24) — 窗体权限更改页说明文字颜色跟随主题（需 PF.UI.Infrastructure 2.2.0）
 
 [变更]

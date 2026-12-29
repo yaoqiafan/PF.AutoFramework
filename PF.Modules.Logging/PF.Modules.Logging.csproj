@@ -13,8 +13,20 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.1.0</Version>
+		<Version>2.2.0</Version>
 		<PackageReleaseNotes>
+v2.2.0 (2026-12-28) — 日志查询按时间定位，分类多选（需 PF.Core 2.5.0、PF.Services 2.4.0）
+
+[新增]
+- 时间筛选精确到秒，新增最近 10 分钟 / 1 小时快捷查询；级别可选"某级别及以上"；分类可多选并显示中文名。
+- 右键查看某条日志前后 1 分钟的全部日志，可返回原结果；支持用导航参数 LogAroundTime 从其他页面直接定位。
+
+[修复]
+- 级别筛选里查不到数据的 All 选项去掉；可按 Success 筛选。
+
+[变更]
+- LogManagementViewModel 的 FilterLevels / FilterCategories / SelectedFilterCategory 随筛选方式改写，只影响自己替换了日志查询页界面的项目。
+
 v2.1.0 (2026-12-24) — net8 / net10 双目标，日志页面改版（需 PF.UI.Infrastructure 2.1.0）
 
 [新增]

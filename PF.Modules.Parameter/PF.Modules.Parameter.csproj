@@ -13,8 +13,16 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-28) — 基恩士 IV 相机独立参数视图，实现类名称改用常量（需 PF.Core 2.5.0）
+
+[修复]
+- 基恩士 IV 相机与 VS 系列共用同一个参数视图，保存后实现类会被改成 VS 系列；现在使用独立视图。用过 IV 相机的项目请核对硬件参数里的实现类是否仍为 KeyenceIntelligent_IVCamera。
+
+[变更]
+- 参数视图的实现类名称统一引用 HardwareKeys，名称本身不变。
+
 v2.2.0 (2026-12-25) — 海康 SDK 读码器新增多帧等待与异常图保存参数
 
 [新增]

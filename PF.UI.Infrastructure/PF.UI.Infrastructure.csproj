@@ -33,8 +33,17 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.2</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-28) — 分批骨架屏、按等级显示的参数面板、弹窗统一关闭（需 PF.Core 2.5.0）
+
+[新增]
+- StagedSkeletonPanel：骨架屏播放期间分批生成内容再淡入，重表格 / 属性面板进入页面时动画不停顿。只放 DataGrid、PropertyGrid 这类自带滚动的内容。
+- LevelPropertyGrid：按当前用户等级筛选标了 RequiredLevel 的属性。
+- PFDialogBaseWindow.TryCloseAll：关闭所有普通弹窗（按取消处理），报警弹窗保留；自动降权时由框架调用。
+- PFDialogViewModelBase.IsWorking：弹窗里有不能中断的操作时重写它，会等做完再关。
+- ResourceThresholdEvent：整机 CPU / 内存超限与恢复事件（后台线程发布）。
+
 v2.2.2 (2026-12-25) — 界面库 3.3.1，修复搜索下拉框点选无效（需 PF.UI.Resources 3.3.1）
 
 [依赖]

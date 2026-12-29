@@ -5,8 +5,37 @@
          直接引用，这样整个业务仓库只需要声明 Meta 一个框架版本号 -->
     <TargetFrameworks>$(PFTargetFrameworks);$(PFDesktopTargetFrameworks)</TargetFrameworks>
     <IsPackable>true</IsPackable>
-    <Version>2.7.1</Version>
+    <Version>2.8.0</Version>
     <PackageReleaseNotes>
+v2.8.0 (2026-12-28) — 标准设备工厂自动注册，异常中心图表与报表，日志分类合并，权限管理页重做
+
+[新增]
+- 框架标准硬件 / 通讯工厂自动注册，项目只需注册自己的设备，名称见 HardwareKeys / CommunicationKeys。
+- 异常中心：统计图表、Excel 报表、右键查看当时日志。
+- 日志查询：精确到秒、级别及以上、分类多选、查看前后 1 分钟日志。
+- CPU / 内存超限事件，可选报警（默认关）。
+- 公共参数按等级显示；分批骨架屏控件 StagedSkeletonPanel。
+
+[修复]
+- 历史报警跨年、超过 5000 条、结束日当天查不全；跨天运行时零点后的日志查不到。
+- 自动降权时间填错导致主窗口打不开或一登录就降权。
+- 基恩士 IV 相机保存参数后实现类被改成 VS 系列。
+
+[行为变更]
+- 日志合并为 8 类，日志目录随之变化；报警日志级别跟随报警等级，不再一律 Fatal；底部日志默认不显示 Debug。
+- 自动降权时关闭普通弹窗（报警弹窗保留）。
+- 「窗体权限更改」并入权限管理页，管理员及以上可编辑；公共参数页管理员可进。
+
+[升级须知]
+- ⚠ 配置里已启用、以前因没注册工厂被跳过的标准设备，升级后会被创建并连接；不需要的请取消启用。
+- ⚠ 按日志目录或 Fatal 级别收集数据的脚本要同步修改。
+- 编译出现 NU1701（SkiaSharp.Views.WPF，图表库带入）时，在项目 Directory.Build.props 的 NoWarn 里加 NU1701。
+- 现有代码不改也能编译；重复注册的标准工厂可以删掉。
+
+[变更]
+- 依赖升级：PF.Core 2.5.0、PF.Infrastructure 2.5.0、PF.Services 2.4.0、PF.CommonTools 2.1.1、PF.UI.Infrastructure 2.3.0、PF.Application.Base 2.5.0、PF.Modules.Alarm 2.3.0、PF.Modules.Identity 2.2.0、PF.Modules.Logging 2.2.0、PF.Modules.Parameter 2.3.0、PF.Modules.Debug 2.3.2、PF.Modules.Production 2.1.1、AgentSkills 1.0.5，其余同 2.7.1。
+- 可选包 PF.Vision.VisionMaster 2.1.1、PF.Modules.Halcon 2.1.1 需与本版本一起升级。
+
 v2.7.1 (2026-12-25) — 修复搜索下拉框点选无效（界面库 3.3.1）
 
 [修复]

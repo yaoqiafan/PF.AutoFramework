@@ -13,8 +13,26 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.2.0</Version>
+		<Version>2.3.0</Version>
 		<PackageReleaseNotes>
+v2.3.0 (2026-12-28) — 异常中心新增统计图表与报表导出，历史查询补全（需 PF.Core 2.5.0）
+
+[新增]
+- 统计图表：报警次数趋势（按天，可横移）与次数排行，排行可按类别、来源、等级归类，点击查看明细；可导出 PNG。
+- 按当前筛选条件导出 Excel：报警明细、报警统计、分类 / 来源 / 等级统计和图表。
+- 活跃报警显示已持续时间、各等级数量、30 天内发生次数和报警配图；右键「查看当时日志」跳到日志查询页。
+
+[修复]
+- 历史查询跨年只查到开始那一年、超过 5000 条被截断、结束日当天查不到。
+- 筛选条件越选越少。
+
+[行为变更]
+- 清除报警前弹窗确认并列出来源；进入页面自动查询近 7 天。
+
+[升级须知]
+- 新增依赖 ScottPlot.WPF 5.1.59（MIT，带入 SkiaSharp / OpenTK），安装包会变大。
+- 业务项目编译时会出现 NU1701（SkiaSharp.Views.WPF），net8 / net10 下已验证可用，在项目 Directory.Build.props 的 NoWarn 里加 NU1701 即可。
+
 v2.2.0 (2026-12-24) — 报警弹窗跟随界面风格（需 PF.UI.Infrastructure 2.2.0）
 
 [新增]

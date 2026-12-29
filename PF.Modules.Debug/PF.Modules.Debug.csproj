@@ -11,8 +11,13 @@
 	<PropertyGroup>
 		<IsModuleProject>true</IsModuleProject>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.1</Version>
+		<Version>2.3.2</Version>
 		<PackageReleaseNotes>
+v2.3.2 (2026-12-28) — 调试页日志归入硬件 / 流程分类（需 PF.Core 2.5.0）
+
+[变更]
+- 轴、硬件调试页的日志归入硬件分类，工站调试页归入流程分类，功能不变。
+
 v2.3.1 (2026-12-24) — 调试页颜色跟随界面风格，修复通讯状态颜色（需 PF.UI.Infrastructure 2.2.0）
 
 [修复]

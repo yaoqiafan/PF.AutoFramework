@@ -12,8 +12,17 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <IsPackable>true</IsPackable>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <PackageReleaseNotes>
+v1.0.5 (2026-12-28) — 规范更新（配合框架 Meta 2.8.0）
+
+[变更]
+- pf-add-alarm：报警编号只要求全项目唯一，不再要求连续；删除已发布的报警时把编号记到 Config.xlsx「报警作废编号」页（需 VS 扩展支持这一页，旧版扩展会忽略它并仍要求同组编号连续）。
+- pf-new-device / pf-new-project：标准设备工厂由框架自动注册，项目只注册自己的设备；连接参数用 ConnectionParameterReader 读取。
+- pf-troubleshoot：日志分类与目录按新的 8 类更新，附老版本目录对照。
+- pf-ui-page：按用户调整页面权限的位置改为「权限管控 → 权限管理」。
+- pf-upgrade：补充没有改成只声明 Meta 的项目怎么升子包。
+
 v1.0.4 (2026-12-25) — 规范补充（配合框架 Meta 2.7.0）
 
 [变更]

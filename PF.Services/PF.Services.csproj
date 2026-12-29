@@ -16,8 +16,22 @@
 
 	<PropertyGroup>
 		<IsPackable>true</IsPackable>
-		<Version>2.3.0</Version>
+		<Version>2.4.0</Version>
 		<PackageReleaseNotes>
+v2.4.0 (2026-12-28) — 日志归类与查询修复，报警日志按自身等级记录（需 PF.Core 2.5.0）
+
+[新增]
+- 配置里的实现类没有对应工厂时，日志给出最接近的名称和全部可用名称。
+
+[修复]
+- 程序跨天运行时，零点以后的日志按日期查不到（日志写在启动那天命名的文件里）。
+- 历史日志查询传入分类时按条目过滤，旧分类名的历史日志归并后也能查到。
+
+[行为变更]
+- 日志目录随分类合并：D:\PF_Logs\ 下新日志只写 Process / Hardware / Vision / Communication / SecsGem / Operation / Alarm / System 与项目自定义分类；旧目录不删，仍可查询。⚠ 有脚本或第三方工具按目录收集日志的，要同步改。
+- 报警日志的级别跟随报警自身等级，不再一律 Fatal。⚠ 按 Fatal 统计报警的工具要改。
+- 成功日志写文件时级别为 SUCCESS（原来记成 INFO）。
+
 v2.3.0 (2026-12-24) — net8 / net10 双目标，log4net 升级，页面权限收紧（需 PF.Core 2.4.0、PF.Infrastructure 2.3.0）
 
 [新增]
