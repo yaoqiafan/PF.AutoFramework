@@ -386,5 +386,11 @@ namespace PF.Core.Interfaces.Device.Hardware.Card
         /// 运动中判断
         /// </summary>
         public bool Moving;
+
+        /// <summary>
+        /// 运动状态读取失败（默认 false）。为 true 时 <see cref="MoveDone"/> / <see cref="Moving"/> / <see cref="Homing"/> 不可信，
+        /// 不能当作轴已停稳（安全门解锁据此保持上锁）。
+        /// </summary>
+        public bool ReadFailed;
     }
 }

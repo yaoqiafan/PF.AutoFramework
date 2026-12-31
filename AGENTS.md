@@ -341,6 +341,8 @@ Meta 有两类目标（2.7.0 起）：`net8.0-windows` / `net10.0-windows` 带�
 | 问题 | 原因 | 解决 |
 |------|------|------|
 | Start 后旧任务仍在运行 | 用了同步 `Fire()` 触发 Running | **必须用 `await FireAsync()`** |
+| 轴报警、碰限位后动作仍返回成功 | 自己轮询 `MoveDone` 就当到位；它只说明轴停了，设备报警要等健康检查（约 1 秒）才上报。超时取消时按 `WhenAny` 先结束的任务判断结果也会误报 | 用 `WaitAxisMoveDoneAsync` / `MoveToPointAndWaitAsync`；必须自己轮询时（边动边看卡料），停下后先判超时，再调 `CheckAxisArrivedAsync(axis)` |
+| 轴不动，日志"已拒绝绝对定位 / 回零 / 点动…" | 下发前检查没过：速度、加减速、回零参数不是大于 0 的有限数，减速比非法，或目标超出软限位（仿真下只有软限位和无效目标会拒绝，其余只提示） | 按日志补参数。软限位默认不启用，不勾「软限位启用」就不检查；启用后点动途中越界不会自动停，要靠硬限位 |
 | 机构初始化取不到设备 | 构造函数调用了 `GetDevice` | 在 `InternalInitializeAsync` 延迟解析 |
 | 外部进程 / 服务出故障，报警列表里没有 | 资源既没 `RegisterResource` 到模组、也没在 `IMonitoredResourceRegistry` 登记，报警只写日志 | 工站离不开它就挂模组，否则全局登记；两处都挂会报两条 |
 | 带视觉方案等慢资源的工站复位 / 初始化报超时 | 资源有报警时 `ResetAsync` 要等恢复完成，超过主控 `ResetTimeout`（默认 30 s，单工站复位同样用它）/ `InitializeTimeout`（120 s） | 在主控子类重写这两个超时，按资源实际恢复时间留余量 |

@@ -760,8 +760,9 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
                     while (!linkedToken.IsCancellationRequested)
                     {
                         await Task.Delay(10, linkedToken);
+                        if (_yAxis is IHardwareDevice { IsSimulated: true }) return; // 仿真轴的点位运动返回即到位，状态里没有 MoveDone
                         var motionio = _yAxis.AxisIOStatus;
-                        if (motionio == null || (motionio.MoveDone && !motionio.Moving)) return;
+                        if (motionio != null && (motionio.ALM || (motionio.MoveDone && !motionio.Moving))) return; // 读不到状态时继续等，由超时兜底
                     }
                 }, linkedToken);
 
@@ -770,6 +771,9 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
                 cts.Cancel(); // 停止其他未完成的轮询任务
 
                 token.ThrowIfCancellationRequested();
+
+                // 超时会同时取消上面几个检测任务，谁先结束不确定，不能再按先结束的任务判断结果；统一走下面的超时处理（停轴 + 超时报警）
+                if (timeoutcts.IsCancellationRequested) throw new OperationCanceledException();
 
                 if (finishedTask.IsFaulted)
                 {
@@ -790,7 +794,13 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
                     return MechResult.Fail(AlarmCodesExtensions.WS1Pulling.PullOutDropAlarm, "拉出过程中触发【丢料报警】，已紧急停止");
                 }
 
-                // taskC 正常完成即为成功
+                // taskC 只说明轴停了，确认真的到位才算成功
+                if (await CheckAxisArrivedAsync(_yAxis, token: token) is { } reason)
+                {
+                    await _yAxis.StopAsync(CancellationToken.None);
+                    _logger.Error($"[{MechanismName}] 拉出未到位：{reason}");
+                    return MechResult.Fail(AlarmCodesExtensions.WS1Pulling.PullOutTriggerFailed, $"拉出未到位：{reason}");
+                }
                 return MechResult.Success();
             }
             catch (OperationCanceledException)
@@ -856,8 +866,9 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
                     while (!linked.IsCancellationRequested)
                     {
                         await Task.Delay(10, linked.Token);
+                        if (_yAxis is IHardwareDevice { IsSimulated: true }) return; // 仿真轴的点位运动返回即到位，状态里没有 MoveDone
                         var motionio = _yAxis.AxisIOStatus;
-                        if (motionio == null || (motionio.MoveDone && !motionio.Moving)) return;
+                        if (motionio != null && (motionio.ALM || (motionio.MoveDone && !motionio.Moving))) return; // 读不到状态时继续等，由超时兜底
                     }
                 }, linked.Token);
 
@@ -866,6 +877,9 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
 
 
                 token.ThrowIfCancellationRequested();
+
+                // 超时会同时取消上面几个检测任务，谁先结束不确定，不能再按先结束的任务判断结果；统一走下面的超时处理（停轴 + 超时报警）
+                if (timeoutcts.IsCancellationRequested) throw new OperationCanceledException();
 
                 if (finishedTask.IsFaulted)
                 {
@@ -885,6 +899,13 @@ namespace PF.WorkStation.AutoOcr.Mechanisms
                     return MechResult.Fail(AlarmCodesExtensions.WS1Pulling.PushBackDropAlarm, "送回过程中触发【丢料报警】，已紧急刹停");
                 }
 
+                // taskC 只说明轴停了，确认真的到位才算成功
+                if (await CheckAxisArrivedAsync(_yAxis, token: token) is { } reason)
+                {
+                    await _yAxis.StopAsync(CancellationToken.None);
+                    _logger.Error($"[{MechanismName}] 送入未到位：{reason}");
+                    return MechResult.Fail(AlarmCodesExtensions.WS1Pulling.PushBackTriggerFailed, $"送入未到位：{reason}");
+                }
                 return MechResult.Success();
             }
             catch (OperationCanceledException)

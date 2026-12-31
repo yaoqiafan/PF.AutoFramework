@@ -126,7 +126,9 @@ public class FeedMechanism : BaseMechanism
 ```
 
 - `RegisterHardwareDevice(device)` 自动订阅报警聚合 + 批量复位
-- `WaitAxisMoveDoneAsync(axis, timeoutMs: 30_000)` — 50 ms 轮询等待轴到位
+- `WaitAxisMoveDoneAsync(axis, timeoutMs: 30_000)` — 50 ms 轮询等待轴停下，并确认真的到位：伺服报警、停在半路都返回 false 并报警；目标取 `pose`，没传时取 `IAxis.CommandedPosition`；允许偏差取轴参数「定位精度」，没填时按点表总行程的 1%。自己轮询运动完成的模组，停下后调 `CheckAxisArrivedAsync(axis)` 做同样的核对
+- `MoveMultiAxesToPointsAsync(moves)` — 多轴并发到点；任一轴下发失败或未到位时停下本次所有轴并返回 false
+- 轴指令下发前统一检查：速度、加减速、减速比必须大于 0（仿真只提示）；启用软限位（`AxisParam.LimitVisEnable`，默认不启用、不检查）后，目标超限返回 false，原因写入硬件日志
 - `CheckReady()` — 防呆保护，未初始化时阻止动作
 
 ## StationBase\<T\> — 工站基类

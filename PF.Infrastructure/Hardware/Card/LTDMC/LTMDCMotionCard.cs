@@ -251,8 +251,11 @@ namespace PF.Infrastructure.Hardware.Card.LTDMC
                     ret = CardAPI.LTDMC.dmc_check_done((ushort)CardIndex, (ushort)axisIndex);
                     iostatus.MoveDone = run_mode == 0 && ret == 1 ? true : false;
 
-                    // 运行模式: 1(点位运动), 2(连续运动)。且无报警停止状态 (psts == 0)
-                    iostatus.Moving = (run_mode == 1 || run_mode == 2) && psts == 0 ? true : false;
+                    // 运行模式 0 = 空闲，3 = 回零（见下），其余（1 点位、2 连续等）都算运动中。
+                    // 不能再要求 psts == 0：轴压着原点 / 限位运动时信号字不为 0，会被误判为已停，安全门随之提前解锁
+                    iostatus.Moving = run_mode != 0 && run_mode != 3;
+                    // 不看 homeResult：再次回零时它可能还是上一次的"成功"，会被误判为没在回零
+                    iostatus.Homing = run_mode == 3;
 
                     // 检查回零运动结果
                     ushort homeResult = 0;
@@ -261,17 +264,15 @@ namespace PF.Infrastructure.Hardware.Card.LTDMC
                     {
                         // run_mode == 0 (未在运动) 且 homeResult == 1 (回零成功)
                         iostatus.HomeDone = run_mode == 0 && homeResult == 1 ? true : false;
-                        // run_mode == 3 (回零模式中) 且 homeResult == 0 (未完成)
-                        iostatus.Homing = run_mode == 3 && homeResult == 0 ? true : false;
                     }
                     else
                     {
                         iostatus.HomeDone = false;
-                        iostatus.Homing = false;
                     }
                 }
                 else
                 {
+                    iostatus.ReadFailed = true; // 读不到运行模式，不能当作已停稳
                     iostatus.MoveDone = false;
                     iostatus.Moving = false;
                     iostatus.HomeDone = false;
@@ -282,6 +283,7 @@ namespace PF.Infrastructure.Hardware.Card.LTDMC
             catch (Exception ex)
             {
                 HardwareLogger.Debug(ex.Message, ex);
+                iostatus.ReadFailed = true;
                 return iostatus;
             }
         }

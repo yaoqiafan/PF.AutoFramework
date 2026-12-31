@@ -1267,7 +1267,7 @@ namespace PF.Infrastructure.Station
             {
                 if (axis.IsSimulated || !axis.IsConnected) continue;
                 var status = axis.AxisIOStatus;
-                if (status == null)
+                if (status == null || status.ReadFailed)
                     result.Add($"{axis.DeviceId}(状态未知)");
                 else if (status.Moving || status.Homing)
                     result.Add(axis.DeviceId);

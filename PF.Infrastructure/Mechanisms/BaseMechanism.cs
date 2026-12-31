@@ -320,6 +320,10 @@ namespace PF.Infrastructure.Mechanisms
         /// <summary>模组是否在安全位置（子类覆写，返回所有关键轴是否在待机点）</summary>
         public virtual bool IsInSafePosition => false;
 
+        /// <summary>检查指定轴是否在目标点位，容差取轴参数“定位精度”，没填时为 0.5；轴为 null 时返回 true</summary>
+        protected static bool IsAxisAtPoint(IAxis? axis, string pointName)
+            => IsAxisAtPoint(axis, pointName, axis?.Param?.PositioningAccuracy is > 0 and var accuracy ? accuracy : 0.5);
+
         /// <summary>检查指定轴是否在目标点位（含容差），轴为 null 时返回 true</summary>
         protected static bool IsAxisAtPoint(IAxis? axis, string pointName, double tolerance = 0.5)
         {
@@ -455,31 +459,42 @@ namespace PF.Infrastructure.Mechanisms
 
 
         /// <summary>
-        /// 等待轴运动完成（轮询 AxisIOStatus.MoveDone）。
-        /// 自动处理模拟模式（IsSimulated 时直接返回 true）。
+        /// 等待轴运动完成，并确认真的走到目标位置。
+        /// <para>板卡的“运动完成”只说明轴停了：伺服报警、碰限位、被别处停下也会停。因此停下后还要核对：
+        /// 伺服报警一律失败；目标位置取 <paramref name="pose"/>，没传时取 <see cref="IAxis.CommandedPosition"/>，
+        /// 偏差超过轴参数“定位精度”即失败，没填“定位精度”时按点表总行程的 1% 粗略核对（只为发现半路停下）。</para>
+        /// <para>失败时停轴、上报模组报警并返回 false；外部取消时抛出 <see cref="OperationCanceledException"/>。仿真轴直接返回 true。</para>
         /// </summary>
         /// <param name="axis">目标轴</param>
         /// <param name="timeoutMs">超时毫秒数，默认 30 秒</param>
-        /// <param name="pose">运动点位</param>
+        /// <param name="pose">目标位置；为 null 时取轴最近一次定位指令的目标</param>
         /// <param name="token">取消令牌</param>
-        public async Task<bool> WaitAxisMoveDoneAsync(IAxis axis, int timeoutMs = 30_000,double? pose = null, CancellationToken token = default)
+        public async Task<bool> WaitAxisMoveDoneAsync(IAxis axis, int timeoutMs = 30_000, double? pose = null, CancellationToken token = default)
+            => await WaitAxisMoveCoreAsync(axis, timeoutMs, pose, token).ConfigureAwait(false) == AxisWaitResult.Done;
+
+        private enum AxisWaitResult
         {
-            // 修复 2：前置非空校验，尽早暴露错误
+            Done,
+            /// <summary>等待期间暂停过、现已恢复：需要重新发起运动</summary>
+            Paused,
+            /// <summary>报警、未到位或超时，已停轴并上报</summary>
+            Failed,
+        }
+
+        private async Task<AxisWaitResult> WaitAxisMoveCoreAsync(IAxis axis, int timeoutMs, double? pose, CancellationToken token)
+        {
             ArgumentNullException.ThrowIfNull(axis);
 
             // 模拟模式：MoveXxxAsync 内部已做 Task.Delay，直接视为完成
             if (axis is IHardwareDevice { IsSimulated: true })
-                return true;
+                return AxisWaitResult.Done;
 
             var axisName = (axis as IHardwareDevice)?.DeviceName ?? "未知轴";
 
             using var timeoutCts = new CancellationTokenSource(timeoutMs);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, timeoutCts.Token);
 
-            // P6 修复：将报警事件参数暂存到局部变量，在 catch 外部触发事件，
-            // 避免在 catch 块中同步调用事件链导致 _stateLock 等待延迟报警响应。
-            MechanismAlarmEventArgs? pendingAlarm = null;
-
+            (string Code, string Message) fault;
             try
             {
                 while (true)
@@ -487,134 +502,187 @@ namespace PF.Infrastructure.Mechanisms
                     await Task.Delay(50, linked.Token).ConfigureAwait(false);
 
                     var status = axis.AxisIOStatus;
-                    if (status != null && status.MoveDone && !status.Moving)
+                    if (status != null && (status.ALM || (status.MoveDone && !status.Moving)))
                     {
-                        var currentpose = axis.CurrentPosition;
-
-                        // 定位精度未配置（默认 0）时不校验：此前按"误差 > 0"判超限，真机上几乎每次绝对运动都会误报
-                        if (pose.HasValue && axis.Param.PositioningAccuracy > 0)
+                        var notArrived = await FindArrivalFaultAsync(axis, pose, linked.Token).ConfigureAwait(false);
+                        if (notArrived == null)
                         {
-                            if (currentpose.HasValue)
-                            {
-                                var abspose = Math.Abs(pose.Value - currentpose.Value);
-                                if (abspose > axis.Param.PositioningAccuracy)
-                                {
-                                    HasAlarm = true;
-                                    _logger?.Error($"[{MechanismName}] 轴 [{axisName}] 运动误差超限（{abspose:F3} > {axis.Param.PositioningAccuracy}）");
-                                    pendingAlarm = new MechanismAlarmEventArgs
-                                    {
-                                        MechanismName = this.MechanismName,
-                                        HardwareName = axisName,
-                                        ErrorCode = AlarmCodes.Hardware.AxisMoveInaccuratePositioning,
-                                        ErrorMessage = $"轴 [{axisName}] 运动误差超限（{abspose:F3} > {axis.Param.PositioningAccuracy}）"
-                                    };
-                                    break;
-                                }
-
-                            }
-                            else
-                            {
-                                HasAlarm = true;
-                                _logger?.Error($"[{MechanismName}] 轴 [{axisName}] 获取当前位置失败，无法校验定位精度");
-                                pendingAlarm = new MechanismAlarmEventArgs
-                                {
-                                    MechanismName = this.MechanismName,
-                                    HardwareName = axisName,
-                                    ErrorCode = AlarmCodes.Hardware.AxisGetCurrentPositionFailed,
-                                    ErrorMessage = $"轴 [{axisName}] 获取当前位置失败，无法校验定位精度"
-                                };
-                                break;
-                            }
-
+                            _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 运动完成");
+                            return AxisWaitResult.Done;
                         }
-
-                        _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 运动完成");
-                        return true;
+                        // 读到的是上一次运动残留的“完成”，轴这时才动起来（起步慢）：继续等
+                        if (notArrived.Value.Code == StillMoving) continue;
+                        // 软暂停（工站重写了 CreatePauseCheckDelegate）停下的轴也会报“运动完成”，先问是不是暂停；报警不算暂停
+                        if (!status.ALM && PauseCheckAsync != null && await PauseCheckAsync(linked.Token).ConfigureAwait(false))
+                            return AxisWaitResult.Paused;
+                        fault = notArrived.Value;
+                        break;
                     }
 
                     // 轴已停止但未到达目标（被工站暂停指令减速停止）
-                    if (status != null && !status.MoveDone && !status.Moving && PauseCheckAsync != null)
+                    if (status != null && !status.ReadFailed && !status.MoveDone && !status.Moving && PauseCheckAsync != null)
                     {
                         bool wasPaused = await PauseCheckAsync(linked.Token).ConfigureAwait(false);
                         if (wasPaused)
-                            return false;  // 暂停恢复后信号：由调用方重新发起运动
+                            return AxisWaitResult.Paused;
                     }
                 }
             }
             catch (OperationCanceledException)
             {
-                // 修复 1：优先判断是否是外部主动取消。如果是，将异常继续往上抛！
+                // 优先判断是否是外部主动取消，是则继续往上抛
                 if (token.IsCancellationRequested)
                 {
                     _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 等待被外部手动取消");
                     token.ThrowIfCancellationRequested();
-                    throw;
                 }
-
-                // 走到这里，说明外部没有取消，纯粹是 timeoutCts 触发的超时
-                if (timeoutCts.IsCancellationRequested)
-                {
-                    // 先物理制动：轴仍在运动中，必须立即停止，否则有撞机风险。
-                    // 此时外部 token 尚未取消，可安全用于制动指令。
-                    await axis.StopAsync(token);
-
-                    HasAlarm = true;
-                    _logger?.Error($"[{MechanismName}] 轴 [{axisName}] 等待运动完成超时（{timeoutMs} ms）");
-                    // 暂存报警参数，在 catch 外部触发事件
-                    pendingAlarm = new MechanismAlarmEventArgs
-                    {
-                        MechanismName = this.MechanismName,
-                        HardwareName = axisName,
-                        ErrorCode = AlarmCodes.Hardware.AxisMoveTimeout,
-                        ErrorMessage = $"等待轴运动完成超时（{timeoutMs} ms）"
-                    };
-                }
+                if (!timeoutCts.IsCancellationRequested) return AxisWaitResult.Failed;
+                fault = (AlarmCodes.Hardware.AxisMoveTimeout, $"等待轴运动完成超时（{timeoutMs} ms）");
             }
 
+            // 停止 / 暂停与故障同时发生时按取消处理，不再报警
+            token.ThrowIfCancellationRequested();
 
-            // 在 catch 外部触发报警事件，避免在异常处理上下文中同步调用事件链
-            // （事件链会进入 StationBase.RaiseAlarm → Fire(Error) → 获取 _stateLock）
-            if (pendingAlarm != null)
-                AlarmTriggered?.Invoke(this, pendingAlarm);
+            // 先物理制动：超时的轴仍在运动中，必须立即停止，否则有撞机风险
+            await axis.StopAsync(CancellationToken.None).ConfigureAwait(false);
 
-            return false;
+            HasAlarm = true;
+            _logger?.Error($"[{MechanismName}] 轴 [{axisName}] {fault.Message}");
+            // 在 try/catch 之外触发：事件链会进入 StationBase.RaiseAlarm → Fire(Error) → 获取 _stateLock
+            AlarmTriggered?.Invoke(this, new MechanismAlarmEventArgs
+            {
+                MechanismName = this.MechanismName,
+                HardwareName = axisName,
+                ErrorCode = fault.Code,
+                ErrorMessage = $"轴 [{axisName}] {fault.Message}"
+            });
+            return AxisWaitResult.Failed;
+        }
+
+        /// <summary>
+        /// 轴停下后确认是否真的走到目标位置，供自己轮询“运动完成”的模组使用（如边运动边看卡料信号）。
+        /// 不停轴、不报警，由调用方处理；用 <see cref="WaitAxisMoveDoneAsync"/> 等待的已包含这项检查。仿真轴直接视为到位。
+        /// </summary>
+        /// <param name="axis">目标轴</param>
+        /// <param name="target">目标位置；为 null 时取轴最近一次定位指令的目标</param>
+        /// <param name="token">取消令牌</param>
+        /// <returns>到位返回 null，否则返回未到位的原因</returns>
+        protected async Task<string?> CheckAxisArrivedAsync(IAxis axis, double? target = null, CancellationToken token = default)
+        {
+            ArgumentNullException.ThrowIfNull(axis);
+            if (axis is IHardwareDevice { IsSimulated: true }) return null;
+            return (await FindArrivalFaultAsync(axis, target, token).ConfigureAwait(false))?.Message;
+        }
+
+        /// <summary><see cref="FindArrivalFaultAsync"/> 的内部标记（不是报警码）：复查结束时轴仍在运动或状态读不到</summary>
+        private const string StillMoving = "";
+
+        /// <summary>核对已停下的轴，到位返回 null。规则见 <see cref="WaitAxisMoveDoneAsync"/>。</summary>
+        private static async Task<(string Code, string Message)?> FindArrivalFaultAsync(IAxis axis, double? target, CancellationToken token)
+        {
+            target ??= axis.CommandedPosition;
+            double tolerance = GetArrivalTolerance(axis);
+
+            (string Code, string Message) fault = default;
+            for (int i = 0; i < 10; i++) // 刚停下时状态和位置可能还没刷新，最多复查约 300ms
+            {
+                var status = axis.AxisIOStatus;
+                if (status is { ALM: true })
+                    return (AlarmCodes.Hardware.ServoError, "伺服报警，未走到目标位置");
+
+                // 轴又动起来了：还没停，位置不能拿来判断
+                if (status is { MoveDone: false })
+                {
+                    fault = (StillMoving, status.ReadFailed ? "读取轴状态失败，无法确认是否到位" : "轴仍在运动，尚未到位");
+                    await Task.Delay(30, token).ConfigureAwait(false);
+                    continue;
+                }
+
+                bool onLimit = status != null && (status.PEL || status.MEL);
+                string limitText = onLimit ? $"碰到限位（PEL={status!.PEL}, MEL={status.MEL}）" : string.Empty;
+
+                if (target is not { } t || tolerance <= 0)
+                {
+                    // 没有目标或没有可用的允许偏差：只能看限位
+                    if (!onLimit) return null;
+                    fault = (AlarmCodes.Hardware.AxisLimitError, limitText);
+                }
+                else if (axis.CurrentPosition is not { } position)
+                {
+                    fault = (AlarmCodes.Hardware.AxisGetCurrentPositionFailed, "获取当前位置失败，无法确认是否到位");
+                }
+                else
+                {
+                    double error = Math.Abs(position - t);
+                    if (error <= tolerance) return null;
+                    fault = onLimit
+                        ? (AlarmCodes.Hardware.AxisLimitError, $"{limitText}，停在 {position:F3}，目标 {t:F3}")
+                        : (AlarmCodes.Hardware.AxisMoveInaccuratePositioning, $"未到位：停在 {position:F3}，目标 {t:F3}，偏差 {error:F3} 超过允许值 {tolerance:F3}");
+                }
+
+                await Task.Delay(30, token).ConfigureAwait(false);
+            }
+            return fault;
+        }
+
+        /// <summary>到位允许偏差：轴参数“定位精度”；没填时取点表总行程的 1%。返回 0 表示无法核对。</summary>
+        private static double GetArrivalTolerance(IAxis axis)
+        {
+            double accuracy = axis.Param?.PositioningAccuracy ?? 0;
+            if (accuracy > 0) return accuracy;
+
+            var points = axis.PointTable;
+            if (points == null || points.Count < 2) return 0;
+            return (points.Max(p => p.TargetPosition) - points.Min(p => p.TargetPosition)) * 0.01;
         }
 
 
 
         /// <summary>
-        /// 等待轴回原点完成
+        /// 执行回原点并等待完成。
+        /// <para>回零中伺服报警立即失败；限位不算失败（部分回零模式就是靠限位找原点）。失败时停轴、上报模组报警并返回 false；
+        /// 回零指令被拒绝时直接返回 false，不停轴也不报警（原因见硬件日志）。</para>
         /// </summary>
         public  async Task<bool> WaitHomeDoneAsync(IAxis axis, int timeoutMs = 30_000, CancellationToken token = default)
         {
             if (axis == null) return false;
 
-            // 模拟模式：MoveXxxAsync 内部已做 Task.Delay，直接视为完成
+            // 模拟模式：保持直接视为完成
             if (axis is IHardwareDevice { IsSimulated: true })
                 return true;
             var axisName = (axis as IHardwareDevice)?.DeviceName ?? "未知轴";
 
-
-
             using var timeoutCts = new CancellationTokenSource(timeoutMs);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, timeoutCts.Token);
 
-            if (!await axis.HomeAsync(token))
-            {
-
+            if (!await axis.HomeAsync(token).ConfigureAwait(false))
                 return false;
-            }
 
-            // P6 修复：暂存报警参数，在 catch 外部触发事件
-            MechanismAlarmEventArgs? pendingAlarm = null;
-
+            (string Code, string Message) fault;
             try
             {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                bool started = false; // 见过“回零中 / 未完成”，之后的完成才属于本次
                 while (true)
                 {
                     await Task.Delay(10, linked.Token).ConfigureAwait(false);
                     var status = axis.AxisIOStatus;
-                    if (status != null && status.HomeDone && !status.Homing)
+                    if (status == null || status.ReadFailed) continue;
+
+                    if (status.ALM)
+                    {
+                        fault = (AlarmCodes.Hardware.ServoError, "伺服报警，回零中断");
+                        break;
+                    }
+
+                    if (status.Homing || !status.HomeDone)
+                    {
+                        started = true;
+                        continue;
+                    }
+
+                    // 刚下发时可能读到上一次残留的“回零完成”；一直没见到变化时，500ms 后按完成处理
+                    if (started || sw.ElapsedMilliseconds >= 500)
                     {
                         _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 回原点完成");
                         return true;
@@ -628,31 +696,25 @@ namespace PF.Infrastructure.Mechanisms
                 {
                     _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 等待回零被外部手动取消");
                     token.ThrowIfCancellationRequested();
-                    throw;
                 }
-
-                // 走到这里，说明外部没有取消，纯粹是 timeoutCts 触发的超时。
-                // 先物理制动：回零超时后轴可能仍在运动（回零模式），必须立即停止，否则有撞机/超程风险。
-                // 此时外部 token 尚未取消，可安全用于制动指令。
-                if (timeoutCts.IsCancellationRequested)
-                {
-                    await axis.StopAsync(token);
-
-                    HasAlarm = true;
-                    _logger?.Error($"[{MechanismName}] 轴 [{axisName}] 等待回零完成超时（{timeoutMs} ms）");
-                    pendingAlarm = new MechanismAlarmEventArgs
-                    {
-                        MechanismName = this.MechanismName,
-                        HardwareName = axisName,
-                        ErrorCode = AlarmCodes.Hardware.HomingTimeout,
-                        ErrorMessage = $"等待回零完成超时（{timeoutMs} ms）"
-                    };
-                }
+                if (!timeoutCts.IsCancellationRequested) return false;
+                fault = (AlarmCodes.Hardware.HomingTimeout, $"等待回零完成超时（{timeoutMs} ms）");
             }
 
-            if (pendingAlarm != null)
-                AlarmTriggered?.Invoke(this, pendingAlarm);
+            token.ThrowIfCancellationRequested();
 
+            // 先物理制动：回零超时后轴可能仍在运动，必须立即停止，否则有撞机/超程风险
+            await axis.StopAsync(CancellationToken.None).ConfigureAwait(false);
+
+            HasAlarm = true;
+            _logger?.Error($"[{MechanismName}] 轴 [{axisName}] {fault.Message}");
+            AlarmTriggered?.Invoke(this, new MechanismAlarmEventArgs
+            {
+                MechanismName = this.MechanismName,
+                HardwareName = axisName,
+                ErrorCode = fault.Code,
+                ErrorMessage = fault.Message
+            });
             return false;
         }
 
@@ -665,7 +727,7 @@ namespace PF.Infrastructure.Mechanisms
             int timeoutMs = 30_000, CancellationToken token = default)
         {
             var axisName = (axis as IHardwareDevice)?.DeviceName ?? "未知轴";
-            _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 绝对移动 → {position:F2} mm @ {velocity} mm/s");
+            _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 绝对移动 → {position:F2} μm @ {velocity} μm/s");
 
             if (!await axis.MoveAbsoluteAsync(position, velocity, acc, dec, sTime, token).ConfigureAwait(false))
                 return false;
@@ -682,7 +744,7 @@ namespace PF.Infrastructure.Mechanisms
             int timeoutMs = 30_000, CancellationToken token = default)
         {
             var axisName = (axis as IHardwareDevice)?.DeviceName ?? "未知轴";
-            _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 相对移动 {distance:+0.##;-0.##} mm @ {velocity} mm/s");
+            _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 相对移动 {distance:+0.##;-0.##} μm @ {velocity} μm/s");
 
             if (!await axis.MoveRelativeAsync(distance, velocity, acc, dec, sTime, token).ConfigureAwait(false))
                 return false;
@@ -703,23 +765,27 @@ namespace PF.Infrastructure.Mechanisms
             if (!await axis.MoveToPointAsync(pointName, token).ConfigureAwait(false))
                 return false;
 
-            // 与 MoveAbsAndWaitAsync 一致做到位精度校验（轴参数 PositioningAccuracy > 0 时生效）。
-            // 此前点位运动这条最常用的路径不传目标位置，从不校验是否真的到位
+            return await WaitPointMoveAsync(axis, pointName, timeoutMs, token).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// 等待已下发的点位运动到位。暂停恢复后重新发起运动（可多次）；报警、未到位、超时已经停轴上报，不能再动，返回 false。
+        /// </summary>
+        private async Task<bool> WaitPointMoveAsync(IAxis axis, string pointName, int timeoutMs, CancellationToken token)
+        {
+            // 传入目标位置做到位核对
             double? target = axis.PointTable.FirstOrDefault(p => p.Name == pointName)?.TargetPosition;
 
-            bool success = await WaitAxisMoveDoneAsync(axis, timeoutMs, target, token).ConfigureAwait(false);
-            if (success) return true;
-
-            // 运动未完成且存在暂停感知 → 暂停恢复后重新发起运动
-            if (PauseCheckAsync != null && !token.IsCancellationRequested)
+            while (true)
             {
-                _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 暂停恢复，重新移动到 [{pointName}]");
+                var result = await WaitAxisMoveCoreAsync(axis, timeoutMs, target, token).ConfigureAwait(false);
+                if (result != AxisWaitResult.Paused) return result == AxisWaitResult.Done;
+
+                token.ThrowIfCancellationRequested();
+                _logger?.Info($"[{MechanismName}] 轴 [{(axis as IHardwareDevice)?.DeviceName ?? "未知轴"}] 暂停恢复，重新移动到 [{pointName}]");
                 if (!await axis.MoveToPointAsync(pointName, token).ConfigureAwait(false))
                     return false;
-                return await WaitAxisMoveDoneAsync(axis, timeoutMs, target, token).ConfigureAwait(false);
             }
-
-            return false;
         }
 
         /// <summary>
@@ -734,6 +800,7 @@ namespace PF.Infrastructure.Mechanisms
         ///
         /// 注意：所有轴同时启动运动，适用于轴间无机械干涉的场景。
         ///   若存在干涉风险，请分步调用 MoveToPointAndWaitAsync。
+        /// 任一轴下发失败或未到位时，停下本次的所有轴并返回 false；外部取消（暂停、停止）时照常抛出，不额外停轴。
         /// </summary>
         /// <param name="moves">轴-点位对集合</param>
         /// <param name="timeoutMs">等待单轴到位的超时毫秒数，默认 30 秒</param>
@@ -747,36 +814,67 @@ namespace PF.Infrastructure.Mechanisms
             if (moveList.Count == 0) return true;
 
             // 1. 并发发出所有轴的运动指令
-            var startTasks = moveList.Select(m =>
+            var startTasks = moveList.Select(async m =>
             {
                 var axisName = (m.axis as IHardwareDevice)?.DeviceName ?? "未知轴";
                 _logger?.Info($"[{MechanismName}] 轴 [{axisName}] 移动到点位 [{m.pointName}]（多轴并发）");
-                return m.axis.MoveToPointAsync(m.pointName, token);
+                return await m.axis.MoveToPointAsync(m.pointName, token).ConfigureAwait(false);
             }).ToList();
 
-            bool[] startResults = await Task.WhenAll(startTasks).ConfigureAwait(false);
-            if (startResults.Any(r => !r))
+            if (!await AllSucceededOrStopAsync(startTasks).ConfigureAwait(false))
             {
-                _logger?.Error($"[{MechanismName}] 多轴并发移动：部分轴指令发送失败");
+                _logger?.Error($"[{MechanismName}] 多轴并发移动：部分轴指令发送失败，已停止本次所有轴");
                 return false;
             }
 
-            // 2. 并发等待所有轴到位
-            var waitTasks = moveList
-                .Select(m => WaitAxisMoveDoneAsync(m.axis, timeoutMs, token: token))
-                .ToList();
-
-            bool[] waitResults = await Task.WhenAll(waitTasks).ConfigureAwait(false);
-            if (waitResults.Any(r => !r))
+            // 2. 并发等待所有轴到位；一轴失败就不再等其余轴，立即停下
+            using var group = CancellationTokenSource.CreateLinkedTokenSource(token);
+            var waitTasks = moveList.Select(async m =>
             {
-                _logger?.Error($"[{MechanismName}] 多轴并发移动：部分轴未在超时内完成（{timeoutMs} ms）");
+                bool ok = false;
+                try
+                {
+                    ok = await WaitPointMoveAsync(m.axis, m.pointName, timeoutMs, group.Token).ConfigureAwait(false);
+                    return ok;
+                }
+                finally
+                {
+                    if (!ok) group.Cancel();
+                }
+            }).ToList();
+
+            if (!await AllSucceededOrStopAsync(waitTasks).ConfigureAwait(false))
+            {
+                _logger?.Error($"[{MechanismName}] 多轴并发移动：部分轴未到位（原因见上一条），已停止本次所有轴");
                 return false;
             }
 
             _logger?.Info($"[{MechanismName}] 多轴并发移动完成（共 {moveList.Count} 轴）");
             return true;
-        }
 
+            // 等全部任务结束；有轴失败或抛异常时停下所有轴。只有取消、没有失败时按取消抛出
+            async Task<bool> AllSucceededOrStopAsync(List<Task<bool>> tasks)
+            {
+                try
+                {
+                    if ((await Task.WhenAll(tasks).ConfigureAwait(false)).All(r => r)) return true;
+                }
+                catch (Exception) when (tasks.Any(t => t.IsFaulted || (t.IsCompletedSuccessfully && !t.Result)))
+                {
+                    // 失败轴的报警会取消工站令牌，其余轴的等待随之取消：以失败为准，继续往下停轴
+                }
+
+                await Task.WhenAll(moveList.Select(async m =>
+                {
+                    try { await m.axis.StopAsync(CancellationToken.None).ConfigureAwait(false); }
+                    catch (Exception ex) { _logger?.Error($"[{MechanismName}] 停轴异常: {ex.Message}"); }
+                })).ConfigureAwait(false);
+
+                if (tasks.FirstOrDefault(t => t.IsFaulted) is { } faulted)
+                    await faulted.ConfigureAwait(false); // 抛出原异常
+                return false;
+            }
+        }
 
         /// <summary>
         /// 通用泛型方法：校验并补齐指定轴的点位

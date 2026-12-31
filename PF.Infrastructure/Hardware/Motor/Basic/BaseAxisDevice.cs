@@ -70,7 +70,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         private GearScale Gear => new(EffectiveGearRatio);
 
         /// <summary>
-        /// 有效减速比：取正的有限数；否则按 1 处理（不换算），同一非法取值连续出现只告警一次。
+        /// 有效减速比：取正的有限数；否则按 1 换算（只用于显示位置，运动指令由 CheckMotion 拒绝），同一非法取值连续出现只告警一次。
         /// </summary>
         private double EffectiveGearRatio
         {
@@ -84,7 +84,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                     Volatile.Write(ref _lastSeenGearRatio, ratio);
                     if (!valid)
                     {
-                        _logger?.Warn($"[{DeviceName}] 轴参数减速比 {ratio} 无效（需为大于 0 的有限数），按 1 处理");
+                        _logger?.Warn($"[{DeviceName}] 轴参数减速比 {ratio} 无效（需为大于 0 的有限数）：拒绝运动，位置按 1 换算显示");
                     }
                 }
                 return valid ? ratio : 1;
@@ -132,6 +132,103 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
 
         #endregion
 
+        #region 下发前检查
+
+        // 仿真下参数通常没填：同一条提示只记一次，避免刷屏
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> _simulationHints = new();
+
+        // 软限位“启用但范围无效”只告警一次，改成有效后重新计
+        private volatile bool _softLimitInvalidWarned;
+
+        private static bool IsPositiveFinite(double value) => value > 0 && !double.IsInfinity(value);
+
+        /// <summary>
+        /// 检查减速比、速度和加减速：必须是大于 0 的有限数，否则板卡会算出无穷大或 NaN 的加速时间。
+        /// 真机拒绝下发；仿真只提示（仿真项目的点位速度通常还没填）。
+        /// </summary>
+        private bool CheckMotion(string action, double velocity, double acc, double dec)
+        {
+            string? reason = null;
+            if (!IsValidGearRatio(Param?.GearRatio ?? 1)) reason = $"减速比 {Param!.GearRatio} 无效";
+            else if (!IsPositiveFinite(velocity) || !IsPositiveFinite(acc) || !IsPositiveFinite(dec))
+                reason = $"速度、加速度、减速度必须大于 0（速度={velocity} 加速度={acc} 减速度={dec}）";
+            if (reason == null) return true;
+
+            if (IsSimulated)
+            {
+                if (_simulationHints.TryAdd($"{action}|{reason}", 0))
+                    _logger?.Warn($"[{DeviceName}] {action}：{reason}。仿真下继续执行，真机会拒绝运动");
+                return true;
+            }
+            _logger?.Error($"[{DeviceName}] 已拒绝{action}：{reason}");
+            return false;
+        }
+
+        /// <summary>取生效的软限位；没启用返回 false（不检查），启用但上限不大于下限时告警并按未配置处理。</summary>
+        private bool TryGetSoftLimit(out double min, out double max)
+        {
+            var param = Param;
+            min = param?.LimitMel ?? 0;
+            max = param?.LimitPel ?? 0;
+            if (param?.LimitVisEnable != true) return false;
+
+            if (max > min) // NaN 比较恒为 false
+            {
+                _softLimitInvalidWarned = false;
+                return true;
+            }
+            if (!_softLimitInvalidWarned)
+            {
+                _softLimitInvalidWarned = true;
+                _logger?.Warn($"[{DeviceName}] 软限位已启用，但正极限 {max} 不大于负极限 {min}，按未配置处理（不检查）");
+            }
+            return false;
+        }
+
+        /// <summary>检查目标位置：必须是有限数；启用软限位时不能超出范围，读不到当前位置（目标为 null）也拒绝。</summary>
+        private bool CheckTarget(string action, double? target)
+        {
+            if (target is { } t && !double.IsFinite(t))
+            {
+                _logger?.Error($"[{DeviceName}] 已拒绝{action}：目标位置 {t} 无效");
+                return false;
+            }
+            if (!TryGetSoftLimit(out var min, out var max)) return true;
+            if (target is not { } position)
+            {
+                _logger?.Error($"[{DeviceName}] 已拒绝{action}：读不到当前位置，无法核对软限位");
+                return false;
+            }
+            if (IsWithin(position, min, max)) return true;
+            _logger?.Error($"[{DeviceName}] 已拒绝{action}：目标 {position:F3} 超出软限位 [{min:F3}, {max:F3}]");
+            return false;
+        }
+
+        // 留极小余量，避免换算的浮点误差把正好在限位上的目标拒掉
+        private static bool IsWithin(double position, double min, double max) => position >= min - 1e-6 && position <= max + 1e-6;
+
+        /// <summary>点动没有目标位置：启用软限位时，已到或超出限位就只允许往回走。点动途中越界不在这里拦。</summary>
+        private bool CheckJogDirection(bool isPositive)
+        {
+            if (!TryGetSoftLimit(out var min, out var max)) return true;
+            var position = CurrentPosition;
+            if (position is { } p && (isPositive ? p < max : p > min)) return true;
+            _logger?.Error($"[{DeviceName}] 已拒绝{(isPositive ? "正向" : "负向")}点动：" +
+                           (position.HasValue ? $"当前位置 {position:F3} 已到软限位 [{min:F3}, {max:F3}]" : "读不到当前位置，无法核对软限位"));
+            return false;
+        }
+
+        /// <summary>启用软限位时，把超出范围的点位列进日志，便于在运动被拒绝之前发现。</summary>
+        private void WarnPointsOutOfSoftLimit()
+        {
+            if (!TryGetSoftLimit(out var min, out var max)) return;
+            var outside = PointTable.Where(p => !IsWithin(p.TargetPosition, min, max)).Select(p => $"{p.Name}={p.TargetPosition:F3}").ToList();
+            if (outside.Count > 0)
+                _logger?.Warn($"[{DeviceName}] 以下点位超出软限位 [{min:F3}, {max:F3}]，运动到这些点位会被拒绝：{string.Join("、", outside)}");
+        }
+
+        #endregion
+
         #region 板卡挂载
 
         /// <summary>
@@ -147,6 +244,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         protected override void OnAttached(IMotionCard parent)
         {
             _logger?.Debug($"[{DeviceName}] 已挂载到板卡: '{parent.DeviceName}' (CardIndex={parent.CardIndex})");
+            WarnPointsOutOfSoftLimit();
         }
 
         /// <summary>
@@ -244,7 +342,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                     _pointTable.Add(point);
                 }
             }
-            _logger?.Info($"[{DeviceName}] {(updated ? "更新" : "新增")}点表 '{point.Name}' → {point.TargetPosition:F2} mm @ {point.Speed} mm/s");
+            _logger?.Info($"[{DeviceName}] {(updated ? "更新" : "新增")}点表 '{point.Name}' → {point.TargetPosition:F2} μm @ {point.Speed} μm/s");
         }
 
         /// <summary>
@@ -290,9 +388,16 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
             var point = FindPoint(p => p.Name == pointName)
                 ?? throw new KeyNotFoundException($"[{DeviceName}] 点表中未找到点位 '{pointName}'，请先在点表中添加。");
 
-            _logger?.Info($"[{DeviceName}] MoveToPoint '{pointName}' → {point.TargetPosition:F2} mm @ {point.Speed} mm/s");
+            _logger?.Info($"[{DeviceName}] MoveToPoint '{pointName}' → {point.TargetPosition:F2} μm @ {point.Speed} μm/s");
 
-            if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition = point.TargetPosition; return true; }
+            if (IsSimulated)
+            {
+                if (!CheckMotion($"移动到点位 '{pointName}'", point.Speed, point.Acc, point.Dec)
+                    || !CheckTarget($"移动到点位 '{pointName}'", point.TargetPosition)) return false;
+                await Task.Delay(1000, token);
+                _simulatedPosition = point.TargetPosition;
+                return true;
+            }
 
 
             return await MoveAbsoluteAsync(point.TargetPosition, point.Speed, point.Acc, point.Dec, point.STime, token).ConfigureAwait(false);
@@ -323,6 +428,21 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                 if (IsSimulated) { return _simulatedPosition; }
                 return ReadCardPosition(Gear);
             }
+        }
+
+        // 装箱存放：double? 不能原子读写，等待到位的线程与发指令的线程不是同一个
+        private volatile object? _commandedPosition;
+
+        /// <inheritdoc/>
+        public double? CommandedPosition => (double?)_commandedPosition;
+
+        /// <summary>下发定位指令并记住目标位置；下发失败时不留目标。</summary>
+        private async Task<bool> SendMoveAsync(double? target, Func<Task<bool>> send)
+        {
+            _commandedPosition = null;
+            if (!await send().ConfigureAwait(false)) return false;
+            _commandedPosition = target;
+            return true;
         }
 
         /// <summary>用指定换算器读板卡实际位置并换算到负载侧（需要与后续下发共用同一减速比的场合使用）</summary>
@@ -386,6 +506,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         public virtual async Task<bool> HomeAsync(CancellationToken token = default)
         {
             EnsureCardAttached();
+            if (!CheckMotion("回零", Param.HomeVel, Param.HomeAcc, Param.HomeDec)) return false;
             if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition = 0; return true; }
 
             // 回零速度 / 加减速 / 偏移是负载侧单位，按减速比换算到板卡；低速倍率是无量纲量，不换算。
@@ -400,6 +521,12 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                                $"（HomeVel={Param.HomeVel} HomeAcc={Param.HomeAcc} HomeDec={Param.HomeDec} HomeOffset={Param.HomeOffset}）");
                 return false;
             }
+            if (homeVel <= 0 || homeAcc <= 0 || homeDec <= 0)
+            {
+                _logger?.Error($"[{DeviceName}] 已拒绝回零：速度、加速度、减速度取整后为 0（板卡回零接口只收整数，HomeVel={Param.HomeVel} HomeAcc={Param.HomeAcc} HomeDec={Param.HomeDec}）");
+                return false;
+            }
+            _commandedPosition = null;
             return await ParentCard!.HomeAxisAsync(AxisIndex, Param.HomeModel, homeVel, homeAcc, homeDec, homeOffset, Param.HomeLowVelRatio, token).ConfigureAwait(false);
         }
 
@@ -407,31 +534,39 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         public virtual async Task<bool> MoveAbsoluteAsync(double targetPosition, double velocity, double Acc, double Dec, double STime, CancellationToken token = default)
         {
             EnsureCardAttached();
+            if (!CheckMotion("绝对定位", velocity, Acc, Dec) || !CheckTarget("绝对定位", targetPosition)) return false;
 
             if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition = targetPosition; return true; }
 
             // 位置 / 速度 / 加减速按减速比换算到板卡；S 段时间是时间量，不换算
             var gear = Gear;
-            return await ParentCard!.MoveAbsoluteAsync(AxisIndex, gear.ToCard(targetPosition), gear.ToCard(velocity), gear.ToCard(Acc), gear.ToCard(Dec), STime, token).ConfigureAwait(false);
+            return await SendMoveAsync(targetPosition, () => ParentCard!.MoveAbsoluteAsync(AxisIndex, gear.ToCard(targetPosition), gear.ToCard(velocity), gear.ToCard(Acc), gear.ToCard(Dec), STime, token)).ConfigureAwait(false);
         }
 
         /// <summary>相对位置定位</summary>
         public virtual async Task<bool> MoveRelativeAsync(double distance, double velocity, double Acc, double Dec, double STime, CancellationToken token = default)
         {
             EnsureCardAttached();
-            if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition += distance; return true; }
+            if (!CheckMotion("相对定位", velocity, Acc, Dec)) return false;
 
             var gear = Gear;
-            return await ParentCard!.MoveRelativeAsync(AxisIndex, gear.ToCard(distance), gear.ToCard(velocity), gear.ToCard(Acc), gear.ToCard(Dec), STime, token).ConfigureAwait(false);
+            // 读不到当前位置时为 null：不核对是否到位；启用了软限位则拒绝
+            double? target = (IsSimulated ? _simulatedPosition : ReadCardPosition(gear)) + distance;
+            if (!CheckTarget("相对定位", target)) return false;
+            if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition += distance; return true; }
+
+            return await SendMoveAsync(target, () => ParentCard!.MoveRelativeAsync(AxisIndex, gear.ToCard(distance), gear.ToCard(velocity), gear.ToCard(Acc), gear.ToCard(Dec), STime, token)).ConfigureAwait(false);
         }
 
         /// <summary>持续点动（Jog）</summary>
         public virtual async Task<bool> JogAsync(double velocity, bool isPositive, double Acc, double Dec)
         {
             EnsureCardAttached();
+            if (!CheckMotion("点动", velocity, Acc, Dec) || !CheckJogDirection(isPositive)) return false;
 
             if (IsSimulated) { await Task.Delay(1000); return true; }
             var gear = Gear;
+            _commandedPosition = null;
             return await ParentCard!.JogAsync(AxisIndex, gear.ToCard(velocity), gear.ToCard(Acc), gear.ToCard(Dec), isPositive).ConfigureAwait(false);
         }
 
@@ -514,19 +649,21 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         public virtual async Task<bool> MoveVelocityProfileAsync(double targetPosition, double standardVelocity, double[] segmentPercents, double[] segmentVelocityPercents, CancellationToken token = default)
         {
             EnsureCardAttached();
-            if (IsSimulated) { await Task.Delay(1000); return true; }
+            // 这种运动没有加减速参数，只检查减速比、速度和目标位置
+            if (!CheckMotion("变速定位", standardVelocity, 1, 1) || !CheckTarget("变速定位", targetPosition)) return false;
+            if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition = targetPosition; return true; }
 
             // 规划表是负载侧单位；速度只用来推算各段耗时，位置与速度同乘减速比时耗时不变，所以只换算位置表。
             // 读起点与换算位置表共用同一减速比，规划途中改参数也不会前后不一致
             var gear = Gear;
-            var (times, positions) = BuildVelocityProfileTable(gear, targetPosition, standardVelocity, segmentPercents, segmentVelocityPercents);
+            var (times, positions, end) = BuildVelocityProfileTable(gear, targetPosition, standardVelocity, segmentPercents, segmentVelocityPercents);
             positions = gear.ToCard(positions);
 
             if (!await ParentCard!.SetPttTableAsync(AxisIndex, times, positions, token).ConfigureAwait(false))
             {
                 return false;
             }
-            return await ParentCard!.StartPvtMoveAsync(new[] { AxisIndex }, token).ConfigureAwait(false);
+            return await SendMoveAsync(end, () => ParentCard!.StartPvtMoveAsync(new[] { AxisIndex }, token)).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -535,11 +672,13 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         public virtual async Task<bool> MoveVelocityProfileSmoothAsync(double targetPosition, double standardVelocity, double[] segmentPercents, double[] segmentVelocityPercents, double smoothPercent = 30, CancellationToken token = default)
         {
             EnsureCardAttached();
-            if (IsSimulated) { await Task.Delay(1000); return true; }
+            // 这种运动没有加减速参数，只检查减速比、速度和目标位置
+            if (!CheckMotion("变速定位", standardVelocity, 1, 1) || !CheckTarget("变速定位", targetPosition)) return false;
+            if (IsSimulated) { await Task.Delay(1000, token); _simulatedPosition = targetPosition; return true; }
 
             // 规划表是负载侧单位，只换算位置表；起点与位置表共用同一减速比（原因见 MoveVelocityProfileAsync）
             var gear = Gear;
-            var (times, positions) = BuildVelocityProfileTable(gear, targetPosition, standardVelocity, segmentPercents, segmentVelocityPercents);
+            var (times, positions, end) = BuildVelocityProfileTable(gear, targetPosition, standardVelocity, segmentPercents, segmentVelocityPercents);
             positions = gear.ToCard(positions);
 
             var percents = new double[times.Length];
@@ -552,7 +691,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
             {
                 return false;
             }
-            return await ParentCard!.StartPvtMoveAsync(new[] { AxisIndex }, token).ConfigureAwait(false);
+            return await SendMoveAsync(end, () => ParentCard!.StartPvtMoveAsync(new[] { AxisIndex }, token)).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -561,7 +700,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
         /// 各段速度 = standardVelocity * segmentVelocityPercents[i] / 100；
         /// 各段耗时 = |段位移| / 段速度；位置表以当前实际位置为 0 点累加，供板卡侧作为相对位移下发。
         /// </summary>
-        private (double[] times, double[] positions) BuildVelocityProfileTable(GearScale gear, double targetPosition, double standardVelocity, double[] segmentPercents, double[] segmentVelocityPercents)
+        private (double[] times, double[] positions, double end) BuildVelocityProfileTable(GearScale gear, double targetPosition, double standardVelocity, double[] segmentPercents, double[] segmentVelocityPercents)
         {
             if (segmentPercents == null || segmentVelocityPercents == null
                 || segmentPercents.Length == 0 || segmentPercents.Length != segmentVelocityPercents.Length)
@@ -604,7 +743,7 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
                 times[i + 1] = times[i] + segTime;
             }
 
-            return (times, positions);
+            return (times, positions, start.Value + positions[n]); // end：实际会停下的负载侧位置，供到位核对
         }
 
         #endregion 任意速度规划 (PVT)
@@ -638,23 +777,32 @@ namespace PF.Infrastructure.Hardware.Motor.Basic
 
 
 
+        /// <summary>到点判断的默认容差：轴参数“定位精度”，没填时为 0.5</summary>
+        private double DefaultPointTolerance => Param?.PositioningAccuracy is > 0 and var accuracy ? accuracy : 0.5;
+
+        /// <summary>检查当前位置是否在指定点位，容差取轴参数“定位精度”，没填时为 0.5</summary>
+        public bool IsAtPoint(string pointName) => IsAtPoint(pointName, DefaultPointTolerance);
+
         /// <summary>检查当前位置是否在指定点位（含容差）</summary>
         public bool IsAtPoint(string pointName, double tolerance = 0.5)
         {
-            if (CurrentPosition == null) return false;
+            if (CurrentPosition is not { } position) return false;
             var point = FindPoint(p => p.Name == pointName);
-            return point != null && Math.Abs(CurrentPosition.Value - point.TargetPosition) <= tolerance;
+            return point != null && Math.Abs(position - point.TargetPosition) <= tolerance;
         }
 
-        /// <summary>轴是否在安全位置；默认查找点表中名称包含"待机"的点位，子类可覆写</summary>
+        /// <summary>
+        /// 轴是否在安全位置；默认查找点表中名称包含"待机"的点位（没有这样的点位时视为安全），子类可覆写。
+        /// 读不到当前位置时无法确认，返回 false。
+        /// </summary>
         public virtual bool IsInSafePosition
         {
             get
             {
-                if (CurrentPosition == null) return true;
+                if (CurrentPosition is not { } position) return false;
                 var safePoint = FindPoint(p => p.Name.Contains("待机"));
                 if (safePoint == null) return true;
-                return Math.Abs(CurrentPosition.Value - safePoint.TargetPosition) <= 0.5;
+                return Math.Abs(position - safePoint.TargetPosition) <= DefaultPointTolerance;
             }
         }
 

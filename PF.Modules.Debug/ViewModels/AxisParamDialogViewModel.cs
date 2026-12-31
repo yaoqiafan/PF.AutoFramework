@@ -34,6 +34,9 @@ namespace PF.Modules.Debug.ViewModels
             });
         }
 
+        // 打开时的减速比，确认时用来判断是否改过
+        private double _originalGearRatio = 1;
+
         private AxisParamViewModel _ParamInstence;
 
         /// <summary>获取或设置轴参数实例</summary>
@@ -53,6 +56,7 @@ namespace PF.Modules.Debug.ViewModels
             {
                 var paramItem = parameters.GetValue<AxisParam>("Data");
                 ParamInstence = paramItem.ToViewModel();
+                _originalGearRatio = paramItem?.GearRatio ?? 1;
             }
         }
 
@@ -61,19 +65,32 @@ namespace PF.Modules.Debug.ViewModels
             if (ParamInstence == null)
                 return;
 
-            // 非法减速比运行时会按 1 处理：界面显示的值与轴实际用的值不一致，现场看不出来，确认前直接拦下
-            var gearRatio = ParamInstence.GearRatio;
-            if (!(gearRatio > 0) || double.IsInfinity(gearRatio))
+            var errors = Validate(ParamInstence);
+            if (errors.Count > 0)
             {
-                MessageService.ShowMessage($"减速比 {gearRatio} 无效，需为大于 0 的数（直连填 1）。参数未保存。",
+                MessageService.ShowMessage("参数未保存，请先修改：\n" + string.Join("\n", errors.Select(e => "· " + e)),
                     "轴参数", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
+            }
+
+            // 减速比决定位置和速度的换算：改了以后，原来示教的点位对应的实际位置就变了
+            if (ParamInstence.GearRatio != _originalGearRatio)
+            {
+                bool confirmed = false;
+                MessageService.ShowMessage(
+                    $"减速比将从 {_originalGearRatio} 改为 {ParamInstence.GearRatio}，保存后立即生效。\n\n" +
+                    "原有点位、软限位和速度对应的实际位置与快慢都会变化。\n保存后请先重新回零，并低速核对所有点位，再运行设备。\n\n确定保存吗？",
+                    "减速比已修改", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                    result => confirmed = result == ButtonResult.Yes);
+                if (!confirmed) return;
             }
 
             LogService.Info(
                 $"[轴参数] 用户[{CurrentUserName}] 确认修改轴参数 | " +
                 $"速度:{ParamInstence.Vel} 加速度:{ParamInstence.Acc} 减速度:{ParamInstence.Dec} " +
-                $"定位精度:{ParamInstence.PositioningAccuracy} 回零速度:{ParamInstence.HomeVel} 回零低速倍率:{ParamInstence.HomeLowVelRatio} 减速比:{ParamInstence.GearRatio}",
+                $"定位精度:{ParamInstence.PositioningAccuracy} 回零速度:{ParamInstence.HomeVel} 回零低速倍率:{ParamInstence.HomeLowVelRatio} 减速比:{_originalGearRatio}→{ParamInstence.GearRatio} " +
+                $"回零模式:{ParamInstence.HomeModel} 回零加速度:{ParamInstence.HomeAcc} 回零减速度:{ParamInstence.HomeDec} 回零偏移:{ParamInstence.HomeOffset} " +
+                $"软限位:{(ParamInstence.LimitVisEnable ? $"启用 [{ParamInstence.LimitMel}, {ParamInstence.LimitPel}]" : "不启用")}",
                 "操作日志");
 
             DialogParameters paras = new DialogParameters();
@@ -84,6 +101,27 @@ namespace PF.Modules.Debug.ViewModels
                 Result = ButtonResult.Yes,
                 Parameters = paras
             });
+        }
+
+        /// <summary>检查参数，返回全部问题。速度类允许为 0（有的轴只用点表里的速度），真机用到 0 时会拒绝运动。</summary>
+        private static List<string> Validate(AxisParamViewModel p)
+        {
+            var errors = new List<string>();
+            if (!(p.GearRatio > 0) || !double.IsFinite(p.GearRatio)) errors.Add($"减速比 {p.GearRatio} 无效，需大于 0（直连填 1）");
+            if (!(p.HomeLowVelRatio >= 1) || !double.IsFinite(p.HomeLowVelRatio)) errors.Add($"回零低速倍率 {p.HomeLowVelRatio} 无效，不能小于 1");
+            foreach (var (name, value) in new[]
+                     {
+                         ("运行速度", p.Vel), ("运行加速度", p.Acc), ("运行减速度", p.Dec), ("定位精度", p.PositioningAccuracy),
+                         ("回零速度", p.HomeVel), ("回零加速度", p.HomeAcc), ("回零减速度", p.HomeDec),
+                     })
+            {
+                if (!(value >= 0) || !double.IsFinite(value)) errors.Add($"{name} {value} 无效，不能是负数");
+            }
+            if (!double.IsFinite(p.HomeOffset)) errors.Add($"回零偏移 {p.HomeOffset} 无效");
+            if (p.HomeModel is < 0 or > ushort.MaxValue) errors.Add($"回零模式 {p.HomeModel} 无效，应为 0～{ushort.MaxValue}");
+            if (p.LimitVisEnable && !(double.IsFinite(p.LimitPel) && double.IsFinite(p.LimitMel) && p.LimitPel > p.LimitMel))
+                errors.Add($"启用软限位时，正极限（{p.LimitPel}）必须大于负极限（{p.LimitMel}）");
+            return errors;
         }
 
         #endregion
@@ -203,6 +241,7 @@ namespace PF.Modules.Debug.ViewModels
         /// <summary>获取或设置定位精度</summary>
         [CategoryAttribute("A. 基本运行参数")]
         [DisplayNameAttribute("4.定位精度")]
+        [DescriptionAttribute("运动停下后允许的位置偏差，单位与点位相同；判断是否在某个点位时也用它。填 0 时按点表总行程的 1% 粗略核对，关键轴请填写。")]
         [BrowsableAttribute(true)]
         public double PositioningAccuracy
         {
@@ -229,8 +268,8 @@ namespace PF.Modules.Debug.ViewModels
         private bool _pelVisEnabled;
         /// <summary>获取或设置正极限硬限位启用</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("1.正极限硬限位启用")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("正极限硬限位启用")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public bool PelVisEnabled
         {
             get { return _pelVisEnabled; }
@@ -240,8 +279,8 @@ namespace PF.Modules.Debug.ViewModels
         private bool _melVisEnabled;
         /// <summary>获取或设置负极限硬限位启用</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("2.负极限硬限位启用")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("负极限硬限位启用")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public bool MelVisEnabled
         {
             get { return _melVisEnabled; }
@@ -251,8 +290,8 @@ namespace PF.Modules.Debug.ViewModels
         private bool _orgVisEnabled;
         /// <summary>获取或设置原点限位启用</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("3.原点限位启用")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("原点限位启用")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public bool ORGVisEnabled
         {
             get { return _orgVisEnabled; }
@@ -262,7 +301,8 @@ namespace PF.Modules.Debug.ViewModels
         private bool _limitVisEnable;
         /// <summary>获取或设置软限位启用</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("4.软限位启用")]
+        [DisplayNameAttribute("1.软限位启用")]
+        [DescriptionAttribute("默认不启用，不启用时完全不检查。启用后，目标超出范围的运动会被拒绝；点动途中越界不会自动停。位置以回零后的坐标为准。")]
         [BrowsableAttribute(true)]
         public bool LimitVisEnable
         {
@@ -273,7 +313,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _limitPel;
         /// <summary>获取或设置正极限软限位</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("5.正极限软限位")]
+        [DisplayNameAttribute("2.正极限软限位")]
         [BrowsableAttribute(true)]
         public double LimitPel
         {
@@ -284,7 +324,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _limitMel;
         /// <summary>获取或设置负极限软限位</summary>
         [CategoryAttribute("B. 限位与极限参数")]
-        [DisplayNameAttribute("6.负极限软限位")]
+        [DisplayNameAttribute("3.负极限软限位")]
         [BrowsableAttribute(true)]
         public double LimitMel
         {
@@ -310,8 +350,8 @@ namespace PF.Modules.Debug.ViewModels
         private bool _homeModelFixed;
         /// <summary>获取或设置回零模式固定标志</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("2.回零模式固定标志")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("回零模式固定标志")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public bool HomeModelFixed
         {
             get { return _homeModelFixed; }
@@ -321,8 +361,8 @@ namespace PF.Modules.Debug.ViewModels
         private int _pelHomeModel;
         /// <summary>获取或设置正极限回零模式</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("3.正极限回零模式")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("正极限回零模式")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public int PelHomeModel
         {
             get { return _pelHomeModel; }
@@ -332,8 +372,8 @@ namespace PF.Modules.Debug.ViewModels
         private int _melHomeModel;
         /// <summary>获取或设置负极限回零模式</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("4.负极限回零模式")]
-        [BrowsableAttribute(true)]
+        [DisplayNameAttribute("负极限回零模式")]
+        [BrowsableAttribute(false)] // 目前没有实际作用，不显示；已保存的值保留
         public int MelHomeModel
         {
             get { return _melHomeModel; }
@@ -343,7 +383,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _homeVel;
         /// <summary>获取或设置回零速度</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("5.回零速度")]
+        [DisplayNameAttribute("2.回零速度")]
         [BrowsableAttribute(true)]
         public double HomeVel
         {
@@ -354,8 +394,8 @@ namespace PF.Modules.Debug.ViewModels
         private double _homeLowVelRatio = 10;
         /// <summary>获取或设置回零低速倍率（除数）</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("6.回零低速倍率")]
-        [DescriptionAttribute("回零低速 = 回零速度 ÷ 本值，默认 10。低速用于回零第二段（反向慢速寻原点 / 寻 Z 相）；需 ≥ 1，小于 1 按 10 处理。")]
+        [DisplayNameAttribute("3.回零低速倍率")]
+        [DescriptionAttribute("回零低速 = 回零速度 ÷ 本值，默认 10。低速用于回零第二段（反向慢速寻原点 / 寻 Z 相）；不能小于 1。")]
         [BrowsableAttribute(true)]
         public double HomeLowVelRatio
         {
@@ -366,7 +406,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _homeAcc;
         /// <summary>获取或设置回零加速度</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("7.回零加速度")]
+        [DisplayNameAttribute("4.回零加速度")]
         [BrowsableAttribute(true)]
         public double HomeAcc
         {
@@ -377,7 +417,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _homeDec;
         /// <summary>获取或设置回零减速度</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("8.回零减速度")]
+        [DisplayNameAttribute("5.回零减速度")]
         [BrowsableAttribute(true)]
         public double HomeDec
         {
@@ -388,7 +428,7 @@ namespace PF.Modules.Debug.ViewModels
         private double _homeOffest;
         /// <summary>获取或设置回零偏移</summary>
         [CategoryAttribute("C. 回零参数")]
-        [DisplayNameAttribute("9.回零偏移")]
+        [DisplayNameAttribute("6.回零偏移")]
         [BrowsableAttribute(true)]
         public double HomeOffset
         {

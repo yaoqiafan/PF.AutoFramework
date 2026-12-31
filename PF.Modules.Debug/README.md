@@ -15,7 +15,7 @@ PF.AutoFramework 综合调试 Prism 模块（当前 v1.0.10），以插件 DLL �
 
 | 设备类型 | 调试页 | 要点 |
 |---|---|---|
-| `IAxis` | `AxisDebugView` | 点动 / 绝对/相对运动 / 回零 / 实时位置 |
+| `IAxis` | `AxisDebugView` | 点动（默认运行速度的 60%）/ 绝对/相对运动 / 回零 / 实时位置 / 轴参数（校验通过并保存成功后才生效） |
 | `IIOController` | `IODebugView` | 输入实时状态、输出手动强制置位（需工程师权限） |
 | `IMotionCard` | `CardDebugView` | 控制卡级状态与复位 |
 | `IIntelligentCamera` | `CameraDebugView` | 智能相机连接、拍照测试 |

@@ -244,6 +244,7 @@ namespace PF.Infrastructure.Mechanisms.Vision
                     : ""));
 
             bool grabbing = false;
+            bool scanMoving = false; // 扫描运动已下发、尚未确认到终点
 
             // 分段计时：一帧返回慢时，靠这行日志直接看出慢在配置、到起点、开流、扫描运动、等帧还是停流，
             // 不用再拿日志时间戳去手算。帧到达时轴在哪、停没停也一并记下——轴早已停在终点而帧迟迟才到，
@@ -280,6 +281,7 @@ namespace PF.Infrastructure.Mechanisms.Vision
 
                 // ⑥ 启动扫描运动（用终点自身在点表里配置的速度/加减速），**不等待到位**——
                 //    后面还要在运动过程中收帧
+                scanMoving = true;
                 if (!await _scanAxis.MoveToPointAsync(endPointName, token))
                     throw new InvalidOperationException($"[{MechanismName}] 扫描运动指令下发失败。");
 
@@ -306,8 +308,10 @@ namespace PF.Infrastructure.Mechanisms.Vision
                     throw;
                 }
 
-                // ⑧ 等轴走完，保证下一次动作从静止开始
-                await WaitAxisMoveDoneAsync(_scanAxis, AxisTimeoutMs, geometry.EndUm, token);
+                // ⑧ 等轴走完，保证下一次动作从静止开始；没走到终点的图不完整，不能当成功返回
+                if (!await WaitAxisMoveDoneAsync(_scanAxis, AxisTimeoutMs, geometry.EndUm, token))
+                    throw new InvalidOperationException($"[{MechanismName}] 扫描轴未能到达扫描终点 '{endPointName}'，本次图像作废。");
+                scanMoving = false;
                 Mark("帧后等轴停");
 
                 _logger.Success($"[{MechanismName}] 扫描完成：{frame.Width}×{frame.Height}，"
@@ -317,18 +321,18 @@ namespace PF.Infrastructure.Mechanisms.Vision
             }
             finally
             {
-                // ⑨ 无论成败都要收尾：相机留在取流状态会占着缓存，轴留在运动中更危险
+                // ⑨ 无论成败都要收尾：相机留在取流状态会占着缓存，轴留在运动中更危险，先停轴
+                if (scanMoving || token.IsCancellationRequested)
+                {
+                    try { await _scanAxis.StopAsync(CancellationToken.None); }
+                    catch (Exception ex) { _logger.Warn($"[{MechanismName}] 收尾停轴异常：{ex.Message}"); }
+                }
+
                 if (grabbing)
                 {
                     try { await _camera.StopAsync(CancellationToken.None); }
                     catch (Exception ex) { _logger.Warn($"[{MechanismName}] 收尾停流异常：{ex.Message}"); }
                     Mark("停流");
-                }
-
-                if (token.IsCancellationRequested)
-                {
-                    try { await _scanAxis.StopAsync(CancellationToken.None); }
-                    catch (Exception ex) { _logger.Warn($"[{MechanismName}] 取消时停轴异常：{ex.Message}"); }
                 }
 
                 _logger.Info($"[{MechanismName}] 扫描耗时分解：{string.Join("，", stages)}；{frameArrival}。");

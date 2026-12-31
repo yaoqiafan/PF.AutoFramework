@@ -50,6 +50,12 @@ namespace PF.Core.Interfaces.Device.Hardware.Motor.Basic
         /// <summary>当前实时物理位置 (负载侧工程单位，如 mm)</summary>
         double? CurrentPosition { get; }
 
+        /// <summary>
+        /// 最近一次定位指令的目标位置（负载侧工程单位），供等待到位时核对是否真的走到。
+        /// 没有可核对的目标时为 null：还没发过定位指令、指令下发失败、回零、点动、任意速度规划，或轴实现不支持。
+        /// </summary>
+        double? CommandedPosition => null;
+
 
 
         /// <summary>
@@ -320,20 +326,22 @@ namespace PF.Core.Interfaces.Device.Hardware.Motor.Basic
 
 
         /// <summary>
-        /// 负限位启用标志
+        /// 软限位启用标志，默认 false：不启用时完全不检查软限位。
+        /// <para>启用后，目标超出 [<see cref="LimitMel"/>, <see cref="LimitPel"/>] 的定位指令会被拒绝；已在限位外时只允许往回点动。
+        /// 点动途中越界不会自动停。位置以回零后的坐标为准；正极限不大于负极限时视为未配置，不检查并记警告。</para>
         /// </summary>
         public bool LimitVisEnable { get; set; }
 
 
         /// <summary>
-        /// 正极限软限位
+        /// 正极限软限位（负载侧单位，<see cref="LimitVisEnable"/> 为 true 时才生效）
         /// </summary>
 
         public double LimitPel { get; set; }
 
 
         /// <summary>
-        /// 负极限软限位
+        /// 负极限软限位（负载侧单位，<see cref="LimitVisEnable"/> 为 true 时才生效）
         /// </summary>
 
         public double LimitMel { get; set; }
@@ -349,7 +357,7 @@ namespace PF.Core.Interfaces.Device.Hardware.Motor.Basic
         /// 减速比（电机侧 → 负载侧的传动比）：电机转 N 圈、负载侧转 1 圈时为 N，默认 1（直连，不换算）。
         /// <para>不为 1 时，轴对外的位置、速度、加减速一律按负载侧单位：轴设备下发板卡前乘以本值，读回位置除以本值；
         /// S 段时间、回零低速倍率这类时间 / 无量纲量不换算。板卡的脉冲当量要按电机侧配置——已经按负载侧配好脉冲当量的轴，
-        /// 本值保持 1。非法取值（≤ 0 / NaN / 无穷）按 1 处理并记警告。</para>
+        /// 本值保持 1。非法取值（≤ 0 / NaN / 无穷）时拒绝运动，位置显示按 1 换算并记警告。</para>
         /// <para>升级前的老配置没有这个字段，读出来是默认 1，各数值原样进出板卡，行为与此前一致。</para>
         /// </summary>
         public double GearRatio { get; set; } = 1;

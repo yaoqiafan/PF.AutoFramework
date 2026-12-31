@@ -63,7 +63,8 @@ namespace PF.Modules.Debug.ViewModels
             var axisDevice = axis as BaseAxisDevice;
             if (axisDevice == null) yield break;
             yield return new NavigationGuard(
-                axisDevice.IsInSafePosition,
+                // 读不到位置（如轴已断线）时放行，否则进不了本页去重新连接
+                axisDevice.CurrentPosition == null || axisDevice.IsInSafePosition,
                 $"轴 [{axisDevice.DeviceName}] 未在安全位置，无法进入调试界面");
         }
 
@@ -97,7 +98,7 @@ namespace PF.Modules.Debug.ViewModels
                     // 初始化默认的运动参数
                     AbsVelocity = _axis.Param.Vel;
                     RelVelocity = _axis.Param.Vel;
-                    JogVelocity = _axis.Param.Vel;
+                    JogVelocity = _axis.Param.Vel * DefaultJogRatio;
                     RelativeDistance = 1000.0;
 
                 }
@@ -133,6 +134,9 @@ namespace PF.Modules.Debug.ViewModels
         }
 
         #endregion
+
+        /// <summary>点动默认速度占运行速度的比例</summary>
+        private const double DefaultJogRatio = 0.6;
 
         #region 【设备信息与状态属性】
 
@@ -283,7 +287,7 @@ namespace PF.Modules.Debug.ViewModels
             // ===== 基础硬件命令 =====
             ShowAxisParamDialog = new DelegateCommand(() =>
             {
-                // 确认后参数立即替换到运行中的轴上（速度、软限位、回零参数），工站下一次运动就用新值
+                // 保存成功后参数立即替换到运行中的轴上（速度、软限位、回零参数），工站下一次运动就用新值
                 if (_axis == null || !Allowed("修改轴参数")) return;
                 var param = new DialogParameters { { "Data", _axis.Param } };
                 DialogService.ShowDialog(nameof(AxisParamDialog), param, ValueChangeCallBack);
@@ -296,7 +300,7 @@ namespace PF.Modules.Debug.ViewModels
             DisconnectCommand = new DelegateCommand(async () => { if (_baseDevice != null && Allowed("断开轴")) await _baseDevice.DisconnectAsync(); });
             EnableCommand = new DelegateCommand(async () => { if (_axis != null && Allowed("使能轴")) await _axis.EnableAsync(); });
             DisableCommand = new DelegateCommand(async () => { if (_axis != null && Allowed("去使能轴")) await _axis.DisableAsync(); });
-            HomeCommand = new DelegateCommand(async () => { if (_axis != null && Allowed("回原点")) await _axis.HomeAsync(CancellationToken.None); });
+            HomeCommand = new DelegateCommand(async () => { if (_axis != null && Allowed("回原点")) ShowIfRejected(await _axis.HomeAsync(CancellationToken.None)); });
             StopCommand = new DelegateCommand(async () =>
             {
                 _cts?.Cancel();
@@ -309,14 +313,14 @@ namespace PF.Modules.Debug.ViewModels
             {
                 if (_axis == null || !Allowed("运动轴")) return;
                 RefreshCancellationToken();
-                await _axis.MoveAbsoluteAsync(TargetPosition, AbsVelocity, AbsVelocity * 5, AbsVelocity * 5, 0.08, _cts.Token);
+                ShowIfRejected(await _axis.MoveAbsoluteAsync(TargetPosition, AbsVelocity, DebugRate(_axis.Param?.Acc, AbsVelocity), DebugRate(_axis.Param?.Dec, AbsVelocity), 0.08, _cts.Token));
             });
 
             MoveRelativeCommand = new DelegateCommand(async () =>
             {
                 if (_axis == null || !Allowed("运动轴")) return;
                 RefreshCancellationToken();
-                await _axis.MoveRelativeAsync(RelativeDistance, RelVelocity, RelVelocity * 5, RelVelocity * 5, 0.08, _cts.Token);
+                ShowIfRejected(await _axis.MoveRelativeAsync(RelativeDistance, RelVelocity, DebugRate(_axis.Param?.Acc, RelVelocity), DebugRate(_axis.Param?.Dec, RelVelocity), 0.08, _cts.Token));
             });
 
             JogPositiveCommand = new DelegateCommand(async () => await StartJogAsync(true));
@@ -362,52 +366,43 @@ namespace PF.Modules.Debug.ViewModels
             {
                 if (_axis == null || SelectedPoint == null || !Allowed("运动轴")) return;
                 RefreshCancellationToken();
-                await _axis.MoveToPointAsync(SelectedPoint.Name, _cts.Token);
+                ShowIfRejected(await _axis.MoveToPointAsync(SelectedPoint.Name, _cts.Token));
             });
         }
 
+        /// <summary>先保存，保存成功才让新参数在轴上生效：避免界面报失败、轴却已经在用新参数。</summary>
         private async void ValueChangeCallBack(IDialogResult result)
         {
-            if (result.Result == ButtonResult.Yes)
+            if (result.Result != ButtonResult.Yes) return;
+            var axis = _axis;
+            try
             {
-                try
+                var paramItem = result.Parameters.GetValue<AxisParam>("CallBackParamItem");
+                if (axis == null || paramItem == null) return;
+
+                var config = await _paramService.GetParamAsync<HardwareConfig>(axis.DeviceId);
+                string error = null;
+                if (config == null) error = $"不存在的设备：{axis.DeviceId}";
+                else if (!config.ConnectionParameters.ContainsKey("AxisParam")) error = "设备配置里没有找到 AxisParam 节点";
+                else
                 {
-                    var paramItem = result.Parameters.GetValue<AxisParam>("CallBackParamItem");
-                    if (paramItem != null)
-                    {
-                        _axis.Param = paramItem;
-
-                      var _config =  await _paramService.GetParamAsync<HardwareConfig>(_axis.DeviceId);
-                        if (_config !=null )
-                        {
-                            if (_config .ConnectionParameters .ContainsKey ("AxisParam"))
-                            {
-                                _config.ConnectionParameters["AxisParam"] = System.Text.Json.JsonSerializer.Serialize(_axis.Param);
-                               
-                                await _paramService.SetParamAsync<HardwareConfig >(_config.DeviceId, _config);
-
-                            }
-                            else
-                            {
-                                MessageService.ShowMessage( message: "没有找到 AxisParam 节点，保存失败!", title: "警告", buttons : MessageBoxButton.OK,  image : MessageBoxImage.Warning);
-                            }
-                        }
-                        else
-                        {
-                            MessageService.ShowMessage(message: $"不存在的设备：{_axis.DeviceId}，保存失败!", title: "警告", buttons: MessageBoxButton.OK, image: MessageBoxImage.Warning);
-                        }
-
-                    }
+                    config.ConnectionParameters["AxisParam"] = JsonSerializer.Serialize(paramItem);
+                    // 写库失败时返回 false 而不是抛异常
+                    if (!await _paramService.SetParamAsync<HardwareConfig>(config.DeviceId, config)) error = "写入参数库失败，详见日志";
                 }
-                catch (Exception ex)
-                {
-                    // 此前只写调试输出：参数已在内存生效但没存上，界面不提示，重启后改动丢失
-                    LogService?.Error($"[轴调试] 保存轴参数失败：{ex.Message}", LogCategories.Hardware, ex);
-                    MessageService.ShowMessage(message: $"轴参数已在内存生效，但保存失败，重启后会丢失：\n{ex.Message}",
-                        title: "保存失败", buttons: MessageBoxButton.OK, image: MessageBoxImage.Error);
-                }
+
+                if (error == null) axis.Param = paramItem;
+                else ShowSaveFailed(error);
+            }
+            catch (Exception ex)
+            {
+                LogService?.Error($"[轴调试] 保存轴参数失败：{ex.Message}", LogCategories.Hardware, ex);
+                ShowSaveFailed(ex.Message);
             }
         }
+
+        private void ShowSaveFailed(string reason)
+            => MessageService.ShowMessage($"轴参数保存失败，仍使用原来的参数：\n{reason}", "保存失败", MessageBoxButton.OK, MessageBoxImage.Error);
 
         private bool Allowed(string action) => DebugOperationGuard.EnsureHardwareOperationAllowed(MessageService, action);
 
@@ -419,7 +414,24 @@ namespace PF.Modules.Debug.ViewModels
         {
             if (_axis == null || !DebugOperationGuard.EnsureJogAllowed(MessageService, "点动轴")) return;
             _isJogging = true;
-            await _axis.JogAsync(JogVelocity, positive, JogVelocity * 5, JogVelocity * 5);
+            if (await _axis.JogAsync(JogVelocity, positive, DebugRate(_axis.Param?.Acc, JogVelocity), DebugRate(_axis.Param?.Dec, JogVelocity))) return;
+            _isJogging = false;
+            ShowIfRejected(false);
+        }
+
+        /// <summary>
+        /// 调试运动用的加（减）速度：优先用轴参数。没填，或小到 1 秒内加不到（停不下）本次速度时，用速度的 5 倍——
+        /// 点动松手后要能很快停住，不能受填错的减速度影响。
+        /// </summary>
+        private static double DebugRate(double? configured, double velocity)
+            => configured is { } rate && rate >= velocity && double.IsFinite(rate) && rate > 0 ? rate : velocity * 5;
+
+        /// <summary>指令被拒绝（参数无效、超出软限位、板卡返回失败）时提示；此前只写日志，看起来像按钮没反应。</summary>
+        private void ShowIfRejected(bool accepted)
+        {
+            if (accepted) return;
+            MessageService.ShowMessage($"轴 [{DeviceName}] 没有执行本次运动。\n请检查速度、加减速、软限位和轴状态，具体原因见硬件日志。",
+                "运动未执行", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private void RefreshCancellationToken()

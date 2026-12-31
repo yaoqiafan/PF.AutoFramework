@@ -768,7 +768,10 @@ namespace PF.WorkStation.AutoOcr.Stations
                             }
                             else
                             {
-                                RouteToError(Station2PullingStep.拉出至检测位失败_被中断, Station2PullingStep.移动到取料位, detectMoveResult.ErrorCode);
+                                // 轴故障 / 未到位：晶圆仍夹在半路，复位后夹着直接重新拉出；张开夹爪伸回取料位只用于卡料、丢料、超时
+                                var pullRetryStep = detectMoveResult.ErrorCode == AlarmCodesExtensions.WS2Pulling.PullOutTriggerFailed
+                                    ? Station2PullingStep.移动到检测位 : Station2PullingStep.移动到取料位;
+                                RouteToError(Station2PullingStep.拉出至检测位失败_被中断, pullRetryStep, detectMoveResult.ErrorCode);
                             }
                             break;
                         case Station2PullingStep.检测物料正反:
